@@ -1,0 +1,635 @@
+// Lyricster · Renderer · v0.2.0.0 · Build 22 · 28.11.2026
+// Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
+//
+//   Textspur rendern.bat (fragt nach dem Song)  oder:
+//   node Tools/render.js Scheissegal                 ganze Textspur in 4K60 + Vorschau 1080p mit Ton
+//   node Tools/render.js Scheissegal --frames 13.5,20 nur Einzelbilder (PNG, 1280x720) zum Prüfen
+//   node Tools/render.js Scheissegal --ass            nur die Effektdatei (.ass) schreiben
+//
+// Ablauf: Node berechnet jedes Bild (Position, Grösse, Deckkraft, Wackeln, Glow, Glitch) und schreibt es als
+// ASS-Ereignis; ffmpeg (libass) zeichnet das auf Schwarz und kodiert H.264 BT.709.
+'use strict';
+const fs = require('fs'), path = require('path'), { spawn, spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const W = 3840, H = 2160, FPS = 60, CX = W / 2, CY = 1020, MAXW = 3600;
+const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
+
+// ---------- Argumente ----------
+const argv = process.argv.slice(2);
+const song = argv.find(a => !a.startsWith('--')) || 'Scheissegal';
+const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
+const SONG_DIR = path.join(ROOT, 'Songs', song);
+const OUT_DIR = path.join(SONG_DIR, 'Render');
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+// ---------- ffmpeg finden ----------
+function findFfmpeg() {
+  const r = spawnSync('ffmpeg', ['-version']); if (!r.error) return 'ffmpeg';
+  const base = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Packages');
+  const stack = [base];
+  while (stack.length) {
+    const d = stack.pop(); let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
+    for (const e of ents) { const p = path.join(d, e.name); if (e.isDirectory()) stack.push(p); else if (e.name.toLowerCase() === 'ffmpeg.exe') return p; }
+  }
+  throw new Error('ffmpeg nicht gefunden');
+}
+
+// ---------- Schrift ausmessen (TTF: cmap 4, hmtx, OS/2) ----------
+function loadFont(file) {
+  const b = fs.readFileSync(file), T = {};
+  for (let i = 0, n = b.readUInt16BE(4); i < n; i++) { const o = 12 + i * 16; T[b.toString('ascii', o, o + 4)] = b.readUInt32BE(o + 8); }
+  const nhm = b.readUInt16BE(T.hhea + 34), wa = b.readUInt16BE(T['OS/2'] + 74), wd = b.readUInt16BE(T['OS/2'] + 76);
+  let sub = 0; const c = T.cmap;
+  for (let i = 0, n = b.readUInt16BE(c + 2); i < n; i++) {
+    const pid = b.readUInt16BE(c + 4 + i * 8), eid = b.readUInt16BE(c + 6 + i * 8), off = b.readUInt32BE(c + 8 + i * 8);
+    if (pid === 3 && eid === 1 && b.readUInt16BE(c + off) === 4) sub = c + off;
+  }
+  const seg2 = b.readUInt16BE(sub + 6), eO = sub + 14, sO = eO + seg2 + 2, dO = sO + seg2, rO = dO + seg2;
+  const gid = cp => {
+    for (let s = 0; s < seg2 / 2; s++) {
+      if (cp > b.readUInt16BE(eO + 2 * s)) continue;
+      const st = b.readUInt16BE(sO + 2 * s); if (cp < st) return 0;
+      const d = b.readUInt16BE(dO + 2 * s), ro = b.readUInt16BE(rO + 2 * s);
+      if (!ro) return (cp + d) & 0xffff;
+      const g = b.readUInt16BE(rO + 2 * s + ro + 2 * (cp - st)); return g ? (g + d) & 0xffff : 0;
+    }
+    return 0;
+  };
+  const adv = g => b.readUInt16BE(T.hmtx + 4 * Math.min(g, nhm - 1));
+  // Breite in Pixel bei ASS-Schriftgrösse fs (libass: fs = winAscent + winDescent)
+  return { width: (str, fsz) => { let s = 0; for (const ch of str) s += adv(gid(ch.codePointAt(0))); return s * fsz / (wa + wd); } };
+}
+const font = loadFont(FONT_FILE);
+
+// ---------- Song laden ----------
+const timing = JSON.parse(fs.readFileSync(path.join(SONG_DIR, song + '_Timing.json'), 'utf8'));
+const LINES = timing.lines.map((l, i) => ({ ...l, i }));
+const wavPath = path.join(SONG_DIR, timing.audio);
+
+// ---------- Beats aus der WAV ----------
+function analyse(file, bpm) {
+  const b = fs.readFileSync(file);
+  let p = 12, fmt, data;
+  while (p < b.length) {
+    const id = b.toString('ascii', p, p + 4), sz = b.readUInt32LE(p + 4);
+    if (id === 'fmt ') fmt = { ch: b.readUInt16LE(p + 10), sr: b.readUInt32LE(p + 12), bits: b.readUInt16LE(p + 22) };
+    if (id === 'data') { data = { o: p + 8, n: Math.min(sz, b.length - p - 8) }; break; }
+    p += 8 + sz + (sz & 1);
+  }
+  if (!fmt || fmt.bits !== 16) throw new Error('WAV muss 16 bit PCM sein');
+  const { ch, sr } = fmt, N = Math.floor(data.n / (2 * ch)), hop = Math.round(sr / 100), Hn = Math.floor(N / hop);
+  const a = 1 - Math.exp(-2 * Math.PI * 120 / sr); let l1 = 0, l2 = 0;
+  const low = new Float32Array(Hn);
+  for (let h = 0; h < Hn; h++) {
+    let e = 0;
+    for (let k = 0; k < hop; k++) {
+      const o = data.o + (h * hop + k) * 2 * ch;
+      const s = (b.readInt16LE(o) + (ch > 1 ? b.readInt16LE(o + 2) : b.readInt16LE(o))) / 65536;
+      l1 += a * (s - l1); l2 += a * (l1 - l2); e += l2 * l2;
+    }
+    low[h] = Math.sqrt(e / hop);
+  }
+  const on = new Float32Array(Hn); for (let h = 1; h < Hn; h++) on[h] = Math.max(0, low[h] - low[h - 1]);
+  const bp = 60 / bpm; let best = -1, phase = 0;
+  for (let ph = 0; ph < bp; ph += 0.0025) {
+    let s = 0; for (let t = ph; t * 100 < Hn - 2; t += bp) { const h = Math.round(t * 100); s += on[h - 1] + on[h] + on[h + 1]; }
+    if (s > best) { best = s; phase = ph; }
+  }
+  const beats = [], raw = [];
+  for (let t = phase; t * 100 < Hn - 3; t += bp) { const h = Math.round(t * 100); beats.push(t); raw.push(on[h - 1] + on[h] + on[h + 1] + on[h + 2]); }
+  const sorted = [...raw].sort((x, y) => x - y), ref = sorted[Math.floor(sorted.length * 0.9)] || 1;
+  return { beats, kick: raw.map(v => Math.min(1.5, v / ref)), bp, phase, duration: N / sr };
+}
+const BEAT = analyse(wavPath, timing.bpm || 160);
+const DUR = BEAT.duration;
+
+// ---------- Hilfen ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const eo = u => 1 - Math.pow(1 - clamp(u), 3);
+const ei = u => Math.pow(clamp(u), 2);
+function hash(a, b = 0, c = 0) { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+const sh = (f, salt) => hash(f, salt) * 2 - 1;
+function beatAt(t) { const k = Math.floor((t - BEAT.phase) / BEAT.bp); return { k, dt: t - (BEAT.phase + k * BEAT.bp) }; }
+function pump(t, tau = 0.12) {           // Ausschlag auf Kicks, klingt ab
+  let s = 0; const { k } = beatAt(t);
+  for (let j = k; j > k - 3 && j >= 0; j--) { const dt = t - BEAT.beats[j]; if (dt >= 0) s += (BEAT.kick[j] || 0) * Math.exp(-dt / tau); }
+  return s;
+}
+const snapBeat = t => BEAT.phase + Math.round((t - BEAT.phase) / (BEAT.bp / 2)) * (BEAT.bp / 2);
+const disp = s => s.toUpperCase().replace(/'/g, '’');
+const RED = ['mässer', 'bluet', 'wunde', 'weh', 'stäche', 'schniide'];
+const isRed = w => RED.includes(w.toLowerCase().replace(/[^a-zäöü]/g, ''));
+const words = text => text.split(/\s+/).filter(Boolean);
+const segsOf = text => words(text).map((w, j, arr) => ({ t: disp(w) + (j < arr.length - 1 ? ' ' : ''), red: isRed(w) }));
+const fitFs = (str, fsz, maxw = MAXW) => Math.min(fsz, fsz * maxw / Math.max(1, font.width(str, fsz)));
+const kind = sec => { const s = sec.toLowerCase(); return s.startsWith('chorus') ? 'chorus' : s.startsWith('verse') ? 'verse' : s.startsWith('break') && !s.startsWith('breakdown') ? 'break' : s.startsWith('clean') ? 'clean' : s.startsWith('2step') ? '2step' : s.startsWith('breakdown') ? 'breakdown' : s.startsWith('schluss') ? 'schluss' : 'verse'; };
+const isHook = l => /scheissegal/i.test(l.text);
+LINES.forEach((l, i) => { l.kind = kind(l.section); l.prev = LINES[i - 1]; l.next = LINES[i + 1]; l.hook = isHook(l); });
+
+// Ausblenden so kürzen, dass die nächste Zeile nicht lange überlappt
+function outWin(l, want) { const n = l.next; return n ? clamp(n.start - l.end + 0.04, 0.05, want) : want; }
+function fadeA(t, inT, din, outT, dout) { return clamp((t - inT) / din) * (1 - clamp((t - outT) / dout)); }
+
+// ---------- Intensität: steigt über den Song bis zum Schluss ----------
+const LEVEL = { chorus: [0.45, 0.68, 0.97], verse: [0.32, 0.52], break: [0.62], clean: [0.1], '2step': [0.85], breakdown: [1], schluss: [1] };
+LINES.forEach(l => {
+  const n = parseInt(l.section.replace(/\D/g, ''), 10) || 1, v = LEVEL[l.kind] || [0.5];
+  l.num = n; l.I = Math.min(1.1, v[Math.min(n, v.length) - 1] + 0.1 * l.start / DUR);
+});
+const pumpAmt = I => 0.02 + 0.2 * I * I;          // Pulsieren auf Kicks: bis +22 %
+const shakeAmt = I => 3 + 34 * I * I;             // Wackeln in Pixel
+
+// ---------- Doppelzeilen: Komma oder TapTool-Marker trennt die Zeile in zwei Teile ----------
+const syl = s => (s.toLowerCase().match(/[aeiouyäöü]+/g) || []).length || 1;
+const MARKERS = (timing.markers || []).filter(x => typeof x === 'number').sort((a, b) => a - b);
+LINES.forEach(l => {
+  const ws = words(l.text);
+  const m = MARKERS.find(x => x > l.start + 0.15 && x < l.end - 0.15);
+  const ci = ws.findIndex(w => /,$/.test(w));
+  if ((m == null && ci < 0) || ws.length < 2) return;
+  let k;
+  if (ci >= 0 && ci < ws.length - 1) k = ci + 1;
+  else {
+    const want = (m - l.start) / (l.end - l.start) * syl(l.text); let acc = 0; k = 1;
+    for (let j = 0; j < ws.length - 1; j++) { acc += syl(ws[j]); if (acc <= want + 0.5) k = j + 1; }
+  }
+  const est = l.start + (l.end - l.start) * syl(ws.slice(0, k).join(' ')) / syl(l.text);
+  l.split = { k, t: m != null ? m : snapBeat(est), marker: m != null };
+  l.rows = [ws.slice(0, k).join(' ').replace(/,$/, ''), ws.slice(k).join(' ')];
+});
+
+// Zeilenumbruch: zu lange Zeilen gehen auf zwei Reihen statt kleiner zu werden
+const LAYOUT = new Map();
+function layout(l, fsWant, maxw = MAXW) {
+  const key = l.i + '|' + fsWant + '|' + maxw; if (LAYOUT.has(key)) return LAYOUT.get(key);
+  let res;
+  if (l.rows) res = { rows: l.rows, fs: Math.min(...l.rows.map(r => fitFs(disp(r), fsWant, maxw))), split: l.split.t };
+  else {
+    const ws = words(l.text), one = disp(l.text);
+    if (font.width(one, fsWant) <= maxw || ws.length < 3) res = { rows: [l.text], fs: fitFs(one, fsWant, maxw), split: null };
+    else {
+      let best = 1, bw = 1e9;
+      for (let k = 1; k < ws.length; k++) {
+        const w = Math.max(font.width(disp(ws.slice(0, k).join(' ')), fsWant), font.width(disp(ws.slice(k).join(' ')), fsWant));
+        if (w < bw) { bw = w; best = k; }
+      }
+      const rows = [ws.slice(0, best).join(' '), ws.slice(best).join(' ')];
+      res = { rows, fs: Math.min(...rows.map(r => fitFs(disp(r), fsWant, maxw))), split: null };
+    }
+  }
+  LAYOUT.set(key, res); return res;
+}
+
+// Segmente: pro Wort (optional schrittweise sichtbar) oder pro Buchstabe (Schreibmaschine)
+function wordSegs(text, reveal = 1) {
+  const ws = words(text), n = ws.length;
+  return ws.map((w, j) => ({ t: disp(w) + (j < n - 1 ? ' ' : ''), red: isRed(w), a: clamp(reveal * n * 1.15 - j) }));
+}
+function charSegs(text, reveal = 1) {
+  const out = []; const ws = words(text); const total = disp(text).length; let idx = 0;
+  ws.forEach((w, j) => {
+    const r = isRed(w);
+    for (const ch of disp(w) + (j < ws.length - 1 ? ' ' : '')) { out.push({ t: ch, red: r, a: clamp(reveal * total * 1.1 - idx) }); idx++; }
+  });
+  return out;
+}
+
+// ---------- Ein- und Ausgänge: wechseln von Zeile zu Zeile ----------
+const ENTRIES = {
+  calm: ['blurin', 'spread', 'rise'],
+  normal: ['punch', 'slide', 'zoom', 'flip', 'swing', 'spread', 'words', 'typewriter'],
+  heavy: ['slam', 'punch', 'zoom', 'slide', 'glitchin', 'swing', 'flip', 'words'],
+};
+const EXITS = {
+  calm: ['fade', 'blurout', 'rise'],
+  normal: ['fade', 'zoomout', 'drop', 'squash', 'blurout'],
+  heavy: ['zoomout', 'glitchout', 'drop', 'squash', 'blurout'],
+};
+{
+  let pe = '', px = '';
+  LINES.forEach(l => {
+    const set = l.kind === 'clean' ? 'calm' : l.I > 0.7 ? 'heavy' : 'normal';
+    const a = ENTRIES[set], b = EXITS[set];
+    let j = Math.floor(hash(l.i, 71) * a.length); if (a[j] === pe) j = (j + 1) % a.length;
+    let q = Math.floor(hash(l.i, 72) * b.length); if (b[q] === px) q = (q + 1) % b.length;
+    let j2 = (j + 1 + Math.floor(hash(l.i, 74) * (a.length - 1))) % a.length;
+    l.ent = a[j]; l.ent2 = a[j2]; l.ex = b[q]; pe = l.ent; px = l.ex; l.calm = set === 'calm';
+    l.dir = hash(l.i, 73) < 0.5 ? -1 : 1;
+  });
+}
+const EXIT_DUR = { fade: 0.12, zoomout: 0.12, drop: 0.18, squash: 0.08, blurout: 0.2, glitchout: 0.14, rise: 0.6 };
+const exitDur = (ex, calm) => calm ? 0.65 : EXIT_DUR[ex] || 0.12;
+
+function entry(name, u, dir) {
+  const s = { dx: 0, dy: 0, sx: 1, sy: 1, a: clamp(u / 0.04), fsp: 0, fry: 0, frz: 0, blur: 0, glitch: 0, reveal: 1, mode: '', burst: 0, flash: 0 };
+  switch (name) {
+    case 'punch': s.sx = s.sy = lerp(1.4, 1, clamp(u / 0.05)); s.burst = 1; break;
+    case 'slam': { const k = clamp(u / 0.07); s.dy = -380 * (1 - ei(k)); s.sx = s.sy = u < 0.07 ? 1 : 1 + 0.18 * Math.exp(-(u - 0.07) / 0.05); s.burst = u > 0.07 ? 1 : 0; s.flash = u >= 0.07 ? Math.exp(-(u - 0.07) / 0.1) : 0; s.a = clamp(u / 0.03); break; }
+    case 'slide': s.dx = dir * 1300 * (1 - eo(u / 0.14)); s.blur = 14 * (1 - clamp(u / 0.14)); s.a = clamp(u / 0.05); break;
+    case 'zoom': s.sx = s.sy = lerp(0.2, 1, eo(u / 0.15)); s.blur = 10 * (1 - clamp(u / 0.15)); s.a = clamp(u / 0.08); break;
+    case 'flip': s.sy = eo(u / 0.1); s.a = clamp(u / 0.02); break;
+    case 'swing': s.fry = dir * 85 * (1 - eo(u / 0.18)); s.a = clamp(u / 0.06); break;
+    case 'spread': s.fsp = 110 * (1 - eo(u / 0.2)); s.a = clamp(u / 0.1); break;
+    case 'words': s.reveal = clamp(u / 0.32); s.mode = 'w'; s.a = 1; break;
+    case 'typewriter': s.reveal = clamp(u / 0.28); s.mode = 'c'; s.a = 1; break;
+    case 'glitchin': s.glitch = u < 0.15 ? 1 : 0; s.a = u < 0.15 ? (hash(Math.floor(u * 60), 74) < 0.6 ? 1 : 0.2) : 1; s.burst = 1; break;
+    case 'blurin': s.blur = 28 * (1 - eo(u / 0.45)); s.a = clamp(u / 0.45); s.sx = s.sy = lerp(1.08, 1, eo(u / 0.5)); break;
+    case 'rise': s.dy = 70 * (1 - eo(u / 0.5)); s.a = clamp(u / 0.45); break;
+    case 'zoomhuge': s.sx = s.sy = lerp(2.8, 1, eo(u / 0.08)); s.a = clamp(u / 0.03); s.burst = 1.3; s.flash = Math.exp(-Math.max(0, u) / 0.12); break;
+  }
+  return s;
+}
+function exitApply(s, name, v) {
+  if (v <= 0) return;
+  switch (name) {
+    case 'fade': s.a *= 1 - v; break;
+    case 'zoomout': s.sx *= 1 + 0.6 * v; s.sy *= 1 + 0.6 * v; s.a *= 1 - v; s.blur += 8 * v; break;
+    case 'drop': s.dy += 260 * v * v; s.frz += 8 * v; s.a *= 1 - v; break;
+    case 'squash': s.sy *= 1 - v; s.sx *= 1 + 0.15 * v; if (v >= 1) s.a = 0; break;
+    case 'blurout': s.blur += 30 * v; s.a *= 1 - v; break;
+    case 'glitchout': s.glitch = 1; s.a *= (1 - v) * (hash(Math.floor(v * 20), 75) < 0.6 ? 1 : 0.25); break;
+    case 'rise': s.dy -= 50 * v; s.a *= 1 - v; break;
+  }
+}
+
+// Weisses Aufblitzen in Rot bei sehr starken Kicks in den heftigen Teilen
+const redFlashAt = (I, p) => I > 0.85 && p > 0.95 ? clamp((p - 0.95) * 2) : 0;
+
+// ---------- Allgemeine Zeile (ein oder zwei Reihen) ----------
+// o: { y, fsWant, maxw, salt, alpha, glow, drift }
+function lineItems(l, t, f, out, o) {
+  const L = layout(l, o.fsWant, o.maxw || MAXW);
+  const calm = l.calm, I = l.I;
+  const inT = l.start - 0.03 - (calm ? 0.15 : 0);
+  const exd = outWin(l, exitDur(l.ex, calm));
+  if (t < inT || t > l.end + exd) return;
+  const p = pump(t), v = clamp((t - l.end) / exd);
+  const gap = L.fs * 0.98, two = L.rows.length === 2;
+  L.rows.forEach((row, r) => {
+    const rStart = two && L.split && r === 1 ? L.split - 0.03 : inT;
+    if (t < rStart) return;
+    let y = o.y;
+    if (two) {
+      if (L.split) { const m = eo((t - L.split + 0.03) / 0.12); y += r === 0 ? -gap / 2 * m : gap / 2; }
+      else y += (r - 0.5) * gap;
+    }
+    const s = entry(two && L.split && r === 1 ? l.ent2 : l.ent, t - rStart, l.dir * (r ? -1 : 1));
+    exitApply(s, l.ex, v);
+    if (s.a <= 0.01) return;
+    if (o.drift) { const uu = clamp((t - inT) / (l.end + exd - inT)); s.dy += lerp(28, -28, uu); s.sx *= lerp(1, 1.05, uu); s.sy *= lerp(1, 1.05, uu); }
+    const shk = calm ? 0 : shakeAmt(I) * (0.25 + 0.75 * Math.min(1.2, p)) + s.burst * shakeAmt(I) * 1.2 * Math.exp(-(t - rStart) / 0.2);
+    const ps = calm ? 1 : 1 + pumpAmt(I) * p;
+    const segs = s.mode === 'c' ? charSegs(row, s.reveal) : wordSegs(row, s.mode === 'w' ? s.reveal : 1);
+    const salt = o.salt + r * 3;
+    out.push({
+      segs, x: CX + s.dx + sh(f, salt) * shk, y: y + s.dy + sh(f, salt + 1) * shk, sx: s.sx * ps, sy: s.sy * ps, fs: L.fs,
+      a: s.a * (o.alpha == null ? 1 : o.alpha), rot: s.frz + sh(f, salt + 2) * shk * 0.04, fry: s.fry, fsp: s.fsp, blur: s.blur,
+      glow: (o.glow == null ? 0.85 : o.glow) + (calm ? 0 : 1.3 * I * Math.min(1.3, p)),
+      glitch: Math.max(s.glitch, !calm && I > 0.6 && hash(f, salt + 9) < 0.02 + 0.35 * clamp(p - 0.8) * I ? 0.6 : 0),
+      red: calm ? 0 : redFlashAt(I, p), salt,
+    });
+    if (s.flash > 0.03) out.push({ edge: Math.min(1, 0.9 * I * s.flash) });
+  });
+}
+
+// ---------- Items pro Bild ----------
+function itemsAt(t, f) {
+  const out = [];
+  intro(t, f, out);
+  for (const l of LINES) {
+    if (t < l.start - 1.2 || t > l.end + 8) continue;
+    ({ chorus: chorusLine, verse: verseLine, break: breakLine, clean: cleanLine, '2step': twoStepLine, breakdown: breakdownLine, schluss: schlussLine })[l.kind](l, t, f, out);
+  }
+  // Kick-Effekte in den heftigen Teilen: Blitz am Bildrand, Druckwelle
+  const act = LINES.find(l => t >= l.start - 0.05 && t <= l.end + 0.1);
+  if (act && act.I >= 0.8 && act.kind !== 'clean') {
+    const { k, dt } = beatAt(t), kk = BEAT.kick[k] || 0;
+    if (kk > 0.75 && dt < 0.4) {
+      out.push({ edge: Math.min(1, (act.I - 0.55) * 1.3 * kk * Math.exp(-dt / 0.08)) });
+      if (act.I >= 0.95 && kk > 0.95) out.push({ ring: 1 - dt / 0.4, r: 250 + 2900 * eo(dt / 0.4) });
+    }
+  }
+  return out;
+}
+
+// Intro: zuerst Housis Logo, danach der Titel als flackernde Neonröhre (kurz)
+const LOGO_FILE = path.join(__dirname, 'logo', 'Housi Logo Weiss.svg');
+const LOGO = fs.existsSync(LOGO_FILE) ? require('./svg2ass.js').svgToAss(LOGO_FILE, 1900) : null;
+const LOGO_T = { from: 0.5, to: 6.0 };
+const TITLE = { from: Math.min(8.4, Math.max(1, (LINES[0] ? LINES[0].start : 13) - 5)), to: Math.max(2, (LINES[0] ? LINES[0].start : 13) - 0.12) };
+function intro(t, f, out) {
+  if (LOGO && t >= LOGO_T.from && t <= LOGO_T.to) {
+    const u = t - LOGO_T.from, left = LOGO_T.to - t, p = pump(t);
+    let a = clamp(u / 0.9);
+    if (u < 0.5 && hash(Math.floor(t * 30), 16) < 0.35) a *= 0.2;           // zündet flackernd
+    const out1 = left < 0.45;                                                // glitcht weg
+    if (out1 && hash(Math.floor(t * 30), 17) < 0.4) a *= 0.15;
+    const sc = lerp(1.1, 1, eo(u / 1.2)) * (1 + 0.03 * p) * (out1 ? 1 + 0.25 * (1 - left / 0.45) : 1);
+    out.push({ segs: [{ t: `{\\p1}${LOGO.drawing}{\\p0}` }], x: CX + (out1 ? sh(f, 18) * 30 : 0), y: CY, sx: sc, sy: sc, fs: 600, a: a * (out1 ? left / 0.45 : 1), rot: 0, blur: 12 * (1 - eo(u / 0.9)), glow: 0.9 + 0.35 * Math.sin(u * 2.2) + 0.6 * p, glitch: out1 ? 0.8 : (hash(Math.floor(t * 20), 19) < 0.03 ? 0.5 : 0), salt: 2 });
+  }
+  if (t < TITLE.from || t > TITLE.to) return;
+  const u = (t - TITLE.from) / (TITLE.to - TITLE.from);
+  const blk = Math.floor(t * 20);
+  let on;
+  if (u < 0.25) on = hash(blk, 11) < 0.18 + u;
+  else if (u < 0.8) on = hash(blk, 12) > 0.07;
+  else on = hash(blk, 13) > 0.03 + ei((u - 0.8) / 0.2) * 0.6;
+  if (!on) return;
+  const end = t > TITLE.to - 0.45;
+  const fsz = fitFs('SCHEISSEGAL', 660);
+  out.push({ segs: [{ t: 'SCHEISSEGAL' }], x: CX, y: CY, sx: 1 + 0.04 * u, sy: 1 + 0.04 * u, fs: fsz, a: 0.82 + 0.18 * hash(f, 14), rot: 0, glow: 1.4, glitch: end ? 0.9 : (hash(blk, 15) < 0.05 ? 0.6 : 0), salt: 1 });
+}
+
+// Hook: wechselnder Auftritt je nach Chorus, immer stärker
+function hookEntry(l) {
+  const hk = (() => { let n = 0; for (let p = l.prev; p && p.section === l.section; p = p.prev) if (p.hook) n++; return n; })();
+  if (l.kind === 'schluss') return ['slam', 'swing', 'zoomhuge'][Math.min(2, LINES.filter(x => x.kind === 'schluss' && x.hook && x.start < l.start).length)];
+  if (l.num === 1) return hk % 2 ? 'slam' : 'punch';
+  if (l.num === 2) return hk % 2 ? 'swing' : 'spread';
+  return hk % 2 ? 'slam' : 'zoomhuge';
+}
+function hookItem(l, t, f, salt, y = CY - 60) {
+  const L = layout(l, 540, 3000), u = t - (l.start - 0.03), s = entry(hookEntry(l), u, l.dir), I = l.I, p = pump(t);
+  const shk = shakeAmt(I) * (0.3 + 0.7 * Math.min(1.2, p)) + shakeAmt(I) * 1.5 * Math.exp(-Math.max(0, u) / 0.28) * Math.max(0.6, s.burst);
+  const ps = 1 + pumpAmt(I) * 1.2 * p;
+  return {
+    segs: wordSegs(L.rows.join(' ')), x: CX + s.dx + sh(f, salt) * shk, y: y + s.dy + sh(f, salt + 1) * shk, sx: s.sx * ps, sy: s.sy * ps, fs: L.fs, a: s.a,
+    rot: s.frz + sh(f, salt + 2) * shk * 0.03, fry: s.fry, fsp: s.fsp, blur: s.blur,
+    glow: 1 + 1.0 * Math.exp(-Math.max(0, u) / 0.18) + 1.4 * I * Math.min(1.3, p),
+    glitch: s.glitch || (I > 0.9 && hash(f, salt + 5) < 0.3 * clamp(p - 0.7) ? 0.7 : 0), red: redFlashAt(I, p), salt, flash: s.flash,
+  };
+}
+
+// Chorus: Hook knallt rein, wird dann klein oben (Kopfzeile), die anderen Zeilen kommen darunter
+function chorusLine(l, t, f, out) {
+  if (l.hook) {
+    const fol = []; for (let n = l.next; n && n.section === l.section && !n.hook; n = n.next) fol.push(n);
+    let nh = l.next; while (nh && nh.section === l.section && !nh.hook) nh = nh.next;
+    const nextHook = nh && nh.section === l.section ? nh : null;
+    if (t < l.start - 0.03) return;
+    const it = hookItem(l, t, f, 100 + l.i * 7);
+    if (it.flash > 0.03) out.push({ edge: Math.min(1, it.flash * l.I) });
+    if (!fol.length) { it.a *= 1 - clamp((t - l.end) / outWin(l, 0.15)); if (it.a > 0) out.push(it); return; }
+    const hEnd = nextHook && nextHook.start - fol[fol.length - 1].end < 1.2 ? nextHook.start : fol[fol.length - 1].end + 0.1;
+    if (t >= l.end) {
+      const u = eo((t - l.end) / 0.18), p = pump(t);
+      it.y = lerp(it.y, CY - 600, u); it.x = lerp(it.x, CX + sh(f, 9) * 4 * l.I, u);
+      it.sx = it.sy = lerp(it.sx, 0.5 * (1 + 0.05 * l.I * p), u); it.rot *= 1 - u; it.fry *= 1 - u; it.fsp *= 1 - u;
+      it.a = lerp(1, 0.45, u) * (1 - clamp((t - hEnd) / 0.12));
+      it.glow = lerp(it.glow, 0.7, u); it.glitch = 0; it.red *= 1 - u;
+    }
+    if (t < hEnd + 0.12) out.push(it);
+    return;
+  }
+  let hasHook = false; for (let p = l.prev; p && p.section === l.section; p = p.prev) if (p.hook) { hasHook = true; break; }
+  lineItems(l, t, f, out, { y: hasHook ? CY + 260 : CY, fsWant: 400, salt: 200 + l.i * 5 });
+}
+
+// Verse: Zeile für Zeile, wechselnde Auftritte
+function verseLine(l, t, f, out) { lineItems(l, t, f, out, { y: CY, fsWant: 440, salt: 300 + l.i * 5 }); }
+
+// Break: erste Zeilen bauen auf (kommen näher, Flackern nimmt zu bis zum Schlag), danach hart
+function breakLine(l, t, f, out) {
+  const first = LINES.find(x => x.kind === 'break');
+  const slam = LINES.find(x => x.kind === 'break' && x.prev && x.prev.kind === 'break' && x.start - x.prev.end > 1.5);
+  if (slam && l.start >= slam.start) {
+    if (l === slam) { l.ent = 'slam'; l.I = Math.max(l.I, 0.9); }
+    lineItems(l, t, f, out, { y: CY, fsWant: 460, salt: 380 + l.i * 5 });
+    return;
+  }
+  const tEnd = slam ? slam.start - 0.02 : LINES.filter(x => x.kind === 'break').pop().end;
+  const T = clamp((t - first.start) / (tEnd - first.start));
+  const last = !(l.next && l.next.kind === 'break' && (!slam || l.next.start < slam.start));
+  const hold = last ? tEnd : l.end;
+  const inT = l.start - 0.2; if (t < inT || t > hold + 0.15) return;
+  let a = fadeA(t, inT, 0.3, hold, last ? 0.02 : outWin(l, 0.2));
+  if (hash(Math.floor(t * 30), 20 + l.i) < 0.04 + 0.55 * T * T) a *= 0.15 + 0.35 * hash(f, 21);
+  if (a <= 0) return;
+  const u = clamp((t - inT) / (hold - inT)), j = 2 + 14 * T * T;
+  const L = layout(l, 440, MAXW / 1.25), gap = L.fs * 0.98, sc = lerp(0.75, 1.02, u) + 0.2 * T * u;
+  L.rows.forEach((row, r) => out.push({
+    segs: wordSegs(row), x: CX + sh(f, 22) * j, y: CY + (L.rows.length === 2 ? (r - 0.5) * gap * sc : 0) + sh(f, 23) * j, sx: sc, sy: sc, fs: L.fs, a, rot: 0,
+    glow: 0.6 + 1.2 * T, glitch: T > 0.8 && hash(f, 24) < 0.25 ? 0.5 : 0, salt: 400 + l.i * 3 + r,
+  }));
+}
+
+// Clean: ruhig, langsam ein und aus, Text treibt leicht
+function cleanLine(l, t, f, out) {
+  const quiet = /ohni dini seel/i.test(l.text);
+  lineItems(l, t, f, out, { y: CY, fsWant: quiet ? 230 : 360, salt: 500 + l.i * 5, alpha: quiet ? 0.55 : 1, glow: quiet ? 0.35 : 0.6, drift: true });
+}
+
+// Wortlayout in einer Reihe (Mittelpunkte)
+function rowLayout(ws, fsz, spMul = 1) {
+  const sp = font.width(' ', fsz) * spMul, wd = ws.map(w => font.width(w, fsz)), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+  let x = CX - tot / 2; return wd.map(w => { const c = x + w / 2; x += w + sp; return c; });
+}
+
+// 2Step: Wörter in einer Reihe, hüpfen abwechselnd auf den Takt, Glitch
+function twoStepLine(l, t, f, out) {
+  const inT = l.start - 0.03, d = t - inT; if (d < 0) return;
+  const a = fadeA(t, inT, 0.04, l.end, outWin(l, 0.08)); if (a <= 0) return;
+  const ws = words(l.text).map(disp), fsz = fitFs(ws.join('   '), 440), xs = rowLayout(ws, fsz, 3);
+  const { k, dt } = beatAt(t), p = pump(t), I = l.I, j = shakeAmt(I) * (0.3 + 0.7 * p);
+  const gl = hash(f, 30) < 0.06 + 0.3 * clamp(p - 0.6) ? 0.7 : 0;
+  ws.forEach((w, wi) => {
+    const mine = (wi + k) % 2 === 0, e = Math.exp(-dt / 0.09) * (BEAT.kick[k] || 0.5);
+    const hop = mine ? -90 * e : 0, bump = mine ? 1 + 0.12 * e : 1;
+    out.push({ segs: [{ t: w, red: isRed(w) }], x: xs[wi] + sh(f, 31 + wi) * j, y: CY + hop + sh(f, 32 + wi) * j, sx: lerp(1.3, 1, eo(d / 0.07)) * bump * (1 + pumpAmt(I) * 0.5 * p), sy: lerp(1.3, 1, eo(d / 0.07)) * bump * (1 + pumpAmt(I) * 0.5 * p), fs: fsz, a, rot: sh(f, 33 + wi) * j * 0.06, glow: 0.9 + (mine ? 1.2 * e : 0) + 0.6 * p, glitch: gl, red: redFlashAt(I, p), salt: 600 + l.i * 10 + wi });
+  });
+}
+
+// Breakdown: Wörter verstreut, springen auf starken Schlägen an neue Plätze
+function breakdownLine(l, t, f, out) {
+  const inT = l.start - 0.03, d = t - inT; if (d < 0) return;
+  const a = fadeA(t, inT, 0.03, l.end, outWin(l, 0.06)); if (a <= 0) return;
+  const ws = words(l.text).map(disp), n = ws.length;
+  const { k } = beatAt(t);
+  let lk = k; while (lk > 0 && (BEAT.kick[lk] || 0) < 0.55 && BEAT.beats[lk] > l.start) lk--;
+  if (BEAT.beats[lk] < l.start - 0.05) lk = -1 - l.i;
+  const p = pump(t), I = l.I, j = shakeAmt(I) * (0.3 + 0.8 * p);
+  const since = t - Math.max(l.start, lk >= 0 ? BEAT.beats[lk] : l.start);
+  const rowH = Math.min(420, 1650 / Math.max(1, n - 1));
+  ws.forEach((w, wi) => {
+    const sc = 0.8 + 0.4 * hash(lk, wi, 41), fsz = fitFs(w, Math.min(520 * sc, rowH * 1.05), 1900);
+    const half = font.width(w, fsz) / 2 + 140;
+    const x = clamp(CX + sh(lk * 17 + wi * 5, 42) * 950, half, W - half);
+    const y = clamp(CY + (wi - (n - 1) / 2) * rowH + sh(lk * 13 + wi, 43) * 40, 260, H - 260);
+    const ps = lerp(1.35, 1, eo(since / 0.06)) * (1 + pumpAmt(I) * p);
+    out.push({ segs: [{ t: w, red: isRed(w) }], x: x + sh(f, 44 + wi) * j, y: y + sh(f, 45 + wi) * j, sx: ps, sy: ps, fs: fsz, a, rot: sh(lk * 7 + wi, 46) * 9, glow: 1 + 1.5 * Math.min(1.3, p), glitch: hash(f, 47 + wi) < 0.1 + 0.5 * clamp(p - 0.6) ? 0.8 : 0, red: redFlashAt(I, p), salt: 700 + l.i * 10 + wi });
+  });
+}
+
+// Schluss: Hooks mit wechselndem Auftritt, «So scheiss e-gal» Silbe für Silbe, letzte Hook bleibt stehen und zerfällt
+function schlussLine(l, t, f, out) {
+  const finalLine = !l.next;
+  if (/^so scheiss/i.test(l.text)) {
+    const parts = disp(l.text).replace('E-GAL', 'E-|GAL').split(/\s+|\|/).filter(Boolean);
+    const full = disp(l.text), fsz = fitFs(full, 640);
+    const sp = font.width(' ', fsz) * 1.8; let x = CX - (font.width(full, fsz) + 0.8 * font.width(' ', fsz) * (parts.length - 2)) / 2; const xs = [];
+    for (const pt of parts) { const w = font.width(pt, fsz); xs.push(x + w / 2); x += w + (pt.endsWith('-') ? 0 : sp); }
+    const dur = l.end - l.start, on = parts.map((_, i) => i ? Math.max(l.start + 0.1, snapBeat(l.start + dur * i / parts.length)) : l.start);
+    const aOut = 1 - clamp((t - l.end) / outWin(l, 0.25)), p = pump(t);
+    parts.forEach((pt, i) => {
+      const dt = t - on[i]; if (dt < -0.03 || aOut <= 0) return;
+      const shk = 50 * Math.exp(-Math.max(0, dt) / 0.25) + shakeAmt(l.I) * 0.4 * p;
+      if (dt >= 0 && dt < 0.4) { out.push({ edge: Math.exp(-dt / 0.1) }); out.push({ ring: 1 - dt / 0.4, r: 250 + 2900 * eo(dt / 0.4) }); }
+      const ps = lerp(1.6, 1, clamp(dt / 0.06)) * (1 + pumpAmt(l.I) * p);
+      out.push({ segs: [{ t: pt }], x: xs[i] + sh(f, 50 + i) * shk, y: CY + sh(f, 51 + i) * shk, sx: ps, sy: ps, fs: fsz, a: aOut, rot: sh(f, 52 + i) * shk * 0.03, glow: 1 + 1.2 * Math.exp(-Math.max(0, dt) / 0.2), glitch: 0, red: dt >= 0 && dt < 0.08 ? 1 : 0, salt: 800 + i });
+    });
+    return;
+  }
+  if (t < l.start - 0.03) return;
+  const it = hookItem(l, t, f, 900 + l.i);
+  if (it.flash > 0.03) out.push({ edge: Math.min(1, it.flash) });
+  if (!finalLine) { it.a *= 1 - clamp((t - l.end) / outWin(l, 0.3)); if (it.a > 0) out.push(it); return; }
+  const brk = Math.min(l.end + 3, DUR - 4.5);
+  if (t < brk) {
+    if (t > l.end) { const calm = clamp((t - l.end) / 1.5); it.x = lerp(it.x, CX, calm); it.y = lerp(it.y, CY - 60, calm); it.sx = it.sy = lerp(it.sx, 1, calm); it.glow = lerp(it.glow, 1, calm); it.red = 0; it.glitch = 0; }
+    out.push(it); return;
+  }
+  const str = disp(l.text), fsz = it.fs; let x = CX - font.width(str, fsz) / 2; let ci = 0;
+  for (const ch of str) {
+    const w = font.width(ch, fsz), cx = x + w / 2; x += w; ci++;
+    if (ch === ' ') continue;
+    const t0 = brk + 1.3 * hash(ci, 61), u = clamp((t - t0) / 1.8);
+    if (u >= 1) continue;
+    const shake = t < t0 ? 6 * clamp((t - brk) / 0.5) : 0;
+    out.push({ segs: [{ t: ch }], x: cx + sh(ci, 62) * 220 * u + sh(f, 63 + ci) * shake, y: CY - 60 + 700 * u * u + sh(f, 64 + ci) * shake, sx: 1 - 0.25 * u, sy: 1 - 0.25 * u, fs: fsz, a: 1 - ei(u), rot: sh(ci, 65) * 60 * u, glow: 0.9 * (1 - u), glitch: t - brk < 0.35 ? 0.8 : 0, salt: 1000 + ci });
+  }
+}
+
+// ---------- ASS schreiben ----------
+const hx = v => Math.round(clamp(v) * 255).toString(16).toUpperCase().padStart(2, '0');
+const alphaTag = a => `&H${hx(1 - a)}&`;
+const cs = ms => { const c = Math.round(ms / 10); const h = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60, s = Math.floor(c / 100) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
+const WHITE = '&HFFFFFF&', REDC = '&H1A2AFF&', GLOWC = '&HFFE2C4&', GLOWR = '&H1A1AE0&';
+const r1 = v => Math.round(v * 10) / 10;
+const bgr = (r, g, b) => `&H${[b, g, r].map(v => Math.round(clamp(v / 255) * 255).toString(16).toUpperCase().padStart(2, '0')).join('')}&`;
+
+function segText(segs, glowLayer, aMul, red = 0) {
+  const fill = red > 0 ? bgr(255, 255 * (1 - 0.82 * red), 255 * (1 - 0.88 * red)) : WHITE;
+  const gfill = red > 0 ? bgr(lerp(196, 255, red), lerp(226, 40, red), lerp(255, 30, red)) : GLOWC;
+  return segs.map(s => {
+    const c = s.red ? (glowLayer ? GLOWR : REDC) : (glowLayer ? gfill : fill);
+    const a = aMul * (s.a == null ? 1 : s.a);
+    return `{\\1c${c}\\3c${c}\\alpha${alphaTag(a)}}${s.t}`;
+  }).join('');
+}
+
+function emit(it, f, st, en, lines) {
+  const D = (layer, tags, txt) => lines.push(`Dialogue: ${layer},${st},${en},T,,0,0,0,,{\\an5${tags}}${txt}`);
+  if (it.edge != null) {
+    if (it.edge < 0.03) return;
+    const a = alphaTag(0.55 * clamp(it.edge)), base = `\\pos(0,0)\\an7\\bord0\\shad0\\blur50\\1c${GLOWC}\\1a${a}\\p1`;
+    const r = (x1, y1, x2, y2) => `m ${x1} ${y1} l ${x2} ${y1} l ${x2} ${y2} l ${x1} ${y2}`;
+    lines.push(`Dialogue: 0,${st},${en},T,,0,0,0,,{${base}}${r(-80, -80, W + 80, 60)} ${r(-80, H - 60, W + 80, H + 80)} ${r(-80, -80, 60, H + 80)} ${r(W - 60, -80, W + 80, H + 80)}{\\p0}`);
+    return;
+  }
+  if (it.ring != null) {
+    if (it.ring < 0.03) return;
+    const sc = r1(it.r);
+    lines.push(`Dialogue: 0,${st},${en},T,,0,0,0,,{\\an5\\pos(${CX},${CY})\\fscx${sc}\\fscy${sc}\\bord${r1(8 + 22 * it.ring)}\\blur16\\shad0\\1a&HFF&\\3c${GLOWC}\\3a${alphaTag(0.55 * it.ring)}\\p1}m 0 -100 b 55 -100 100 -55 100 0 b 100 55 55 100 0 100 b -55 100 -100 55 -100 0 b -100 -55 -55 -100 0 -100{\\p0}`);
+    return;
+  }
+  if (it.a <= 0.01) return;
+  const sx = it.sx == null ? 1 : it.sx, sy = it.sy == null ? sx : it.sy, k = it.fs / 300;
+  const x = Math.round(it.x), y = Math.round(it.y);
+  const rot = (it.rot ? `\\frz${it.rot.toFixed(2)}` : '') + (it.fry ? `\\fry${it.fry.toFixed(1)}` : '') + (it.fsp ? `\\fsp${r1(it.fsp)}` : '');
+  const geoAt = xx => `\\pos(${xx},${y})\\fs${r1(it.fs)}\\fscx${r1(sx * 100)}\\fscy${r1(sy * 100)}${rot}\\shad0`;
+  const geo = geoAt(x);
+  const g = clamp(it.glow * it.a, 0, 2.5), red = it.red || 0;
+  if (g > 0.02) {
+    D(0, `${geo}\\bord${r1(18 * k * sx)}\\blur${r1(34 * k)}`, segText(it.segs, true, Math.min(1, 0.4 * g), red));
+    D(1, `${geo}\\bord${r1(5 * k * sx)}\\blur${r1(9 * k)}`, segText(it.segs, true, Math.min(1, 0.52 * g), red));
+  }
+  const mblur = `\\bord0\\blur${r1(0.6 + (it.blur || 0))}`;
+  if (it.glitch > 0) {
+    const dx = Math.round((18 + 40 * hash(f, it.salt, 1)) * it.glitch * sx * k * 1.5);
+    const plain = it.segs.map(s => `{\\alpha${alphaTag(0.7 * it.a * (s.a == null ? 1 : s.a))}}${s.t}`).join('');
+    D(2, `${geoAt(x - dx)}\\bord0\\blur1\\1c&H0000FF&`, plain);
+    D(2, `${geoAt(x + dx)}\\bord0\\blur1\\1c&HFFFF00&`, plain);
+    const hh = it.fs * sy * 0.42, y1 = Math.round(y - hh + 2 * hh * hash(f, it.salt, 2)), y2 = Math.round(y1 + hh * (0.25 + 0.4 * hash(f, it.salt, 3)));
+    const cut = Math.round(sh(f, it.salt + 4) * 90 * it.glitch * sx * k * 1.5);
+    D(3, `${geo}${mblur}\\iclip(0,${y1},${W},${y2})`, segText(it.segs, false, it.a, red));
+    D(3, `${geoAt(x + cut)}${mblur}\\clip(0,${y1},${W},${y2})`, segText(it.segs, false, it.a, red));
+    return;
+  }
+  D(3, `${geo}${mblur}`, segText(it.segs, false, it.a, red));
+}
+
+function buildAss(file) {
+  const head = `[Script Info]
+; Lyricster · Textspur ${song} · v0.2.0.0 · Build 22 · erzeugt ${new Date().toISOString()}
+ScriptType: v4.00+
+PlayResX: ${W}
+PlayResY: ${H}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+YCbCr Matrix: None
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: T,Antonio,200,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+  const lines = []; const nF = Math.ceil(DUR * FPS); let used = 0;
+  const fmt = n => cs(Math.max(0, (n + 0.5) * 1000 / FPS));      // Grenzen in der Mitte zwischen zwei Bildern
+  for (let f = 0; f < nF; f++) {
+    const t = f / FPS, its = itemsAt(t, f); if (!its.length) continue; used++;
+    const st = fmt(f - 1), en = fmt(f);
+    for (const it of its) emit(it, f, st, en, lines);
+  }
+  fs.writeFileSync(file, head + lines.join('\n') + '\n', 'utf8');
+  return { events: lines.length, frames: nF, used };
+}
+
+// ---------- ffmpeg ----------
+function run(ff, args, cwd, label) {
+  return new Promise((res, rej) => {
+    const p = spawn(ff, args, { cwd }); let last = '', tail = '';
+    p.stderr.on('data', d => { const s = d.toString(); tail = (tail + s).slice(-3000); const m = s.match(/time=(\S+).*speed=\s*(\S+)/); if (m && m[1] !== last) { last = m[1]; process.stdout.write(`\r${label} ${m[1]} von ${cs(DUR * 1000)}  (${m[2]})   `); } });
+    p.on('close', c => { process.stdout.write('\n'); c ? rej(new Error(`ffmpeg ${label} Fehler ${c}\n${tail}`)) : res(); });
+  });
+}
+const fontsRel = path.relative(OUT_DIR, path.join(__dirname, 'fonts')).replace(/\\/g, '/');
+const subF = assName => `subtitles=${assName}:fontsdir=${fontsRel}`;
+const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+
+(async () => {
+  const assName = `${song}_Textspur.ass`, assFile = path.join(OUT_DIR, assName);
+  console.log(`Lyricster Renderer · ${song} · ${LINES.length} Zeilen · ${timing.bpm} bpm, erster Schlag ${BEAT.phase.toFixed(3)} s · Länge ${cs(DUR * 1000)}`);
+  const mm = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+  LINES.filter(l => l.split).forEach(l => console.log(`  Doppelzeile ${l.i + 1} (${mm(l.start)}): «${l.rows[0]}» / «${l.rows[1]}», zweiter Teil ab ${mm(l.split.t)} ${l.split.marker ? '(Marker)' : '(geschätzt)'}`));
+  if (opt('list')) {
+    LINES.filter(l => !l.split).forEach(l => { const L = layout(l, 440); if (L.rows.length === 2) console.log(`  Umbruch ${l.i + 1}: «${L.rows[0]}» / «${L.rows[1]}» (beide gleichzeitig)`); });
+    return;
+  }
+  const st = buildAss(assFile);
+  console.log(`Effektdatei: ${assName} (${st.events} Ereignisse, Text in ${st.used} von ${st.frames} Bildern)`);
+  if (opt('ass')) return;
+  const ff = findFfmpeg();
+  const frames = opt('frames');
+  if (frames) {
+    const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
+    for (const s of String(frames).split(',').map(Number)) {
+      const f = Math.round(s * FPS), T = (f / FPS).toFixed(4), name = `bild_${s.toFixed(2).padStart(7, '0')}.png`;
+      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=0.05,format=rgb24`, '-vf', `setpts=PTS+${T}/TB,${subF(assName)},scale=1280:720`, '-frames:v', '1', '-update', '1', path.relative(OUT_DIR, path.join(dir, name))], OUT_DIR, name);
+    }
+    console.log('Prüfbilder in ' + dir); return;
+  }
+  // Build-Nummer im Namen: alte Fassungen bleiben unberührt (auch wenn sie gerade in Magix offen sind)
+  const BUILD = 'B22';
+  const master = `${song}_Textspur_4K60_${BUILD}.mp4`;
+  await run(ff, ['-y', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=${DUR.toFixed(3)},format=rgb24`,
+    '-vf', `${subF(assName)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-g', '120', '-bf', '2', ...COLOR, '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
+  const prev = `${song}_Vorschau_1080p_mitTon_${BUILD}.mp4`;
+  await run(ff, ['-y', '-hide_banner', '-i', master, '-i', path.relative(OUT_DIR, wavPath), '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080',
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', ...COLOR, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', prev], OUT_DIR, 'Vorschau');
+  console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, prev)}`);
+})().catch(e => { console.error(e.message); process.exit(1); });

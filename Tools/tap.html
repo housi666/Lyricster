@@ -1,0 +1,1335 @@
+<!doctype html>
+<!-- Lyricster · v0.2.0.0 · Build 24 · 28.11.2026 -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyricster TapTool</title>
+<link rel="icon" href="/Icon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:'Inter'; font-weight:400; src:url('/Tools/fonts/Inter-Regular.otf'); }
+  @font-face { font-family:'Inter'; font-weight:500; src:url('/Tools/fonts/Inter-Medium.otf'); }
+  @font-face { font-family:'Inter'; font-weight:600; src:url('/Tools/fonts/Inter-SemiBold.otf'); }
+  :root { --bg:#0e1014; --panel:#171a20; --line:#2a2f3a; --fg:#e4e4ea; --dim:#6b6e7b; --acc:#4d8dff; --ok:#2ee66b; --mark:#ff9f1a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 'Inter',system-ui,"Segoe UI",sans-serif;
+         display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+  header { display:flex; gap:12px; align-items:center; padding:8px 12px; background:var(--panel); flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  header b { font-size:16px; font-weight:600; }
+  input { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+
+  /* Knöpfe nach Regelwerk (wie Kreuzung v0.3.15.1): Farbe je Funktion, Fläche in der Funktionsfarbe, Text schwarz,
+     Glanz, gemeinsamer Lichtstreifen (shine.js), Klick: dunkler, weisser Rand, Text 1 px nach unten */
+  button { --c:#9aa0b4; --ink:#0b0d12; font:inherit; font-weight:600; font-size:13px; color:var(--ink); background-color:var(--c);
+           border:1px solid rgba(255,255,255,.38); border-radius:12px; padding:6px 14px; cursor:pointer;
+           box-shadow:inset 0 -4px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.45), 0 1px 3px rgba(0,0,0,.45); }
+  button.shiny { position:relative; overflow:hidden; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; text-align:center; }
+  button.shiny::before { content:''; position:absolute; inset:0; z-index:0; border-radius:inherit; pointer-events:none; background:linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0) 55%); }
+  button.shiny::after { content:''; position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none; background-image:linear-gradient(120deg, transparent 46%, rgba(255,255,255,.5) 50%, transparent 54%); background-attachment:fixed; background-repeat:no-repeat; background-size:1200px 100vh; background-position:var(--shp, -2400px) 0; }
+  html.calm button.shiny::after { display:none; }
+  button.shiny > .t { display:block; position:relative; z-index:1; pointer-events:none; line-height:1.2; padding-bottom:1px; white-space:nowrap; }
+  button:active { color:var(--ink) !important; border-color:#fff !important; filter:brightness(.82); }
+  button:active > .t { transform:translateY(1px); }
+  button:disabled { opacity:.4; cursor:default; filter:none; }
+  /* Auswahl- und Schaltknöpfe: aus = gedämpft, an = volle Farbe mit weissem Ring */
+  button.tog, .seg button { background-color:color-mix(in srgb, var(--c) 58%, #1c2028); border-color:transparent; }
+  button.tog.on, .seg button.on { background-color:var(--c); box-shadow:inset 0 0 0 2px #fff, inset 0 -4px 8px rgba(0,0,0,.22); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .seg button { border-radius:0; box-shadow:none; padding:6px 10px; }
+  /* Farbe je Funktion */
+  #play { --c:#2ee66b; } #play.playing { --c:#ffb020; }
+  .seg [data-r="0.5"] { --c:#4dd4ff; } .seg [data-r="0.75"] { --c:#ffd23a; } .seg [data-r="1"] { --c:#2ee66b; }
+  #latopen { --c:#4d8dff; } #prevbtn { --c:#4dd4ff; } #snapbtn { --c:#ffd23a; } #resetall { --c:#ff4d4d; }
+  #editbtn { --c:#ff8a3d; }
+  body.locked #zoom { cursor:pointer; }
+  body.locked #big .label::after { content:' · Bearbeiten aus'; color:#ff8a3d; }
+  #savebtn { --c:#a78bfa; } #loadbtn { --c:#f472b6; } #vclose { --c:#9aa0b4; }
+  #latstart { --c:#2ee66b; } #latstart.running { --c:#ffb020; } #latapply { --c:#4d8dff; } #latclose { --c:#9aa0b4; }
+  #textbtn { --c:#2dd4bf; } #tapply { --c:#2ee66b; } #tclose { --c:#9aa0b4; }
+  /* Text bearbeiten: Fenster für den ganzen Text, Knöpfe an der gewählten Zeile */
+  .modal .box.wide { width:min(980px, calc(100% - 32px)); height:88vh; }
+  .modal code { color:var(--fg); background:#22262c; border-radius:4px; padding:0 4px; font-family:Consolas,monospace; }
+  #tarea { flex:1; min-height:200px; resize:none; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px;
+           padding:10px 12px; font:14px/1.55 Consolas,monospace; tab-size:2; }
+  #tarea:focus { outline:none; border-color:var(--acc); }
+  #tinfo { color:var(--dim); margin-top:10px; min-height:20px; }
+  #tinfo .warn { color:#ff8a3d; }
+  td.act { padding:1px 6px; text-align:right; }
+  td.act button { padding:2px 9px; font-size:12px; border-radius:9px; margin-left:4px; }
+  td.act .ed { --c:#2dd4bf; } td.act .spl { --c:#ffd23a; } td.act .ins { --c:#2ee66b; } td.act .mrg { --c:#4dd4ff; } td.act .del { --c:#ff4d4d; }
+  input.inl { width:100%; padding:2px 6px; border-color:var(--acc); }
+  body:not(.locked) tr.sec td { cursor:text; }
+  #time { font:600 18px Consolas,monospace; min-width:120px; }
+  #progress, #markcount { color:var(--dim); }
+  #markcount { color:var(--mark); }
+  #status { margin-left:auto; color:var(--dim); }
+  #status.err { color:#ff6b6b; }
+  canvas { display:block; width:100%; background:#0b0d0f; }
+  #overview { height:56px; cursor:pointer; border-bottom:1px solid #222; }
+  #zoom { height:150px; cursor:crosshair; }
+  #big { padding:12px 16px; text-align:center; background:#0b0d0f; border-top:1px solid #222; border-bottom:1px solid #222; }
+  #big .label { color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+  #now { font:700 34px "Segoe UI",sans-serif; min-height:48px; }
+  #next { color:var(--dim); font-size:18px; min-height:26px; }
+  #big.held #now { color:var(--acc); }
+  #big.preview { background:#000; padding:28px 16px; }
+  #big.preview #now { font-size:46px; text-transform:uppercase; letter-spacing:.02em; min-height:64px; transition:opacity .08s; }
+  #big.preview #next { text-transform:uppercase; }
+  #big.preview.flash { box-shadow:inset 0 0 0 4px var(--mark); }
+  /* Logo und Schriftzug von Housi (Icon.svg, Schriftzug.svg), hell eingefärbt über eine Maske */
+  .logo { display:inline-block; background:var(--fg); -webkit-mask:var(--src) center/contain no-repeat; mask:var(--src) center/contain no-repeat; }
+  .logo.icon { --src:url('/Icon.svg'); width:40px; height:18px; }
+  .logo.word { --src:url('/Schriftzug.svg'); width:min(420px, 80vw); aspect-ratio:117.86/22.65; display:block; margin:0 auto 22px; }
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#000c; z-index:8; }
+  .modal.open { display:flex; }
+  .modal .box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px 24px; width:min(620px, calc(100% - 32px)); max-height:86vh; display:flex; flex-direction:column; }
+  .modal h2 { margin:0 0 8px; font-size:20px; font-weight:600; }
+  .modal p { color:var(--dim); margin:6px 0 14px; }
+  .modal .row { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+  #vlist { overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .ver { display:grid; grid-template-columns:130px 100px 1fr auto; gap:10px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .ver:hover { background:#1f242c; }
+  .ver .k { font-size:12px; color:var(--dim); }
+  .ver .k.g { color:#a78bfa; }
+  .ver .n { color:var(--dim); font-variant-numeric:tabular-nums; }
+  #zoom.grab { cursor:grab; } #zoom.edge { cursor:ew-resize; } #zoom.dragging { cursor:grabbing; }
+  .credit { margin-top:18px; color:var(--dim); font-size:12px; text-align:center; }
+  main { flex:1; overflow:auto; }
+  table { border-collapse:collapse; width:100%; }
+  td { padding:3px 10px; border-bottom:1px solid #1e2328; white-space:nowrap; }
+  td.text { white-space:normal; width:100%; }
+  tr.sec td { color:var(--acc); font-weight:600; padding-top:12px; border-bottom:none; }
+  tr.line { cursor:pointer; }
+  tr.line:hover { background:#1a1e23; }
+  tr.line.cur { background:#233042; }
+  tr.line.done td.t { color:var(--ok); }
+  td.t { font-family:Consolas,monospace; color:var(--dim); }
+  td.n { color:var(--dim); text-align:right; }
+  footer { padding:6px 12px; background:var(--panel); color:var(--dim); font-size:12px; line-height:1.9; }
+  kbd { background:#2a3038; border:1px solid #3a424d; border-radius:3px; padding:0 5px; color:var(--fg); font-family:inherit; }
+  #chooser { min-width:320px; text-align:left; }
+  #chooser h2 { font-size:20px; margin:0 0 12px; }
+  .song { display:flex; justify-content:space-between; gap:24px; padding:12px 16px; margin-bottom:8px; background:var(--panel);
+          border:1px solid #3a424d; border-radius:6px; color:var(--fg); text-decoration:none; font-size:15px; }
+  a.song:hover { border-color:var(--acc); }
+  .song span { color:var(--dim); }
+  .song.off { opacity:.5; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#121417f0; font-size:18px; z-index:9; text-align:center; padding:20px; }
+  #latency { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#000c; z-index:8; }
+  #latency.open { display:flex; }
+  #latency .box { background:var(--panel); border:1px solid #3a424d; border-radius:8px; padding:20px 24px; width:min(560px, calc(100% - 32px)); }
+  #latency h2 { margin:0 0 8px; font-size:20px; }
+  #latency p { color:var(--dim); margin:6px 0 14px; }
+  #beats { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:14px 0; }
+  #beats div { height:28px; border-radius:4px; background:#2a3038; font:12px Consolas,monospace; display:flex; align-items:center; justify-content:center; color:var(--dim); }
+  #beats div.count { background:#22262c; }
+  #beats div.now { outline:2px solid var(--acc); }
+  #beats div.hit { background:#1f4a32; color:var(--fg); }
+  #beats div.miss { background:#4a1f1f; }
+  #latres { font-size:16px; min-height:48px; }
+  #latres b { font-size:26px; color:var(--acc); }
+  #latency .row { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div id="loading">Song wird geladen …</div>
+<div id="latency"><div class="box">
+  <h2>Latenz messen</h2>
+  <p>Du hörst 4 Vorzähler-Klicks, dann 8 Takte Klick. Drück die <kbd>Leertaste</kbd> genau auf jeden Klick der 8 Takte.
+     Daraus wird dein Durchschnitt berechnet: so viel tippst du (samt Tastatur und Kopfhörer) zu spät oder zu früh.</p>
+  <div id="beats"></div>
+  <div id="latres"></div>
+  <div class="row">
+    <button id="latstart">▶ Start</button>
+    <button id="latapply" disabled>Übernehmen</button>
+    <button id="latclose">Schliessen</button>
+  </div>
+</div></div>
+<div id="versions" class="modal"><div class="box">
+  <h2>Stand laden</h2>
+  <p>Gespeichert = mit «Speichern» abgelegt. Automatisch = Sicherung vor jedem Speichern (eine pro Minute).
+     Dein aktueller Stand wird vor dem Laden als «vor Laden» gespeichert.</p>
+  <div id="vlist"></div>
+  <div class="row"><button id="vclose">Schliessen</button></div>
+</div></div>
+<div id="textwin" class="modal"><div class="box wide">
+  <h2>Text bearbeiten</h2>
+  <p>Eine Zeile = eine Einblendung · <code># Name</code> beginnt einen Songteil · <code>//</code> = Notiz, wird nicht angezeigt ·
+     <code>@audio</code> und <code>@bpm</code> oben stehen lassen. Getippte Zeiten bleiben an ihren Zeilen, auch wenn du Tippfehler
+     korrigierst, Zeilen teilst oder zusammenfügst. <kbd>Strg</kbd>+<kbd>Enter</kbd> übernimmt, <kbd>Esc</kbd> bricht ab.</p>
+  <textarea id="tarea" spellcheck="false"></textarea>
+  <div id="tinfo"></div>
+  <div class="row"><button id="tapply">Übernehmen</button><button id="tclose">Abbrechen</button></div>
+</div></div>
+<header>
+  <span class="logo icon" title="Lyricster"></span><b>TapTool</b><span id="songname"></span>
+  <button id="editbtn" class="tog on" title="Taste B · Aus = Schutz vor Verklickern, Leertaste spielt ab">Bearbeiten</button>
+  <button id="textbtn" title="Ganzen Text bearbeiten (Songteile, neue Fassung einfügen …)">Text</button>
+  <button id="play" title="Enter">▶ Abspielen</button>
+  <span id="time">0:00.000</span>
+  <span class="seg" id="rateseg" title="Tempo"><button data-r="0.5">50 %</button><button data-r="0.75">75 %</button><button data-r="1" class="on">100 %</button></span>
+  <label title="Wird von jeder getippten Zeit abgezogen. Am besten mit «Latenz messen» bestimmen.">Reaktionsausgleich <input id="lag" type="number" value="0" step="5" style="width:70px"> ms</label>
+  <button id="latopen">Latenz messen</button>
+  <button id="prevbtn" class="tog" title="Taste V">Vorschau</button>
+  <button id="snapbtn" class="tog on" title="Taste E · Alt beim Ziehen kehrt es kurz um">Einrasten</button>
+  <button id="savebtn" title="Aktuellen Stand unter einem Namen ablegen (Strg+S)">Speichern</button>
+  <button id="loadbtn" title="Gespeicherten Stand oder automatische Sicherung laden">Laden</button>
+  <button id="resetall" title="Alle Zeiten und Marker löschen und bei Zeile 1 neu anfangen">Alles neu</button>
+  <span id="progress"></span>
+  <span id="markcount"></span>
+  <span id="status"></span>
+</header>
+<canvas id="overview"></canvas>
+<canvas id="zoom"></canvas>
+<div id="big"><div class="label" id="label">Als Nächstes tippen</div><div id="now"></div><div id="next"></div></div>
+<main><table id="list"></table></main>
+<footer>
+  <span id="hint-lock" style="display:none"><b>Bearbeiten ist aus:</b> <kbd>Leertaste</kbd> oder <kbd>Enter</kbd> Abspielen/Pause · Klick in die Welle springt dorthin ·
+  <kbd>B</kbd> Bearbeiten wieder einschalten<br></span>
+  <span id="hint-edit"><kbd>B</kbd> Bearbeiten aus (Schutz vor Verklickern) ·</span>
+  <kbd>Leertaste</kbd> gedrückt halten, solange die Zeile gesungen wird ·
+  <kbd>F</kbd> Marker setzen (<kbd>Umschalt</kbd>+<kbd>F</kbd> nächsten Marker löschen) ·
+  <kbd>V</kbd> Vorschau ein/aus ·
+  <kbd>Enter</kbd> Abspielen/Pause · <kbd>←</kbd> <kbd>→</kbd> 3 s zurück/vor ·
+  <kbd>Rücktaste</kbd> letzte Zeile nochmals tippen ·
+  <kbd>↑</kbd> <kbd>↓</kbd> Zeile wählen · <kbd>L</kbd> gewählte Zeile anhören<br>
+  Feinkorrektur der gewählten Zeile: <kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später
+  (10 ms, mit <kbd>Umschalt</kbd> 50 ms)<br>
+  Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
+  (<kbd>Alt</kbd> beim Ziehen kehrt es kurz um) · Klick in die Welle springt dorthin · Speichert automatisch<br>
+  Text: Doppelklick auf eine Zeile oder <kbd>T</kbd> bearbeiten (<kbd>Enter</kbd> übernehmen, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> an der Cursorstelle teilen, <kbd>Esc</kbd> abbrechen) ·
+  Doppelklick auf einen Songteil benennt ihn um · <kbd>Strg</kbd>+<kbd>Z</kbd> letzte Textänderung zurück · Knopf «Text» für den ganzen Text
+</footer>
+
+<script src="/Tools/shine.js"></script>
+<script>
+const SONG = new URLSearchParams(location.search).get('song');
+const DIR = '/Songs/' + encodeURIComponent(SONG || '') + '/';
+const ZOOM_SPAN = 8;          // Sekunden im Zoom-Fenster
+const PEAK_STEP = 0.01;       // Auflösung der Wellenform in Sekunden
+const LAG_KEY = 'lyricvideo.lagMs';
+const $ = id => document.getElementById(id);
+
+let ctx, buf, src = null, playing = false, startCtx = 0, startPos = 0, rate = 1;
+let audioName = null, bpm = 120, lines = [], markers = [], cur = 0, heldIdx = -1, peaks = null, duration = 0;
+let saveTimer = null, drag = null, preview = false;
+
+// ---------- Zeit ----------
+// Kontextzeit, die beim Tastendruck gerade aus dem Lautsprecher kam (Ausgabelatenz ist damit schon drin)
+function heardCtxTime(e) {
+  try {
+    const ts = ctx.getOutputTimestamp();
+    if (e && ts && ts.performanceTime > 0) return ts.contextTime + (e.timeStamp - ts.performanceTime) / 1000;
+  } catch {}
+  return ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
+}
+function lagSec() { return (Number($('lag').value) || 0) / 1000; }
+function pos() { return playing ? Math.min(duration, startPos + (ctx.currentTime - startCtx) * rate) : startPos; }
+function heardPos(e) {
+  if (!playing) return startPos;
+  return Math.max(0, startPos + (heardCtxTime(e) - lagSec() - startCtx) * rate);
+}
+function fmt(t) {
+  if (t == null) return '–';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ':' + s.toFixed(3).padStart(6, '0');
+}
+
+// ---------- Wiedergabe ----------
+function play(at) {
+  if (src) { src.onended = null; try { src.stop(); } catch {} }
+  ctx.resume();
+  src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  src.connect(ctx.destination);
+  startPos = Math.max(0, Math.min(at, duration));
+  startCtx = ctx.currentTime;
+  src.start(0, startPos);
+  src.onended = () => { startPos = duration; playing = false; updatePlayButton(); };
+  playing = true;
+  updatePlayButton();
+}
+function pause() {
+  if (!playing) return;
+  startPos = pos();
+  src.onended = null;
+  try { src.stop(); } catch {}
+  playing = false;
+  updatePlayButton();
+}
+function seek(t) { t = Math.max(0, Math.min(t, duration)); if (playing) play(t); else startPos = t; }
+function toggle() { playing ? pause() : play(startPos >= duration ? 0 : startPos); }
+// Knopftext ändern, ohne die Glanz-Struktur (span.t von shine.js) zu zerstören
+function setLabel(btn, txt) { (btn.querySelector('.t') || btn).textContent = txt; }
+function updatePlayButton() {
+  setLabel($('play'), playing ? '❚❚ Pause' : '▶ Abspielen');
+  $('play').classList.toggle('playing', playing);
+}
+
+// ---------- Laden ----------
+async function init() {
+  const res = await fetch(DIR + encodeURIComponent(SONG) + '.txt', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Songs/' + SONG + '/' + SONG + '.txt nicht gefunden');
+  setRaw(await res.text());
+  const P = parseText(raw);
+  audioName = P.audio;
+  if (P.bpm) bpm = P.bpm;
+  lines = P.items.map(it => ({ ...it, start: null, end: null }));
+  if (!audioName) throw new Error('In ' + SONG + '.txt fehlt die Zeile «@audio Dateiname»');
+  showSongName();
+
+  // Reaktionsausgleich: zuerst der auf diesem Rechner gemessene Wert
+  let lag = null;
+  try { lag = localStorage.getItem(LAG_KEY); } catch {}
+
+  // gespeichertes Timing übernehmen: Zeile für Zeile in Reihenfolge zugeordnet, auch wenn der Text
+  // inzwischen leicht geändert, geteilt oder zusammengefügt wurde (z. B. im Editor)
+  try {
+    const saved = await (await fetch('/api/timing?song=' + encodeURIComponent(SONG), { cache: 'no-store' })).json();
+    if (lag == null && saved.lagMs != null) lag = saved.lagMs;
+    if (Array.isArray(saved.markers)) markers = saved.markers.filter(t => typeof t === 'number');
+    if (Array.isArray(saved.lines)) transferTimes(saved.lines, lines);
+  } catch {}
+  $('lag').value = lag != null ? Number(lag) : 0;
+  $('lag').dataset.prev = $('lag').value;
+  const firstOpen = lines.findIndex(l => l.start == null);
+  cur = firstOpen < 0 ? 0 : firstOpen;
+
+  $('loading').textContent = 'Audio wird dekodiert …';
+  ctx = new AudioContext({ latencyHint: 'interactive' });
+  const audioRes = await fetch(DIR + encodeURIComponent(audioName));
+  if (!audioRes.ok) throw new Error('Audiodatei «' + audioName + '» nicht gefunden in Songs/' + SONG);
+  buf = await ctx.decodeAudioData(await audioRes.arrayBuffer());
+  duration = buf.duration;
+  buildPeaks();
+  setEdit(firstOpen >= 0, true);   // fertig getippte Songs starten geschützt
+  renderList();
+  $('loading').remove();
+  requestAnimationFrame(draw);
+  if (new URLSearchParams(location.search).get('text') === '1') {
+    history.replaceState(null, '', '?song=' + encodeURIComponent(SONG));
+    openText();
+  }
+}
+function showSongName() { $('songname').textContent = SONG + ' · ' + audioName + ' · ' + bpm + ' bpm'; }
+
+function buildPeaks() {
+  const n = Math.ceil(duration / PEAK_STEP), step = Math.floor(buf.sampleRate * PEAK_STEP);
+  peaks = new Float32Array(n);
+  const chans = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    const a = i * step, b = Math.min(a + step, buf.length);
+    for (const ch of chans) for (let j = a; j < b; j += 4) { const v = Math.abs(ch[j]); if (v > m) m = v; }
+    peaks[i] = m;
+  }
+}
+
+// ---------- Speichern ----------
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  $('status').className = '';
+  $('status').textContent = 'ungespeichert …';
+  saveTimer = setTimeout(save, 500);
+}
+function buildData(label) {
+  const r3 = v => v == null ? null : Math.round(v * 1000) / 1000;
+  return {
+    song: SONG, audio: audioName, bpm, updated: new Date().toISOString(),
+    label: label || undefined,
+    lagMs: Number($('lag').value) || 0,
+    markers: markers.slice().sort((a, b) => a - b).map(r3),
+    lines: lines.filter(l => !l.pending).map(l => ({ section: l.section, text: l.text, start: r3(l.start), end: r3(l.end) })),
+  };
+}
+async function save() {
+  clearTimeout(saveTimer);
+  const data = buildData();
+  try {
+    const res = await fetch('/api/timing?song=' + encodeURIComponent(SONG), { method: 'POST', body: JSON.stringify(data, null, 1) });
+    if (!res.ok) throw new Error(await res.text());
+    $('status').textContent = 'gespeichert ' + new Date().toLocaleTimeString('de-CH');
+  } catch (e) {
+    $('status').className = 'err';
+    $('status').textContent = 'Speichern fehlgeschlagen: ' + e.message;
+  }
+}
+
+// ---------- Liste ----------
+function renderList() {
+  const tb = $('list');
+  tb.innerHTML = '';
+  let sec = null;
+  lines.forEach((l, i) => {
+    if (l.section !== sec || (i > 0 && l.secSrc !== lines[i - 1].secSrc)) {
+      sec = l.section;
+      const r = tb.insertRow(); r.className = 'sec';
+      r.dataset.sec = i;
+      r.title = 'Doppelklick: Songteil umbenennen';
+      const c = r.insertCell(); c.colSpan = 5; c.textContent = sec || '–';
+    }
+    const r = tb.insertRow();
+    r.className = 'line' + (i === cur ? ' cur' : '') + (l.start != null && l.end != null ? ' done' : '');
+    r.dataset.i = i;
+    const n = r.insertCell(); n.className = 'n'; n.textContent = i + 1;
+    const t1 = r.insertCell(); t1.className = 't'; t1.textContent = fmt(l.start);
+    const t2 = r.insertCell(); t2.className = 't'; t2.textContent = fmt(l.end);
+    const tx = r.insertCell(); tx.className = 'text'; tx.textContent = l.text;
+    const ac = r.insertCell(); ac.className = 'act';
+    if (i === cur && editing && !l.pending) rowButtons(ac, i);
+    r.onclick = () => { select(i); if (l.start != null) seek(l.start - 1); };
+  });
+  const real = lines.filter(l => !l.pending);
+  const done = real.filter(l => l.start != null && l.end != null).length;
+  $('progress').textContent = done + ' / ' + real.length + ' Zeilen';
+  $('markcount').textContent = markers.length ? markers.length + ' Marker' : '';
+  updateBig();
+}
+function select(i) {
+  cur = Math.max(0, Math.min(lines.length - 1, i));
+  renderList();
+  const row = document.querySelector('tr.line.cur');
+  if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function updateBig() {
+  if (preview) return;   // in der Vorschau füllt draw() das Feld
+  const held = heldIdx >= 0;
+  const i = held ? heldIdx : cur;
+  $('big').className = held ? 'held' : '';
+  $('label').textContent = held ? 'Läuft (Leertaste halten)' : 'Als Nächstes tippen';
+  $('now').textContent = lines[i] ? lines[i].text : '';
+  $('next').textContent = lines[i + 1] ? lines[i + 1].text : '';
+}
+
+// ---------- Marker ----------
+function addMarker(e) {
+  markers.push(playing ? heardPos(e) : pos());
+  flash('Marker gesetzt');
+  renderList(); scheduleSave();
+}
+function removeNearestMarker() {
+  if (!markers.length) return;
+  const t = pos();
+  let best = 0;
+  markers.forEach((m, i) => { if (Math.abs(m - t) < Math.abs(markers[best] - t)) best = i; });
+  if (Math.abs(markers[best] - t) > 4) { flash('Kein Marker in der Nähe'); return; }
+  markers.splice(best, 1);
+  flash('Marker gelöscht');
+  renderList(); scheduleSave();
+}
+function flash(msg) { $('status').className = ''; $('status').textContent = msg; }
+
+// ---------- Tastatur ----------
+document.addEventListener('keydown', e => {
+  if (lat.open) { latKey(e); return; }
+  if (versionsOpen) { if (e.code === 'Escape') closeVersions(); return; }
+  if (textOpen) { textKey(e); return; }
+  if (!buf) return;
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); saveAs(); return; }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') {
+    if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (e.code === 'KeyB') { if (!e.repeat) setEdit(!editing); return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
+    e.preventDefault();
+    if (!e.repeat) editing ? undoText() : flash('Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)');
+    return;
+  }
+  if (!editing) {
+    // Bearbeiten aus: Leertaste spielt ab, alles was Zeiten oder Text ändert ist gesperrt
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) toggle(); return; }
+    if (['KeyF', 'Backspace', 'KeyQ', 'KeyW', 'KeyA', 'KeyS', 'KeyT'].includes(e.code)) {
+      e.preventDefault();
+      if (!e.repeat) flash('Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)');
+      return;
+    }
+  }
+  const L = lines[cur];
+  const step = e.shiftKey ? 0.05 : 0.01;
+  switch (e.code) {
+    case 'Space':
+      e.preventDefault();
+      if (e.repeat || heldIdx >= 0 || !playing || !L) return;
+      heldIdx = cur;
+      L.start = heardPos(e); L.end = null;
+      updateBig();
+      break;
+    case 'KeyF':
+      if (e.repeat) return;
+      e.shiftKey ? removeNearestMarker() : addMarker(e);
+      break;
+    case 'KeyV': if (!e.repeat) togglePreview(); break;
+    case 'KeyE': if (!e.repeat) setSnap(!snap); break;
+    case 'Enter': e.preventDefault(); toggle(); break;
+    case 'ArrowLeft': e.preventDefault(); seek(pos() - 3); break;
+    case 'ArrowRight': e.preventDefault(); seek(pos() + 3); break;
+    case 'ArrowUp': e.preventDefault(); select(cur - 1); break;
+    case 'ArrowDown': e.preventDefault(); select(cur + 1); break;
+    case 'Backspace': {
+      e.preventDefault();
+      if (heldIdx >= 0) return;
+      let i = cur;
+      if (i > 0 && lines[i].start == null) i--;
+      const back = lines[i].start != null ? lines[i].start - 2 : pos() - 3;
+      lines[i].start = lines[i].end = null;
+      select(i); seek(back); scheduleSave();
+      break;
+    }
+    case 'KeyL': if (L && L.start != null) play(Math.max(0, L.start - 1)); break;
+    case 'KeyT': if (!e.repeat && heldIdx < 0) { e.preventDefault(); startInline(cur); } break;
+    case 'KeyQ': nudge('start', -step); break;
+    case 'KeyW': nudge('start', step); break;
+    case 'KeyA': nudge('end', -step); break;
+    case 'KeyS': nudge('end', step); break;
+  }
+});
+document.addEventListener('keyup', e => {
+  if (lat.open) return;
+  if (e.code !== 'Space' || heldIdx < 0) return;
+  e.preventDefault();
+  const L = lines[heldIdx];
+  L.end = Math.max(heardPos(e), L.start + 0.05);
+  const next = heldIdx + 1;
+  heldIdx = -1;
+  if (next < lines.length) cur = next;
+  renderList();
+  const row = document.querySelector('tr.line.cur');
+  if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  scheduleSave();
+});
+function nudge(edge, d) {
+  const L = lines[cur];
+  if (!L || L[edge] == null) return;
+  L[edge] = Math.max(0, L[edge] + d);
+  if (L.end != null && L.end < L.start + 0.05) L.end = L.start + 0.05;
+  renderList(); scheduleSave();
+}
+
+$('play').onclick = () => { toggle(); $('play').blur(); };
+document.querySelectorAll('#rateseg button').forEach(b => b.onclick = () => {
+  b.blur();
+  const was = playing, t = pos();
+  if (was) pause();
+  rate = Number(b.dataset.r);
+  document.querySelectorAll('#rateseg button').forEach(x => x.classList.toggle('on', x === b));
+  startPos = t;
+  if (was) play(t);
+});
+$('lag').onchange = () => setLag(Number($('lag').value) || 0);
+
+// Neuen Reaktionsausgleich setzen; schon getippte Zeiten auf Wunsch mitverschieben
+function setLag(ms) {
+  const prev = Number($('lag').dataset.prev) || 0;
+  ms = Math.round(ms);
+  $('lag').value = ms;
+  $('lag').dataset.prev = ms;
+  try { localStorage.setItem(LAG_KEY, String(ms)); } catch {}
+  const diff = (ms - prev) / 1000;
+  const tapped = lines.some(l => l.start != null) || markers.length;
+  if (diff && tapped && confirm(`Schon getippte Zeiten und Marker um ${Math.abs(ms - prev)} ms ${diff > 0 ? 'nach vorne' : 'nach hinten'} verschieben, damit sie zum neuen Ausgleich passen?`)) {
+    for (const l of lines) {
+      if (l.start != null) l.start = Math.max(0, l.start - diff);
+      if (l.end != null) l.end = Math.max(0, l.end - diff);
+    }
+    markers = markers.map(m => Math.max(0, m - diff));
+    renderList();
+  }
+  scheduleSave();
+}
+
+// ---------- Vorschau ----------
+// Zeigt beim Abspielen die Zeile, deren getippte Zeit gerade läuft (so wie später im Video)
+function togglePreview() {
+  preview = !preview;
+  $('prevbtn').classList.toggle('on', preview);
+  $('prevbtn').blur();
+  $('big').className = '';
+  if (!preview) updateBig();
+}
+function drawPreview() {
+  // was gerade aus dem Lautsprecher kommt (Ausgabelatenz abgezogen)
+  const t = playing ? pos() - ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * rate : pos();
+  const active = lines.filter(l => l.start != null && l.end != null && t >= l.start && t < l.end);
+  const upcoming = lines.find(l => l.start != null && l.start > t);
+  const flash = markers.some(m => t >= m && t < m + 0.12);
+  $('big').className = 'preview' + (flash ? ' flash' : '');
+  $('label').textContent = 'Vorschau · ' + (active.length ? active[0].section : 'Pause');
+  const txt = active.map(l => l.text.replace(/'/g, '’')).join(' / ');
+  if ($('now').textContent !== txt) $('now').textContent = txt;
+  const nx = upcoming && !active.includes(upcoming) ? 'als Nächstes: ' + upcoming.text.replace(/'/g, '’') : '';
+  if ($('next').textContent !== nx) $('next').textContent = nx;
+}
+$('prevbtn').onclick = togglePreview;
+
+// ---------- Speichern und Laden ----------
+async function snapshot(label) {
+  await save();
+  const res = await fetch('/api/snapshot?song=' + encodeURIComponent(SONG),
+    { method: 'POST', body: JSON.stringify(buildData(label), null, 1) });
+  if (!res.ok) throw new Error(await res.text());
+  return res.text();
+}
+async function saveAs() {
+  if (playing) pause();
+  const label = prompt('Stand speichern\nName (optional), z. B. «bis Verse 2»:', '');
+  if (label === null) return;
+  try { await snapshot(label.trim()); flash('Stand gespeichert' + (label.trim() ? ': ' + label.trim() : '')); }
+  catch (e) { $('status').className = 'err'; $('status').textContent = 'Speichern fehlgeschlagen: ' + e.message; }
+}
+function applyTiming(saved) {
+  for (const l of lines) l.start = l.end = null;
+  markers = Array.isArray(saved.markers) ? saved.markers.filter(t => typeof t === 'number') : [];
+  transferTimes(saved.lines || [], lines);
+}
+const fmtDate = iso => { const d = new Date(iso); return d.toLocaleDateString('de-CH') + ' ' + d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+let versionsOpen = false;
+async function openVersions() {
+  if (playing) pause();
+  versionsOpen = true;
+  $('versions').classList.add('open');
+  const box = $('vlist');
+  box.textContent = 'wird geladen …';
+  const list = await (await fetch('/api/versions?song=' + encodeURIComponent(SONG), { cache: 'no-store' })).json();
+  box.textContent = list.length ? '' : 'Noch nichts gespeichert.';
+  for (const v of list) {
+    const row = document.createElement('div');
+    row.className = 'ver';
+    row.innerHTML = '<span></span><span class="k"></span><span></span><span class="n"></span>';
+    const c = row.children;
+    c[0].textContent = fmtDate(v.time);
+    c[1].textContent = v.kind === 'gespeichert' ? 'Gespeichert' : 'Automatisch';
+    if (v.kind === 'gespeichert') c[1].classList.add('g');
+    c[2].textContent = v.label || '';
+    c[3].textContent = v.done + ' / ' + v.total + ' Zeilen';
+    row.onclick = () => loadVersion(v);
+    box.appendChild(row);
+  }
+}
+function closeVersions() { versionsOpen = false; $('versions').classList.remove('open'); }
+async function loadVersion(v) {
+  if (!confirm('Stand vom ' + fmtDate(v.time) + (v.label ? ' («' + v.label + '»)' : '') + ' laden?\nDein aktueller Stand wird vorher als «vor Laden» gespeichert.')) return;
+  try {
+    await snapshot('vor Laden');
+    const q = new URLSearchParams({ song: SONG, kind: v.kind, file: v.file });
+    const res = await fetch('/api/version?' + q, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Datei nicht gefunden');
+    applyTiming(await res.json());
+    heldIdx = -1;
+    renderList();
+    await save();
+    closeVersions();
+    flash('Stand vom ' + fmtDate(v.time) + ' geladen');
+  } catch (e) { alert('Laden fehlgeschlagen: ' + e.message); }
+}
+$('savebtn').onclick = () => { $('savebtn').blur(); saveAs(); };
+$('loadbtn').onclick = () => { $('loadbtn').blur(); openVersions(); };
+$('vclose').onclick = closeVersions;
+
+$('resetall').onclick = () => {
+  $('resetall').blur();
+  if (!confirm('Alle getippten Zeiten und Marker löschen und bei Zeile 1 neu anfangen?\n(Der alte Stand bleibt im Ordner «Sicherung».)')) return;
+  pause();
+  for (const l of lines) l.start = l.end = null;
+  markers = [];
+  heldIdx = -1;
+  select(0);
+  seek(0);
+  scheduleSave();
+};
+
+// ---------- Latenz messen ----------
+const lat = { open: false, running: false, clicks: [], taps: [], result: null, timer: null };
+const COUNT_IN = 4, MEASURE = 32;   // 4 Vorzähler, 8 Takte à 4 Schläge
+
+function latOpen() {
+  if (playing) pause();
+  lat.open = true;
+  $('latency').classList.add('open');
+  latReset();
+}
+function latClose() {
+  latStop();
+  lat.open = false;
+  $('latency').classList.remove('open');
+}
+function latReset() {
+  lat.clicks = []; lat.taps = []; lat.result = null;
+  $('latres').innerHTML = '';
+  $('latapply').disabled = true;
+  const g = $('beats');
+  g.innerHTML = '';
+  for (let i = 0; i < COUNT_IN + MEASURE; i++) {
+    const d = document.createElement('div');
+    d.className = i < COUNT_IN ? 'count' : '';
+    d.textContent = i < COUNT_IN ? 'vor ' + (i + 1) : (Math.floor((i - COUNT_IN) / 4) + 1) + '.' + ((i - COUNT_IN) % 4 + 1);
+    g.appendChild(d);
+  }
+}
+function latClick(t, accent) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = accent ? 1760 : 1100;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.6, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + 0.06);
+}
+function latStart() {
+  latReset();
+  ctx.resume();
+  lat.running = true;
+  setLabel($('latstart'), '■ Stopp');
+  $('latstart').classList.add('running');
+  const beat = 60 / bpm, t0 = ctx.currentTime + 0.5;
+  for (let i = 0; i < COUNT_IN + MEASURE; i++) {
+    const t = t0 + i * beat;
+    lat.clicks.push(t);
+    latClick(t, i % 4 === 0);
+  }
+  const cells = $('beats').children;
+  const tick = () => {
+    if (!lat.running) return;
+    const now = heardCtxTime();
+    let idx = -1;
+    lat.clicks.forEach((t, i) => { if (now >= t - beat / 2) idx = i; });
+    [...cells].forEach((c, i) => c.classList.toggle('now', i === idx));
+    if (now > lat.clicks[lat.clicks.length - 1] + beat) { latFinish(); return; }
+    lat.timer = requestAnimationFrame(tick);
+  };
+  lat.timer = requestAnimationFrame(tick);
+}
+function latStop() {
+  lat.running = false;
+  cancelAnimationFrame(lat.timer);
+  setLabel($('latstart'), '▶ Start');
+  $('latstart').classList.remove('running');
+  [...$('beats').children].forEach(c => c.classList.remove('now'));
+}
+function latKey(e) {
+  if (e.code === 'Escape') { latClose(); return; }
+  if (e.code !== 'Space') return;
+  e.preventDefault();
+  if (e.repeat || !lat.running) return;
+  const t = heardCtxTime(e), beat = 60 / bpm;
+  // nächster Mess-Klick (Vorzähler zählt nicht)
+  let best = -1;
+  for (let i = COUNT_IN; i < lat.clicks.length; i++) {
+    if (best < 0 || Math.abs(lat.clicks[i] - t) < Math.abs(lat.clicks[best] - t)) best = i;
+  }
+  const off = t - lat.clicks[best];
+  if (Math.abs(off) > beat / 2 || lat.taps.some(x => x.i === best)) return;
+  lat.taps.push({ i: best, off });
+  const c = $('beats').children[best];
+  c.classList.add('hit');
+  c.textContent = (off >= 0 ? '+' : '') + Math.round(off * 1000);
+}
+function latFinish() {
+  latStop();
+  [...$('beats').children].forEach((c, i) => {
+    if (i >= COUNT_IN && !lat.taps.some(x => x.i === i)) c.classList.add('miss');
+  });
+  if (lat.taps.length < 8) {
+    $('latres').textContent = 'Zu wenige Treffer (' + lat.taps.length + ' von ' + MEASURE + '). Nochmals versuchen.';
+    return;
+  }
+  // Ausreisser verwerfen: nur Treffer bis 60 ms um den Median
+  const offs = lat.taps.map(x => x.off).sort((a, b) => a - b);
+  const med = offs[Math.floor(offs.length / 2)];
+  const good = offs.filter(o => Math.abs(o - med) <= 0.06);
+  const avg = good.reduce((a, b) => a + b, 0) / good.length;
+  const sd = Math.sqrt(good.reduce((a, b) => a + (b - avg) ** 2, 0) / good.length);
+  lat.result = Math.round(avg * 1000);
+  $('latres').innerHTML = `Durchschnitt: <b>${lat.result > 0 ? '+' : ''}${lat.result} ms</b>
+    <span style="color:var(--dim)">· Streuung ±${Math.round(sd * 1000)} ms · ${good.length} von ${MEASURE} Schlägen gewertet</span><br>
+    <span style="color:var(--dim)">${lat.result > 0 ? 'Du tippst im Schnitt so viel zu spät.' : 'Du tippst im Schnitt so viel zu früh.'}
+    Bei einer Streuung über 30 ms lohnt sich ein zweiter Durchgang.</span>`;
+  $('latapply').disabled = false;
+}
+$('latopen').onclick = () => { $('latopen').blur(); latOpen(); };
+$('latclose').onclick = latClose;
+$('latstart').onclick = () => { $('latstart').blur(); lat.running ? latStop() : latStart(); };
+$('latapply').onclick = () => { if (lat.result != null) { setLag(lat.result); latClose(); } };
+
+// ---------- Zeichnen ----------
+function fitCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return dpr;
+}
+function drawWave(g, W, H, t0, t1) {
+  g.fillStyle = '#3a5a7a';
+  const mid = H / 2;
+  for (let x = 0; x < W; x++) {
+    const a = Math.floor((t0 + (t1 - t0) * x / W) / PEAK_STEP);
+    const b = Math.max(a + 1, Math.floor((t0 + (t1 - t0) * (x + 1) / W) / PEAK_STEP));
+    let m = 0;
+    for (let i = Math.max(0, a); i < Math.min(b, peaks.length); i++) if (peaks[i] > m) m = peaks[i];
+    const h = m * (H * 0.9);
+    g.fillRect(x, mid - h / 2, 1, Math.max(1, h));
+  }
+}
+function lineBlocks(g, W, H, t0, t1, withText, dpr) {
+  const X = t => (t - t0) / (t1 - t0) * W;
+  lines.forEach((l, i) => {
+    if (l.start == null) return;
+    const end = l.end != null ? l.end : (heldIdx === i ? Math.max(l.start, pos() - lagSec() * rate) : l.start + 0.05);
+    if (end < t0 || l.start > t1) return;
+    const x0 = X(l.start), x1 = X(end);
+    g.fillStyle = i === cur ? 'rgba(77,163,255,.40)' : 'rgba(62,207,110,.22)';
+    g.fillRect(x0, 0, Math.max(1, x1 - x0), H);
+    if (withText) {
+      g.fillStyle = i === cur ? '#4da3ff' : '#3ecf6e';
+      g.fillRect(x0 - dpr, 0, 2 * dpr, H);
+      g.fillRect(x1 - dpr, 0, 2 * dpr, H);
+      g.fillStyle = '#e8e8e8';
+      g.font = `${12 * dpr}px Segoe UI`;
+      g.save(); g.beginPath(); g.rect(x0, 0, Math.max(0, x1 - x0), H); g.clip();
+      g.fillText((i + 1) + ' ' + l.text, x0 + 4 * dpr, 14 * dpr);
+      g.restore();
+    }
+  });
+}
+function markerLines(g, W, H, t0, t1, dpr, big) {
+  g.fillStyle = '#ff9f1a';
+  markers.forEach(m => {
+    if (m < t0 || m > t1) return;
+    const x = (m - t0) / (t1 - t0) * W;
+    g.fillRect(x - dpr, 0, 2 * dpr, H);
+    if (big) { g.beginPath(); g.moveTo(x - 6 * dpr, H); g.lineTo(x + 6 * dpr, H); g.lineTo(x, H - 10 * dpr); g.fill(); }
+  });
+}
+function draw() {
+  const t = pos();
+  $('time').textContent = fmt(t);
+
+  const ov = $('overview'), d1 = fitCanvas(ov), g1 = ov.getContext('2d');
+  g1.clearRect(0, 0, ov.width, ov.height);
+  drawWave(g1, ov.width, ov.height, 0, duration);
+  lineBlocks(g1, ov.width, ov.height, 0, duration, false, d1);
+  markerLines(g1, ov.width, ov.height, 0, duration, d1, false);
+  g1.fillStyle = 'rgba(255,255,255,.12)';
+  g1.fillRect((t - ZOOM_SPAN / 2) / duration * ov.width, 0, ZOOM_SPAN / duration * ov.width, ov.height);
+  g1.fillStyle = '#ff5050';
+  g1.fillRect(t / duration * ov.width - d1, 0, 2 * d1, ov.height);
+
+  const zc = $('zoom'), d2 = fitCanvas(zc), g2 = zc.getContext('2d');
+  const z0 = t - ZOOM_SPAN / 2, z1 = t + ZOOM_SPAN / 2;
+  g2.clearRect(0, 0, zc.width, zc.height);
+  g2.fillStyle = '#2a3038';
+  for (let s = Math.ceil(z0); s <= z1; s++) g2.fillRect((s - z0) / ZOOM_SPAN * zc.width, 0, d2, zc.height);
+  drawWave(g2, zc.width, zc.height, z0, z1);
+  lineBlocks(g2, zc.width, zc.height, z0, z1, true, d2);
+  markerLines(g2, zc.width, zc.height, z0, z1, d2, true);
+  g2.fillStyle = '#ff5050';
+  g2.fillRect(zc.width / 2 - d2, 0, 2 * d2, zc.height);
+
+  if (preview) drawPreview();
+  requestAnimationFrame(draw);
+}
+
+// ---------- Maus ----------
+$('overview').addEventListener('mousedown', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  seek((e.clientX - r.left) / r.width * duration);
+});
+// Einrasten: Anfang an das Ende der vorherigen Zeile, Ende an den Anfang der nächsten (Magnet, 12 px)
+const SNAP_KEY = 'lyricvideo.snap';
+let snap = true;
+try { snap = localStorage.getItem(SNAP_KEY) !== '0'; } catch {}
+function setSnap(on) {
+  snap = on;
+  $('snapbtn').classList.toggle('on', on);
+  try { localStorage.setItem(SNAP_KEY, on ? '1' : '0'); } catch {}
+  flash(on ? 'Einrasten an' : 'Einrasten aus');
+}
+$('snapbtn').classList.toggle('on', snap);
+$('snapbtn').onclick = () => { $('snapbtn').blur(); setSnap(!snap); };
+
+// Bearbeiten an/aus: Schutz vor Verklickern. Aus = nur anhören (Leertaste spielt ab), keine Zeit lässt sich ändern
+let editing = true;
+function setEdit(on, quiet) {
+  if (!on && heldIdx >= 0) return;
+  if (!on && drag) return;
+  editing = on;
+  $('editbtn').classList.toggle('on', on);
+  document.body.classList.toggle('locked', !on);
+  for (const id of ['resetall', 'loadbtn', 'latopen', 'lag', 'textbtn']) $(id).disabled = !on;
+  if (!on && inl) finishInline(true);
+  if (lines.length) renderList();   // Zeilenknöpfe nur mit Bearbeiten an
+  $('hint-edit').style.display = on ? '' : 'none';
+  $('hint-lock').style.display = on ? 'none' : '';
+  if (!quiet) flash(on ? 'Bearbeiten an' : 'Bearbeiten aus: Leertaste = Abspielen/Pause');
+}
+$('editbtn').onclick = () => { $('editbtn').blur(); setEdit(!editing); };
+
+function prevTimed(i) { for (let j = i - 1; j >= 0; j--) if (lines[j].end != null) return lines[j]; return null; }
+function nextTimed(i) { for (let j = i + 1; j < lines.length; j++) if (lines[j].start != null) return lines[j]; return null; }
+
+// Was liegt unter der Maus im Zoom? Marker und Ränder vor dem Blockinneren
+function zoomHit(e) {
+  const r = $('zoom').getBoundingClientRect();
+  const t = pos() - ZOOM_SPAN / 2 + (e.clientX - r.left) / r.width * ZOOM_SPAN;
+  const tol = 7 / r.width * ZOOM_SPAN;
+  let best = null;
+  const consider = (kind, i, edge, v) => {
+    const d = Math.abs(v - t);
+    if (d < tol && (!best || d < best.d)) best = { kind, i, edge, d, v };
+  };
+  markers.forEach((m, i) => consider('marker', i, null, m));
+  lines.forEach((l, i) => { for (const edge of ['start', 'end']) if (l[edge] != null) consider('line', i, edge, l[edge]); });
+  if (!best) {
+    const i = lines.findIndex(l => l.start != null && l.end != null && t > l.start && t < l.end);
+    if (i >= 0) best = { kind: 'move', i };
+  }
+  return { hit: best, t, w: r.width };
+}
+
+$('zoom').addEventListener('mousedown', e => {
+  const { hit, t, w } = zoomHit(e);
+  if (!hit || !editing) { seek(t); return; }
+  e.preventDefault();
+  if (playing) pause();
+  drag = { ...hit, x0: e.clientX, w };
+  if (hit.kind === 'move') { drag.s0 = lines[hit.i].start; drag.e0 = lines[hit.i].end; }
+  if (hit.kind !== 'marker') { cur = hit.i; renderList(); }
+  $('zoom').className = 'dragging';
+});
+window.addEventListener('mousemove', e => {
+  if (!drag) {
+    if (e.target === $('zoom') && buf) {
+      if (!editing) { $('zoom').className = ''; return; }
+      const { hit } = zoomHit(e);
+      $('zoom').className = !hit ? '' : hit.kind === 'move' ? 'grab' : 'edge';
+    }
+    return;
+  }
+  const d = (e.clientX - drag.x0) / drag.w * ZOOM_SPAN;
+  const thr = 12 / drag.w * ZOOM_SPAN;
+  const useSnap = snap !== e.altKey;
+  if (drag.kind === 'marker') { markers[drag.i] = Math.max(0, drag.v + d); return; }
+  const L = lines[drag.i], P = prevTimed(drag.i), N = nextTimed(drag.i);
+
+  if (drag.kind === 'move') {
+    const len = drag.e0 - drag.s0;
+    let s = Math.max(0, drag.s0 + d);
+    if (useSnap) {
+      const toPrev = P ? P.end - s : Infinity, toNext = N ? N.start - (s + len) : Infinity;
+      if (Math.abs(toPrev) < thr && Math.abs(toPrev) <= Math.abs(toNext)) s = P.end;
+      else if (Math.abs(toNext) < thr) s = N.start - len;
+    }
+    L.start = Math.max(0, s); L.end = L.start + len;
+    return;
+  }
+
+  let v = Math.max(0, drag.v + d);
+  if (useSnap) {
+    if (drag.edge === 'start' && P && Math.abs(P.end - v) < thr) v = P.end;
+    if (drag.edge === 'end' && N && Math.abs(N.start - v) < thr) v = N.start;
+  }
+  L[drag.edge] = v;
+  if (L.end != null && L.end < L.start + 0.05) {
+    if (drag.edge === 'start') L.start = L.end - 0.05; else L.end = L.start + 0.05;
+  }
+});
+window.addEventListener('mouseup', () => {
+  if (!drag) return;
+  drag = null;
+  $('zoom').className = '';
+  renderList(); scheduleSave();
+});
+
+// ---------- Text: Datei lesen ----------
+// raw = die Zeilen der .txt genau wie auf der Festplatte (Notizen, Leerzeilen bleiben erhalten).
+// Jede Liedzeile kennt ihre Quellzeile (src) und die Zeile ihres Songteils (secSrc).
+let raw = [], rawText = '', eol = '\r\n';
+function setRaw(text) {
+  rawText = text;
+  eol = /\r\n/.test(text) || !/\n/.test(text) ? '\r\n' : '\n';
+  raw = text.split(/\r?\n/);
+}
+function parseText(rs) {
+  let section = '', secSrc = -1, audio = null, b = null;
+  const items = [];
+  rs.forEach((r, k) => {
+    const l = r.trim();
+    if (!l || l.startsWith('//')) return;
+    if (l.startsWith('@audio ')) { audio = l.slice(7).trim(); return; }
+    if (l.startsWith('@bpm ')) { b = Number(l.slice(5)) || null; return; }
+    if (l.startsWith('#')) { section = l.slice(1).trim(); secSrc = k; return; }
+    items.push({ section, secSrc, text: l, src: k });
+  });
+  return { audio, bpm: b, items };
+}
+// nach jeder Textänderung: Quellzeilen und Songteile neu aus raw übernehmen
+function relink() {
+  const p = parseText(raw);
+  if (p.items.length !== lines.length) console.error('relink: Zeilenzahl passt nicht', p.items.length, lines.length);
+  p.items.forEach((it, i) => { if (lines[i]) Object.assign(lines[i], it); });
+}
+const cloneLines = () => lines.filter(l => !l.pending).map(l => ({ ...l }));
+
+// ---------- Text: Zeiten neuen Zeilen zuordnen ----------
+// Alte und neue Zeilen werden in Reihenfolge verglichen (ähnlicher Text genügt, Tippfehler stören nicht).
+// Erkennt auch: eine Zeile in zwei geteilt, zwei Zeilen zu einer zusammengefügt.
+const normT = s => String(s).toLowerCase().replace(/[’'`´]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const syl = s => (String(s).toLowerCase().match(/[aeiouyäöü]+/g) || []).length || 1;
+const MIN_SIM = 0.6, MIN_JOIN = 0.85;   // gleiche Zeile ab 60 % Ähnlichkeit, Teilen/Verbinden erst ab 85 %
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1), cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n];
+}
+function simN(a, b) {   // a, b schon normalisiert
+  if (a === b) return 1;
+  const m = Math.max(a.length, b.length);
+  if (!m) return 1;
+  if (Math.abs(a.length - b.length) / m > 1 - MIN_SIM) return 0;
+  return 1 - lev(a, b) / m;
+}
+function alignLines(oldL, newL) {
+  const n = oldL.length, m = newL.length;
+  const O = oldL.map(l => normT(l.text)), N = newL.map(l => normT(l.text));
+  const S = Array.from({ length: n + 3 }, () => new Float64Array(m + 3));
+  const H = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));
+  for (let i = n; i >= 0; i--) for (let j = m; j >= 0; j--) {
+    if (i === n && j === m) continue;
+    let best = -1, how = 0, s;
+    const opt = (v, h) => { if (v > best + 1e-9) { best = v; how = h; } };
+    if (i < n && j < m && (s = simN(O[i], N[j])) >= MIN_SIM) opt(s + S[i + 1][j + 1], 3);            // gleiche Zeile
+    if (i < n && j + 1 < m && (s = simN(O[i], N[j] + ' ' + N[j + 1])) >= MIN_JOIN) opt(2 * s - 0.6 + S[i + 1][j + 2], 4);   // geteilt
+    if (i + 1 < n && j < m && (s = simN(O[i] + ' ' + O[i + 1], N[j])) >= MIN_JOIN) opt(2 * s - 0.6 + S[i + 2][j + 1], 5);   // zusammengefügt
+    if (i < n) opt(S[i + 1][j], 1);   // alte Zeile fällt weg
+    if (j < m) opt(S[i][j + 1], 2);   // neue Zeile ohne Zeit
+    S[i][j] = best; H[i][j] = how;
+  }
+  const steps = [];
+  for (let i = 0, j = 0; i < n || j < m;) {
+    const h = H[i][j];
+    steps.push({ h, i, j });
+    if (h === 1) i++; else if (h === 2) j++; else if (h === 3) { i++; j++; } else if (h === 4) { i++; j += 2; } else { i += 2; j++; }
+  }
+  return steps;
+}
+// Zeit einer geteilten Zeile aufteilen: an einem Marker in der Zeile, sonst nach Silben
+function splitTime(o, a, b) {
+  if (o.start == null || o.end == null) return [{ start: o.start, end: o.end }, { start: null, end: null }];
+  const mk = markers.find(x => x > o.start + 0.15 && x < o.end - 0.15);
+  const t = Math.round((mk != null ? mk : o.start + (o.end - o.start) * syl(a) / (syl(a) + syl(b))) * 1000) / 1000;
+  return [{ start: o.start, end: t }, { start: t, end: o.end }];
+}
+// Überträgt Zeiten von oldL auf newL (nur zugeordnete Zeilen werden gesetzt). Gibt eine Zusammenfassung zurück.
+function transferTimes(oldL, newL) {
+  const st = { same: 0, fixed: 0, split: 0, merged: 0, fresh: 0, lost: [] };
+  const timed = l => l.start != null;
+  for (const { h, i, j } of alignLines(oldL, newL)) {
+    if (h === 3) {
+      const o = oldL[i];
+      if (timed(o)) { newL[j].start = o.start; newL[j].end = o.end; }
+      normT(o.text) === normT(newL[j].text) ? st.same++ : st.fixed++;
+    } else if (h === 4) {
+      const [a, b] = splitTime(oldL[i], newL[j].text, newL[j + 1].text);
+      if (timed(oldL[i])) { Object.assign(newL[j], a); Object.assign(newL[j + 1], b); }
+      st.split++;
+    } else if (h === 5) {
+      const a = oldL[i], b = oldL[i + 1];
+      if (timed(a) || timed(b)) { newL[j].start = a.start != null ? a.start : b.start; newL[j].end = b.end != null ? b.end : a.end; }
+      st.merged++;
+    } else if (h === 1) { if (timed(oldL[i])) st.lost.push(oldL[i]); }
+    else if (h === 2) st.fresh++;
+  }
+  return st;
+}
+
+// ---------- Text: speichern, rückgängig ----------
+async function writeText(text, base) {
+  const res = await fetch('/api/text?song=' + encodeURIComponent(SONG), { method: 'POST', body: JSON.stringify({ base, text }) });
+  if (res.status === 409) throw new Error('Die Textdatei wurde ausserhalb vom TapTool geändert (z. B. im Editor).\nSeite neu laden (F5), dann nochmals.');
+  if (!res.ok) throw new Error(await res.text());
+}
+const undoStack = [];
+// Neuen Text samt neuer Zeilenliste übernehmen: erst die Datei schreiben, dann erst die Liste ersetzen
+async function commitText(newRaw, newLines, msg, newCur, base) {
+  const text = Array.isArray(newRaw) ? newRaw.join(eol) : newRaw;
+  try { await writeText(text, base != null ? base : rawText); }
+  catch (e) { alert('Text speichern fehlgeschlagen: ' + e.message); renderList(); return false; }
+  undoStack.push({ text: rawText, lines: cloneLines(), cur });
+  if (undoStack.length > 30) undoStack.shift();
+  setRaw(text);
+  lines = newLines;
+  relink();
+  heldIdx = -1;
+  cur = Math.max(0, Math.min(lines.length - 1, newCur != null ? newCur : cur));
+  renderList();
+  await save();
+  flash(msg);
+  return true;
+}
+// Strg+Z: Text wie vor der letzten Änderung. Zeiten, die seither getippt wurden, bleiben (wo die Zeile noch passt).
+async function undoText() {
+  if (inl) return;
+  const u = undoStack.pop();
+  if (!u) { flash('Keine Textänderung zum Rückgängigmachen'); return; }
+  const nl = u.lines.map(l => ({ ...l }));
+  const now = cloneLines();
+  for (const { h, i, j } of alignLines(now, nl)) if (h === 3 && now[i].start != null) { nl[j].start = now[i].start; nl[j].end = now[i].end; }
+  if (await commitText(u.text, nl, 'Textänderung rückgängig gemacht', u.cur)) undoStack.pop();   // Rückgängig selbst nicht stapeln
+  else undoStack.push(u);
+}
+
+// ---------- Text: Zeilen in der Liste bearbeiten ----------
+let inl = null;   // offene Zeilenbearbeitung { i, input }
+const clean = s => s.replace(/\s+/g, ' ').trim();
+function badLine(v) {
+  if (v.startsWith('#')) return 'Songteile (#) bitte im Textfenster (Knopf «Text») anlegen';
+  if (v.startsWith('@') || v.startsWith('//')) return 'Zeilen mit @ oder // bitte im Textfenster (Knopf «Text») ändern';
+  return null;
+}
+function rowButtons(td, i) {
+  const L = lines[i], nx = lines[i + 1];
+  const mk = (cls, label, title, fn) => {
+    const b = document.createElement('button');
+    b.className = cls; b.textContent = label; b.title = title;
+    b.onclick = e => { e.stopPropagation(); b.blur(); fn(e); };
+    td.appendChild(b);
+  };
+  mk('ed', '✎ Text', 'Zeile bearbeiten (Doppelklick oder Taste T)', () => startInline(i));
+  mk('spl', '✂ Teilen', 'Zeile in zwei teilen: Cursor an die Trennstelle, dann Umschalt+Enter', () => startInline(i, 'Cursor an die Trennstelle setzen, dann Umschalt+Enter'));
+  mk('ins', '＋ Zeile', 'Neue Zeile darunter (Umschalt+Klick: darüber)', e => insertLine(i, e.shiftKey));
+  if (nx && nx.secSrc === L.secSrc) mk('mrg', '⤓ Verbinden', 'Mit der nächsten Zeile zu einer Zeile verbinden', () => mergeNext(i));
+  mk('del', '✕', 'Zeile löschen', () => deleteLine(i));
+}
+function startInline(i, hint) {
+  if (!editing) { flash('Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)'); return; }
+  if (inl || heldIdx >= 0 || !lines[i]) return;
+  cur = i;
+  renderList();
+  const row = document.querySelector(`tr.line[data-i="${i}"]`);
+  if (!row) return;
+  const td = row.querySelector('td.text');
+  const input = document.createElement('input');
+  input.className = 'inl';
+  input.value = lines[i].text;
+  input.spellcheck = false;
+  td.textContent = '';
+  td.appendChild(input);
+  row.querySelector('td.act').textContent = '';
+  for (const ev of ['click', 'mousedown', 'dblclick']) input.addEventListener(ev, e => e.stopPropagation());
+  input.onkeydown = e => {
+    e.stopPropagation();   // keine TapTool-Tasten, solange getippt wird
+    if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? splitAtCursor() : finishInline(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finishInline(false); }
+  };
+  input.onkeyup = e => e.stopPropagation();
+  input.onblur = () => finishInline(true);
+  inl = { i, input };
+  input.focus();
+  if (!lines[i].pending) input.setSelectionRange(input.value.length, input.value.length);
+  row.scrollIntoView({ block: 'nearest' });
+  flash(hint || 'Enter übernehmen · Umschalt+Enter teilen · Esc abbrechen');
+}
+async function finishInline(ok) {
+  if (!inl) return;
+  const { i, input } = inl;
+  inl = null;
+  const L = lines[i], v = clean(input.value);
+  if (L.pending) {
+    const pos = L.pending.rawPos;
+    lines.splice(i, 1);
+    if (!ok || !v) { cur = Math.max(0, Math.min(lines.length - 1, L.pending.back)); renderList(); return; }
+    const bad = badLine(v);
+    if (bad) { flash(bad); renderList(); return; }
+    const nr = raw.slice(); nr.splice(pos, 0, v);
+    const nl = cloneLines(); nl.splice(i, 0, { section: L.section, text: v, start: null, end: null });
+    await commitText(nr, nl, 'Zeile eingefügt', i);
+    return;
+  }
+  if (!ok || v === L.text) { renderList(); return; }
+  if (!v) { flash('Leere Zeile: zum Löschen den Knopf ✕ benutzen'); renderList(); return; }
+  const bad = badLine(v);
+  if (bad) { flash(bad); renderList(); return; }
+  const nr = raw.slice(); nr[L.src] = v;
+  const nl = cloneLines(); nl[i].text = v;
+  await commitText(nr, nl, 'Zeile geändert', i);
+}
+async function splitAtCursor() {
+  const { i, input } = inl, L = lines[i];
+  if (L.pending) { flash('Neue Zeile zuerst mit Enter übernehmen'); return; }
+  const p = input.selectionStart, a = clean(input.value.slice(0, p)), b = clean(input.value.slice(p));
+  if (!a || !b) { flash('Cursor zwischen zwei Wörter setzen, dann Umschalt+Enter'); return; }
+  const bad = badLine(a) || badLine(b);
+  if (bad) { flash(bad); return; }
+  inl = null;
+  const nr = raw.slice(); nr[L.src] = a; nr.splice(L.src + 1, 0, b);
+  const [ta, tb] = splitTime(L, a, b);
+  const nl = cloneLines(); nl.splice(i, 1, { ...nl[i], text: a, ...ta }, { section: L.section, text: b, ...tb });
+  await commitText(nr, nl, 'Zeile geteilt' + (L.start != null ? ' (Zeit aufgeteilt, Grenze mit Q/W bzw. A/S nachziehen)' : ''), i + 1);
+}
+function insertLine(i, above) {
+  if (!editing || inl) return;
+  const L = lines[i];
+  const at = above ? i : i + 1;
+  lines.splice(at, 0, { section: L.section, secSrc: L.secSrc, text: '', start: null, end: null,
+                        pending: { rawPos: above ? L.src : L.src + 1, back: i } });
+  startInline(at, 'Neue Zeile: Text eingeben, Enter übernimmt, Esc bricht ab');
+}
+async function mergeNext(i) {
+  const a = lines[i], b = lines[i + 1];
+  if (!b || b.secSrc !== a.secSrc) return;
+  const v = a.text + ' ' + b.text;
+  const nr = raw.slice(); nr[a.src] = v; nr.splice(b.src, 1);
+  const nl = cloneLines();
+  nl.splice(i, 2, { ...nl[i], text: v,
+    start: a.start != null ? a.start : b.start, end: b.end != null ? b.end : a.end });
+  await commitText(nr, nl, 'Zeilen verbunden', i);
+}
+async function deleteLine(i) {
+  const L = lines[i];
+  if (lines.length < 2) { flash('Die letzte Zeile kann nicht gelöscht werden'); return; }
+  if (L.start != null && !confirm('Zeile ' + (i + 1) + ' «' + L.text + '» löschen?\nIhre getippte Zeit geht mit. (Strg+Z holt sie zurück.)')) return;
+  const nr = raw.slice(); nr.splice(L.src, 1);
+  const nl = cloneLines(); nl.splice(i, 1);
+  await commitText(nr, nl, 'Zeile gelöscht (Strg+Z holt sie zurück)', Math.min(i, nl.length - 1));
+}
+async function renameSection(i) {
+  if (!editing || inl) return;
+  const L = lines[i];
+  if (L.secSrc < 0) { flash('Diese Zeilen haben keinen Songteil: im Textfenster (Knopf «Text») eine Zeile «# Name» davor setzen'); return; }
+  const name = prompt('Songteil umbenennen:', L.section);
+  if (name === null || !clean(name) || clean(name) === L.section) return;
+  const nr = raw.slice(); nr[L.secSrc] = '# ' + clean(name);
+  await commitText(nr, cloneLines(), 'Songteil umbenannt', cur);
+}
+$('list').addEventListener('dblclick', e => {
+  if (!editing || !buf) return;
+  const tr = e.target.closest('tr');
+  if (!tr) return;
+  window.getSelection().removeAllRanges();
+  if (tr.dataset.i != null) startInline(Number(tr.dataset.i));
+  else if (tr.dataset.sec != null) renameSection(Number(tr.dataset.sec));
+});
+
+// ---------- Text: Fenster für den ganzen Text ----------
+let textOpen = false, textBase = '', textTimer = null, textPlan = null;
+async function openText() {
+  if (!editing || inl) return;
+  if (playing) pause();
+  try {
+    const res = await fetch(DIR + encodeURIComponent(SONG) + '.txt', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Datei nicht gefunden');
+    textBase = await res.text();
+  } catch (e) { alert('Text laden fehlgeschlagen: ' + e.message); return; }
+  textOpen = true;
+  $('textwin').classList.add('open');
+  $('tarea').value = textBase.replace(/\r\n/g, '\n');
+  $('tarea').focus();
+  $('tarea').setSelectionRange(0, 0);
+  $('tarea').scrollTop = 0;
+  textInfo();
+}
+function closeText(force) {
+  if (!force && $('tarea').value !== textBase.replace(/\r\n/g, '\n') && !confirm('Änderungen am Text verwerfen?')) return;
+  textOpen = false;
+  $('textwin').classList.remove('open');
+}
+// Was passiert mit den Zeiten? Wird beim Tippen laufend neu berechnet
+function planText() {
+  const text = $('tarea').value.replace(/\r?\n/g, eol);
+  const P = parseText(text.split(/\r?\n/));
+  const nl = P.items.map(it => ({ ...it, start: null, end: null }));
+  const st = transferTimes(cloneLines(), nl);
+  return { text, P, nl, st };
+}
+function textInfo() {
+  clearTimeout(textTimer);
+  textTimer = setTimeout(() => {
+    const { P, nl, st } = textPlan = planText();
+    const parts = [nl.length + ' Zeilen'];
+    const timed = nl.filter(l => l.start != null).length;
+    if (timed) parts.push(timed + ' mit Zeit');
+    if (st.fixed) parts.push(st.fixed + ' geändert');
+    if (st.split) parts.push(st.split + ' geteilt');
+    if (st.merged) parts.push(st.merged + ' verbunden');
+    if (st.fresh && cloneLines().length) parts.push(st.fresh + ' neu');
+    let html = parts.join(' · ');
+    const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    if (!P.audio) html += ' · <span class="warn">Zeile «@audio Dateiname» fehlt</span>';
+    if (st.lost.length) html += ' · <span class="warn">' + st.lost.length + ' Zeile' + (st.lost.length > 1 ? 'n verlieren ihre' : ' verliert ihre') + ' Zeit: «'
+      + st.lost.slice(0, 3).map(l => esc(l.text)).join('», «') + '»' + (st.lost.length > 3 ? ' …' : '') + '</span>';
+    $('tinfo').innerHTML = html;
+  }, 250);
+}
+async function applyText() {
+  clearTimeout(textTimer);
+  const { text, P, nl, st } = planText();
+  if (!P.audio) { alert('Die Zeile «@audio Dateiname» fehlt.'); return; }
+  if (!nl.length) { alert('Kein Text: es braucht mindestens eine Zeile.'); return; }
+  if (text === textBase) { closeText(true); return; }
+  if (st.lost.length && !confirm(st.lost.length + ' Zeile(n) mit getippter Zeit gibt es so nicht mehr:\n\n'
+      + st.lost.slice(0, 8).map(l => '«' + l.text + '»').join('\n') + (st.lost.length > 8 ? '\n…' : '')
+      + '\n\nTrotzdem übernehmen? (Strg+Z holt den alten Text samt Zeiten zurück.)')) return;
+  const audioChanged = P.audio !== audioName;
+  const msg = 'Text übernommen' + (st.fixed || st.split || st.merged ? ' · ' + [st.fixed && st.fixed + ' geändert', st.split && st.split + ' geteilt', st.merged && st.merged + ' verbunden'].filter(Boolean).join(', ') : '');
+  if (!await commitText(text, nl, msg, cur, textBase)) return;
+  if (P.bpm) bpm = P.bpm;
+  showSongName();
+  closeText(true);
+  if (audioChanged) { flash('Andere Audiodatei: wird neu geladen …'); location.reload(); }
+}
+function textKey(e) {
+  if (e.code === 'Escape') { e.preventDefault(); closeText(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'Enter' || e.code === 'KeyS')) { e.preventDefault(); applyText(); }
+}
+$('tarea').addEventListener('input', textInfo);
+$('textbtn').onclick = () => { $('textbtn').blur(); openText(); };
+$('tapply').onclick = applyText;
+$('tclose').onclick = () => closeText();
+
+// ---------- Songauswahl ----------
+async function chooseSong() {
+  const songs = await (await fetch('/api/songs', { cache: 'no-store' })).json();
+  const box = $('loading');
+  box.innerHTML = '<div id="chooser"><span class="logo word" title="Lyricster"></span><h2>Welcher Song?</h2></div>';
+  const ch = $('chooser');
+  for (const s of songs) {
+    const canCreate = !s.hasText && s.hasAudio;
+    const el = document.createElement(s.hasText || canCreate ? 'a' : 'div');
+    el.className = 'song' + (s.hasText || canCreate ? '' : ' off');
+    el.innerHTML = '<b></b><span></span>';
+    el.querySelector('b').textContent = s.name;
+    el.querySelector('span').textContent = s.hasText ? (s.total ? s.done + ' / ' + s.total + ' Zeilen getippt' : 'noch nicht getippt')
+      : canCreate ? 'noch kein Text · Klick: Text anlegen' : 'noch keine WAV oder MP3 im Ordner';
+    if (s.hasText) el.href = '?song=' + encodeURIComponent(s.name);
+    if (canCreate) {
+      el.href = '#';
+      el.onclick = async e => {
+        e.preventDefault();
+        const res = await fetch('/api/newtext?song=' + encodeURIComponent(s.name), { method: 'POST' });
+        if (!res.ok) { alert('Text anlegen fehlgeschlagen: ' + await res.text()); return; }
+        location.href = '?song=' + encodeURIComponent(s.name) + '&text=1';
+      };
+    }
+    ch.appendChild(el);
+  }
+  const c = document.createElement('div');
+  c.className = 'credit';
+  c.textContent = 'Lyricster TapTool · v0.2.0.0 · Made by Housi · Coded with Claude';
+  ch.appendChild(c);
+}
+
+if (SONG) init().catch(err => { $('loading').textContent = 'Fehler: ' + err.message; });
+else chooseSong().catch(err => { $('loading').textContent = 'Fehler: ' + err.message; });
+</script>
+</body>
+</html>

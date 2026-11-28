@@ -1,0 +1,45 @@
+Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.0.0 · Build 26 · 28.11.2026
+Zum Übernehmen ins Regelwerk (neuer Abschnitt). Alles andere (Kopfzeile, Changelog, RoadMap, Inter, Knöpfe) gilt wie für jedes Projekt.
+
+LYRICVIDEOS (LYRICSTER)
+
+Grundsatz
+- Housi liefert Song, Text und Hintergrund. Claude macht Timing-Werkzeug, Textspur und Effekte; Housi schneidet in Magix Video deluxe 2024 Plus
+- Claude hat freie Hand bei den Effekten (Wackeln, Pulsieren, Glitch, Blitze, alles was zum Song passt). Die Referenzvideos zeigen nur das Grundprinzip
+- Neue Werkzeuge und Effekte werden direkt mit dem echten Song gebaut, keine Platzhalter-Testläufe
+
+Ordner
+- Ein Ordner pro Song: Songs/<Song>/ mit Audio (WAV oder MP3), Textvorlage, Bildern
+- Claude legt dazu an: <Song>.txt (eine Zeile = eine Einblendung, # = Songteil, @audio, @bpm), <Song>_Timing.json (TapTool), Render/ (Textspur, Vorschau, Prüfbilder)
+
+Lieferformat
+- Textspur als MP4, H.264, BT.709, 3840x2160, 60 fps, Text auf reinem Schwarz
+- In Magix freistellen mit Chroma Key, Farbbereich «Black Box», Schwellwert 90, Überblendbereich 80. Keine Formate mit Transparenz (MOV, AVI, PNG-Folge funktionieren in Magix nicht)
+- Dazu immer eine Vorschau 1080p mit Ton zum Anschauen
+- Dateinamen mit Build-Nummer (z. B. Scheissegal_Textspur_4K60_B22.mp4). Eine bestehende Fassung wird nie überschrieben, sie kann in Magix offen sein
+- Blitze nie als volle weisse Fläche (deckt nach dem Chroma Key alles zu), nur als Leuchten um Text und Bildkanten
+
+Timing
+- Housi tippt im TapTool; Zeilen mit Komma oder mit einem Marker (Taste F) werden in der Textspur als Doppelzeile getrennt
+- Fertige Songs öffnen mit «Bearbeiten aus» (Schutz vor Verklickern, Leertaste spielt ab)
+- Claude testet das TapTool nie am echten Timing, nur in einem Wegwerf-Ordner; das echte <Song>_Timing.json vorher sichern und danach prüfen, dass es unverändert ist
+
+Ablauf beim Rendern
+- Vor einem ganzen Render sagt Claude, was sich ändert, und wartet auf Housis OK
+- Vor jedem ganzen Render Prüfbilder an den wichtigen Stellen anschauen (Überlappungen, Bildrand, Grösse)
+- Nach dem Render prüfen: Bildanzahl, Länge, Schwarz sauber (Y=16)
+
+Gestaltung (Standard, pro Song anpassbar)
+- Am Anfang Housis Logo (weiss, mit Glow), danach der Songtitel kurz (rund 5 Sekunden)
+- Text in Grossbuchstaben, harte schmale Schrift (Antonio Bold), weiss mit kaltem Glow, gross (lesbar auch auf dem Handy)
+- Rot nur als Akzent für einzelne harte Wörter
+- Apostrophe in den Textdateien gerade ('), im Video typografisch (’)
+- Hook bekommt eine Sonderbehandlung und wechselt ihren Auftritt von Chorus zu Chorus
+- Jede Zeile tritt anders auf und ab, nie zweimal derselbe Effekt hintereinander
+- Steigerung bis zum Schluss: Pulsieren auf die Kick, Wackeln, Glitch und Blitze nehmen über den Song zu; ruhige Teile (Clean) bleiben bewusst ruhig
+- Instrumentalteile bleiben leer
+- Beats werden aus der Audiodatei gelesen, Effekte sitzen auf dem Takt
+
+Werkzeuge
+- ffmpeg (winget, Gyan.FFmpeg) und Node; die Textspur entsteht als ASS-Effektdatei, gezeichnet mit libass
+- Keine zusätzlichen Installationen ohne Rückfrage

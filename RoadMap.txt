@@ -1,0 +1,69 @@
+Lyricster · v0.2.1.0 · Build 30 · 28.11.2026 · Pre-Alpha
+
+FAHRPLAN
+[x] Phase 0: Projektordner nach Regelwerk
+[x] Phase 0: Formattest Transparenz in Magix (MOV, AVI, PNG-Sequenz: alle unbrauchbar)
+[x] Phase 0: Referenzvideos in den Ordner Referenz verschoben
+[x] Phase 0: Formattest MP4 auf Schwarz: Video deluxe hat keinen Mischmodus; Chroma Key mit Farbbereich Schwarz («Black Box», Schwellwert 90, Überblendbereich 80) stellt die Textspur frei (Test/D_aufSchwarz_fuerMischmodus_4K60.mp4)
+[ ] Phase 0: Glow mit Chroma Key im Vollbild beurteilen, Regler feinjustieren; Variante «Schwarz/Weissmaske aktivieren» ausprobieren
+[x] Phase 0: Wiedergabe 4K 60 fps in Magix läuft flüssig
+[x] Phase 0: Werkzeug zum Rendern: ffmpeg 9.1 installiert (winget, Gyan.FFmpeg)
+[x] Phase 0: Referenzvideos ausgewertet, Grundprinzip und Vorschlag für Scheissegal in Referenz/Auswertung.txt
+[x] Phase 0: Stil und Ablauf für Scheissegal freigegeben (28.11.2026)
+[x] Pre-Alpha: Tap-Tool fürs Timing gebaut (Tools/tap.html, Start mit «TapTool starten.bat»)
+[x] Pre-Alpha: Pro Song ein Ordner unter Songs/ (Scheissegal, Lääri Ouge); TapTool mit Songauswahl
+[x] Pre-Alpha: TapTool erweitert: Marker (F), Vorschau (V), Latenzmessung, automatische Sicherungen
+[x] Pre-Alpha: TapTool: Textblöcke mit der Maus verschieben, Einrasten an Nachbarzeilen, Knöpfe nach Regelwerk
+[x] Pre-Alpha: TapTool: Speichern und Laden von Ständen, Icon und Schriftzug von Housi eingebaut
+[x] Pre-Alpha: Scheissegal fertig getippt (76/76 Zeilen, Latenz 73 ms, Stand «Fertig» gespeichert, 28.11.2026)
+[x] Lääri Ouge: Song und erster Text da, Zeilendatei angelegt, 180 bpm (28.11.2026)
+[~] Lääri Ouge: Housi korrigiert den Text (Mischung aus zwei Fassungen), dann tippen; Hintergrund fehlt noch
+[x] Pre-Alpha: TapTool: Text bearbeiten (Zeilen in der Liste, Fenster für den ganzen Text, Zeiten bleiben erhalten, Text anlegen für neue Songs)
+[x] Pre-Alpha: Renderer für die Textspur gebaut (Tools/render.js, Start mit «Textspur rendern.bat»); erste Textspur Scheissegal in Songs/Scheissegal/Render/
+[x] Pre-Alpha: Housi hat die erste Textspur angeschaut: zu klein, Doppelzeilen trennen, mehr Abwechslung mit Steigerung, Logo am Anfang, Titel kürzer
+[x] Pre-Alpha: TapTool: Bearbeiten an/aus gegen Verklicker
+[x] Pre-Alpha: Renderer Runde 2 (grösser, Doppelzeilen, Abwechslung, Steigerung, Logo) gerendert: Scheissegal_Textspur_4K60_B22.mp4
+[ ] Pre-Alpha: Housi prüft die Textspur Scheissegal in Magix (Chroma Key, Grösse, Effekte) und meldet Änderungen
+[x] Konzept Desktop-App geschrieben (Konzept.md, F8), Housis erste Entscheide eingetragen (28.11.2026)
+[x] App Phase A: Gerüst mit Installer gebaut (App/, «App bauen.bat», Versionen/Lyricster-Setup-v0.2.1.0-Build30.exe), Installieren, Starten, Deinstallieren getestet (28.11.2026)
+[~] App Phase A: Housi installiert selbst, Repo housi666/Lyricster auf GitHub, Testupdate Build 30 auf 31 über GitHub
+[ ] App Phase B: Projekte und Import
+[ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
+
+EIGENE EINTRÄGE
+Wichtig
+- Produktname ist «Lyricster» (28.11.2026, Schriftzug und Icon von Housi), Ordner Desktop\Claude\Lyricster
+- Claude animiert den Text (28.11.2026); Housi will nicht mehr alles manuell machen
+- Schnittprogramm: Magix Video deluxe 2024 Plus (kein QuickTime installieren)
+- Textspur standardmässig 4K (3840x2160) mit 60 fps (28.11.2026); Hintergrund sind meist Cover oder Standbilder, der Text ist die einzige Bewegung
+- Erster Song ist Scheissegal (28.11.2026): alles Neue wird direkt damit gebaut, keine Zwischentests mit Platzhaltern. Song und Text in Songs/, Hintergrundbilder (mit Tiefenkarte) in Downloads
+- Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)
+- Referenzvideos zeigen nur das Grundprinzip (28.11.2026). Claude hat freie Hand bei Effekten: Wackeln, Pumpen, Verschieben, Blitzen und alles, was zum Song passt
+Mittel
+-
+Optional
+-
+Zukunft
+-
+
+OFFEN
+F1 Reicht der Glow nach dem Chroma Key auf Schwarz? Dunkle, auslaufende Teile des Glows fallen mit weg. Falls zu schwach: Glow für den Key härter und heller rendern
+F6 Text hinter der Figur (über die Tiefenkarte): soll Claude dafür das Hintergrundbild in 16:9 4K mitliefern, damit die Position in Magix fix ist? Welches Bild: Scheissegal (mit Tiefenkarte) oder Scheissegal 2?
+F3 Englische Fassung (wie bei Misse EN) standardmässig mitliefern?
+F7 Regelwerk: «Regelwerk-Vorschlag Lyricvideos.txt» an Housi zur Aufnahme gegeben (28.11.2026)
+F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und Claude als Assistent drin? (Idee Housi, 28.11.2026) → Konzept steht in Konzept.md (Electron, NSIS-Installer, Update über GitHub housi666/Lyricster, Varianten für Claude, fertiges Video ohne Chroma Key, Phasen A bis F). Entschieden (Housi, 28.11.2026): Claude über das Abo, Ziel ganz ohne Magix, Claude vor dem fertigen Video, Repo housi666/Lyricster öffentlich und Ordner als Git-Repo, Claude wählt Effekte nur aus (neue per Update). Offen: F8.5, F8.6, F8.8, F8.9
+
+ZUKUNFT
+- Wort-für-Wort-Animation bei Screams, Effekte auf Breakdowns
+
+ERLEDIGT
+Gross
+-
+Mittel
+-
+Klein
+- 28.11.2026: Projektordner und Dokumente nach Regelwerk angelegt
+- 28.11.2026: Referenzvideos in den Ordner Referenz verschoben
+- 28.11.2026: ffmpeg 9.1 installiert
+- 28.11.2026: Testvideo für den Mischmodus in 4K 60 fps gerendert
+- 28.11.2026: Projekt nach Desktop\Claude\Lyricster umgezogen, alter Ordner LyricVideo im Papierkorb

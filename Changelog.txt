@@ -1,0 +1,180 @@
+Lyricster · Changelog
+Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.1.0 · Build 30 · 28.11.2026 22:53
+- Neu: Desktop-App Lyricster, Phase A (Gerüst mit Installer) nach Konzept.md und Regelwerk. Code in App/, Electron 45, Installer mit electron-builder 26 (NSIS)
+- Installer mit Installationsfenster (deutsch, Fortschritt, «Lyricster starten» am Schluss), pro Benutzer ohne Adminrechte, Verknüpfung auf dem Desktop und im Startmenü, Deinstallation; feste App-ID ch.housi.lyricster (nie ändern); Einstellungen bleiben bei Update und Deinstallation erhalten
+- Startbildschirm: Schriftzug, Phase, Version, Build, «Made by Housi · Coded with Claude», Knöpfe Projekte (gesperrt bis Phase B), Tipps, Changelog; Anzeige, ob das mitgelieferte ffmpeg bereit ist
+- Nach Regelwerk: Inter, Hell, Dunkel oder wie Windows, Knöpfe wie Kreuzung (Funktionsfarbe, Glanz, gemeinsamer Lichtstreifen, Klick-Animation), Zoom mit Strg + Mausrad (Strg + 0 zurück), Phasen-Abzeichen mit Hinweis, Tipps, Changelog im Programm (Hauptversion, Nebenversion, Version, aufklappbar, Typen neu/besser/fix/intern), Support (Instagram, TikTok), Nutzungsbedingungen und Datenschutz mit zwei Reitern
+- Update nach Regelwerk wie ScreenSaver: GitHub housi666/Lyricster, nur auf Knopfdruck oder einmal beim Start (Standard aus), Download mit Ladebalken und MB, Prüfsumme SHA-256 gegen die von GitHub gemeldete, «Installieren» sichtbar aber gesperrt bis zur bestandenen Prüfung. Download und Prüfsumme am Release von ScreenSaver getestet (nichts installiert)
+- ffmpeg 9.1 (Gyan, mit libass) mitgeliefert, samt Lizenz
+- App-Symbol aus Housis Icon.svg (hell auf dunklem Feld)
+- Bauen per Doppelklick: «App bauen.bat» (Log in App/bauen-log.txt), Setup landet in Versionen/; Installer 179 MB
+- Getestet: Installieren (still), Start, Fenster, Deinstallation (Programm und Verknüpfung weg, Einstellungen bleiben)
+- Version: Regelwerk sagt, Claude erhöht nur die dritte und vierte Stelle. Deshalb v0.2.1.0 statt v0.3.0.0 (F8.6 bleibt bei Housi)
+- Projektordner ist jetzt ein Git-Repo (main), .gitignore lässt Songs, Referenz, Test, Versionen, Medien und Bauergebnisse weg
+
+v0.2.0.0 · Build 29 · 28.11.2026 22:35
+- Konzept.md: F8.7 entschieden (Housi). Claude in der App wählt nur aus den eingebauten Effekten aus und stellt sie ein; neue Effektarten kommen über Claude Code und ein App-Update
+
+v0.2.0.0 · Build 28 · 28.11.2026 22:31
+- Konzept.md: Housis Entscheide eingetragen. F8.1: Claude über das Abo (installiertes Claude Code); Variante 2 bleibt nachrüstbar. F8.2: Ziel ganz ohne Magix, die Textspur auf Schwarz bleibt nur als Notausgang. F8.3: Claude zuerst, deshalb ist Claude in der App jetzt Phase D und das fertige Video Phase E. F8.4: Repo housi666/Lyricster öffentlich, der Ordner wird zu Beginn von Phase A zum Git-Repo
+- F8.7 (Effekte pro Song) verständlicher formuliert
+
+v0.2.0.0 · Build 27 · 28.11.2026 22:27
+- Neu: Konzept.md für die Desktop-App Lyricster (RoadMap F8): Ziel, Funktionen (Projekte pro Song, Import, TapTool und Renderer eingebaut, Claude in der App), Technik (Electron, NSIS-Installer mit electron-builder, ffmpeg mitgeliefert, Update nach Regelwerk über GitHub housi666/Lyricster wie bei ScreenSaver), Phasen A bis F, Risiken
+- Claude in der App: Varianten installiertes Claude Code mit Abo, Agent SDK mit API-Schlüssel oder beides, geprüft in der offiziellen Doku (Stand 28.11.2026); Rechte für Claude im Songordner, Timing nur mit Sicherung und Freigabe
+- Grosser Gewinn: fertiges Video direkt aus Lyricster mit echter Transparenz statt Chroma Key, Text hinter der Figur über die Tiefenkarte (F6)
+- Offene Entscheidungen F8.1 bis F8.9 für Housi
+
+v0.2.0.0 · Build 26 · 28.11.2026 22:25
+- Neu: «Regelwerk-Vorschlag Lyricvideos.txt» mit allen Regeln aus Lyricster (Ordner, Lieferformat, Chroma Key, Dateinamen mit Build, Timing, Ablauf beim Rendern, Gestaltung, Werkzeuge) zum Übernehmen ins Regelwerk
+
+v0.2.0.0 · Build 25 · 28.11.2026 22:13
+- Renderer Runde 2 gerendert: Songs/Scheissegal/Render/Scheissegal_Textspur_4K60_B22.mp4 (127 MB) und Scheissegal_Vorschau_1080p_mitTon_B22.mp4 (43 MB); 3:58, 14290 Bilder, Schwarz sauber auf Y=16
+- Intro neu: Housis Logo 0:00.5 bis 0:06 (zündet flackernd, pulsiert, glitcht weg), danach SCHEISSEGAL als Neon nur noch rund 5 Sekunden
+- Alles grösser (Hook 540, Verse 440, Clean 360, Breakdown-Wörter bis 520); Doppelzeilen 7, 23, 30, 35 getrennt, zweiter Teil geschätzt (mit TapTool-Marker genau)
+- Abstände korrigiert: 2Step-Wörter mit mehr Luft, Breakdown-Wörter ohne Überlappen, Hook mit Rand für das starke Pulsieren
+- Dateiname mit Build-Nummer: der erste Versuch scheiterte, weil die alte Textspur gesperrt war (vermutlich in Magix offen); alte Fassungen bleiben so unberührt
+
+v0.2.0.0 · Build 24 · 28.11.2026 21:56
+- TapTool: Text bearbeiten. Doppelklick auf eine Zeile oder Taste T: Text ändern (Enter), an der Cursorstelle teilen (Umschalt+Enter), abbrechen (Esc). An der gewählten Zeile Knöpfe für Text, Teilen, neue Zeile (Umschalt+Klick: darüber), Verbinden mit der nächsten Zeile und Löschen. Doppelklick auf einen Songteil benennt ihn um. Strg+Z macht die letzte Textänderung rückgängig (bis 30 Schritte)
+- TapTool: Knopf «Text» öffnet den ganzen Text zum Bearbeiten (Songteile, Notizen, @audio, @bpm, neue Fassung einfügen). Unten steht laufend, was mit den getippten Zeiten passiert; fallen Zeilen mit Zeit weg, wird vorher gefragt
+- Zeiten bleiben an ihren Zeilen: Zuordnung jetzt in Reihenfolge nach ähnlichem Text statt nur bei genau gleichem Text. Tippfehler-Korrekturen behalten die Zeit, geteilte Zeilen bekommen die Zeit aufgeteilt (an einem Marker in der Zeile, sonst nach Silben), verbundene Zeilen die gemeinsame Zeit. Gilt auch, wenn der Text im Editor geändert wurde, und beim Laden alter Stände
+- Die .txt wird direkt mitgeschrieben (Notizen und Leerzeilen bleiben), vor jedem Schreiben gesichert (Songs/<Song>/Sicherung/) und nie überschrieben, wenn sie inzwischen ausserhalb geändert wurde
+- Songauswahl: Songordner mit WAV/MP3, aber ohne Text: Klick legt die Textdatei an und öffnet gleich das Textfenster
+- Bearbeiten aus sperrt auch alle Textänderungen
+- Getestet in Wegwerf-Ordnern (Songs/_Test mit Kopie von Scheissegal, danach gelöscht); Scheissegal und Lääri Ouge blieben unverändert
+
+v0.2.0.0 · Build 23 · 28.11.2026 21:43
+- Neuer Song: Songs/Lääri Ouge/Lääri Ouge.txt (Zeilendatei fürs TapTool) aus Housis Text erstellt. Teile: Chorus 1, Verse 1, Chorus 2 (ausgeschrieben), Verse 2, 2Step, Mimicore, Schluss, Breakdown; 88 Zeilen
+- Tempo aus der WAV gemessen: 180 bpm (Halbtempo 90, 120 knapp dahinter), Länge 3:19
+- Kommas am Zeilenende entfernt: Ohne Marker brachten sie die Doppelzeilen-Trennung im Renderer durcheinander
+
+v0.2.0.0 · Build 22 · 28.11.2026 21:45
+- TapTool: Knopf «Bearbeiten» (oder Taste B) gegen Verklicker. Aus = keine Zeit lässt sich ändern (Tippen, Marker, Rücktaste, Q/W/A/S, Ziehen im Zoom, Alles neu, Laden, Latenz gesperrt); die Leertaste spielt dann ab und pausiert. Fertig getippte Songs starten mit Bearbeiten aus
+- Getestet in einem Wegwerf-Ordner; Scheissegal_Timing.json blieb unverändert
+- Neu: Tools/svg2ass.js macht aus Housis Logo (Tools/logo/Housi Logo Weiss.svg) eine Vektorzeichnung für die Textspur, scharf in 4K mit Glow
+- Renderer (noch nicht gerendert, wartet auf Housis OK): alles grösser, Doppelzeilen mit Komma werden getrennt (zweiter Teil kommt später darunter; ein TapTool-Marker in der Zeile legt den genauen Zeitpunkt fest), wechselnde Ein- und Ausgänge pro Zeile, Intensität steigt über den Song, Pulsieren auf Kicks bis +22 %, Druckwellen und Rotblitze in den heftigen Teilen
+- «node Tools/render.js Scheissegal --list» zeigt die erkannten Doppelzeilen ohne zu rendern
+
+v0.2.0.0 · Build 21 · 28.11.2026 21:10
+- Neu: Renderer Tools/render.js und «Textspur rendern.bat». Macht aus <Song>_Timing.json die Textspur 3840x2160, 60 fps, H.264 BT.709, weisser Text mit kaltem Glow auf Schwarz, dazu eine Vorschau 1080p mit Ton
+- Technik: Node berechnet jedes Bild und schreibt eine ASS-Effektdatei, ffmpeg (libass) zeichnet sie; keine zusätzliche Installation. Schrift Antonio Bold (Tools/fonts)
+- Beats direkt aus der WAV: 160 bpm, erster Schlag 0,155 s, Stärke pro Schlag für Pumpen, Wackeln und Blitze
+- Intro: Titel SCHEISSEGAL flackert wie eine kaputte Neonröhre und glitcht weg
+- Chorus: Hook knallt in 3 Bildern von 130 auf 100 %, Wackeln klingt aus, Pumpen auf Kicks; danach rutscht sie klein und halbtransparent nach oben, die anderen Zeilen kommen ruhiger darunter
+- Verse: Zeile für Zeile mit leichtem Zittern und Pumpen; rote Akzente bei Mässer, Bluet, Wunde, weh, stäche, schniide
+- Break: Zeilen kommen langsam näher, Flackern nimmt bis zum Schlag zu; ab «spile mit dim Körper» hart mit Blitz am Bildrand
+- Clean: ruhig, langsames Ein- und Ausblenden, Text treibt leicht; «OHNI DINI SEEL» klein und leise
+- 2Step: Wörter hüpfen abwechselnd auf den Takt, Glitch mit Farbversatz und zerhackten Streifen
+- Breakdown: Wörter verstreut, springen auf starken Schlägen an neue Plätze, Blitze am Bildrand, viel Glitch
+- Schluss: «SO SCHEISS E-GAL» Silbe für Silbe, letzte Hook bleibt stehen und zerfällt Buchstabe für Buchstabe
+- Prüfbilder mit «node Tools/render.js Scheissegal --frames 13.5,20» (Songs/<Song>/Render/Pruefbilder)
+- Erste Textspur gerendert: Songs/Scheissegal/Render/Scheissegal_Textspur_4K60.mp4 (3:58, 14290 Bilder, 57 MB, Schwarz sauber auf Y=16) und Scheissegal_Vorschau_1080p_mitTon.mp4 (22 MB); Renderzeit rund 12 Minuten
+
+v0.2.0.0 · Build 20 · 28.11.2026 20:47
+- Timing Scheissegal fertig (Housi): 76 von 76 Zeilen mit Anfang und Ende, keine Überlappungen, Text stimmt mit Scheissegal.txt überein; 13.4 s bis 3:47.4
+- Stand «Fertig» liegt in Songs/Scheissegal/Gespeichert/ und ist identisch mit Scheissegal_Timing.json
+
+v0.2.0.0 · Build 19 · 28.11.2026 20:04
+- Neuer Ordner Desktop\Claude\Lyricster geprüft: 41 Dateien mit gleicher Grösse wie im alten Ordner, TapTool startet daraus ohne Fehler
+- Alter Ordner Desktop\Claude\LyricVideo in den Papierkorb gelegt (wiederherstellbar)
+
+v0.2.0.0 · Build 18 · 28.11.2026 20:00
+- Projektordner neu: Desktop\Claude\Lyricster (F4 erledigt). Umbenennen ging nicht, weil die laufende Claude-Sitzung den alten Ordner sperrte; deshalb vollständig kopiert (41 Dateien, gleiche Grösse geprüft)
+- Der alte Ordner Desktop\Claude\LyricVideo wird gelöscht, sobald die alte Sitzung geschlossen ist
+- Hinweis: In Magix muss das Testvideo aus dem Ordner Test neu verknüpft werden
+
+v0.2.0.0 · Build 17 · 28.11.2026 20:00
+- Produktname «Lyricster» übernommen: Kopfzeilen von RoadMap, Changelog, Auswertung, Zeilendatei, TapTool (Titel, Startseite), server.js und shine.js
+- Der Projektordner heisst noch «LyricVideo» (F4)
+
+v0.2.0.0 · Build 16 · 28.11.2026 19:57
+- TapTool: Knopf «Speichern» (oder Strg+S) legt den aktuellen Stand mit optionalem Namen ab (Songs/<Song>/Gespeichert/)
+- TapTool: Knopf «Laden» zeigt gespeicherte Stände und automatische Sicherungen mit Datum, Name und Fortschritt; vor dem Laden wird der aktuelle Stand als «vor Laden» gespeichert
+- Icon.svg und Schriftzug.svg von Housi eingebaut: Icon in der Kopfzeile und als Browser-Symbol, Schriftzug auf der Startseite (hell eingefärbt, Originaldateien unverändert)
+- Getestet in einem Wegwerf-Ordner; Scheissegal_Timing.json blieb unverändert
+- Hinweis: Server neu starten («TapTool starten.bat»), sonst fehlen die neuen Funktionen
+
+v0.2.0.0 · Build 15 · 28.11.2026 19:54
+- TapTool: Textblöcke im Zoom mit der Maus packen und verschieben (Länge bleibt); Mauszeiger zeigt Packen oder Randziehen
+- TapTool: Einrasten (Knopf «Einrasten» oder Taste E): Anfang rastet am Ende der vorherigen Zeile ein, Ende am Anfang der nächsten (Magnet 12 px); Alt beim Ziehen kehrt es kurz um; gilt auch fürs Randziehen
+- TapTool: alle Knöpfe nach Regelwerk wie Kreuzung v0.3.15.1: Fläche in der Funktionsfarbe, Text schwarz, Glanz, gemeinsamer Lichtstreifen (Tools/shine.js), Klick-Animation; Schaltknöpfe gedämpft oder voll mit weissem Ring
+- Farben je Funktion: Abspielen grün (Pause orange), Latenz blau, Vorschau cyan, Einrasten gelb, Alles neu rot; Tempo als Auswahlleiste 50/75/100 %
+- TapTool: Schrift Inter (Tools/fonts), Neutralfarben nach Regelwerk, Startseite mit «Made by Housi · Coded with Claude», Versionskopf in tap.html, server.js und shine.js
+- Getestet in einem Wegwerf-Ordner; Scheissegal_Timing.json blieb unverändert
+
+v0.2.0.0 · Build 14 · 28.11.2026 19:34
+- TapTool: Knopf «Alles neu» löscht alle Zeiten und Marker und springt zu Zeile 1 (mit Rückfrage; alter Stand bleibt in der Sicherung)
+- Getestet in einem Wegwerf-Ordner; Scheissegal_Timing.json blieb unverändert
+
+v0.2.0.0 · Build 13 · 28.11.2026 19:33
+- TapTool: Marker auf Taste F (Umschalt+F löscht den nächsten), orange in der Welle, im Zoom verschiebbar, gespeichert unter «markers»
+- TapTool: Vorschau auf Taste V oder Knopf: zeigt beim Abspielen die getippten Zeilen gross in Grossbuchstaben, Marker blinken orange
+- TapTool: Latenz messen: 4 Vorzähler und 8 Takte Klick im Songtempo, Leertaste auf jeden Klick, Durchschnitt und Streuung, «Übernehmen» setzt den Reaktionsausgleich und verschiebt auf Wunsch schon getippte Zeiten
+- TapTool: Zeitmessung genauer über den Zeitstempel des Tastendrucks und die tatsächliche Audioausgabe; Reaktionsausgleich wird pro Rechner gemerkt
+- Songzeile «@bpm 160» in Scheissegal.txt
+- Server: vor jedem Speichern Sicherung nach Songs/<Song>/Sicherung/ (eine pro Minute, die letzten 50)
+- Fehler: Ein Test von Claude hat die Zeiten von Zeile 1 und 2 aus Housis Timing überschrieben; beide Zeilen sind jetzt leer und müssen neu getippt werden. Auch der gespeicherte Reaktionsausgleich steht dadurch auf 0
+
+v0.2.0.0 · Build 12 · 28.11.2026 19:22
+- Pro Song ein Ordner: Songs/Scheissegal (WAV, PDF, Zeilendatei) und Songs/Lääri Ouge (noch leer)
+- TapTool: liest und speichert im Songordner; Startseite zeigt alle Songs mit Fortschritt; «TapTool starten.bat» öffnet die Songauswahl
+- Songs/LIESMICH.txt neu geschrieben
+
+v0.2.0.0 · Build 11 · 28.11.2026 19:19
+- Songtext: «dInitiale» zu «d'Initiale» korrigiert
+- Festgelegt: Renderer wandelt gerade Apostrophe automatisch ins typografische Zeichen um
+
+v0.2.0.0 · Build 10 · 28.11.2026 19:18
+- Songtext nach Housis Korrektur («Housi - Scheissegal.txt») nachgeführt: würkch wosch, z'wärbe, d'Närve, errinre, niemeh stah; Schluss neu mit «es isch mir scheissegal» und «So scheiss e-gal»
+- «Housi - Scheissegal.txt» aus dem Hauptordner nach Songs/ verschoben
+
+v0.2.0.0 · Build 9 · 28.11.2026 19:11
+- Phase 0 abgeschlossen, Stil für Scheissegal freigegeben; weiter in Pre-Alpha
+- Songs/Scheissegal.txt: Text als Zeilendatei (76 Einblendungen, nach Songteilen), Verweis auf die WAV
+- Neu TapTool: Tools/tap.html mit lokalem Server Tools/server.js (Node, ohne Zusatzpakete); Start per Doppelklick auf «TapTool starten.bat»
+- TapTool: Leertaste halten = Zeile läuft (Anfang und Ende), Wellenform mit Zoom, Ränder mit der Maus ziehen, Feinkorrektur per Taste, Tempo 50/75/100 %, Reaktionsausgleich, speichert automatisch nach Songs/Scheissegal_Timing.json
+- Getestet im Browser: Laden, Tippen, Speichern, Neuladen
+
+v0.1.0.0 · Build 8 · 28.11.2026 19:15
+- Scheissegal ist der erste Song; alles Neue wird direkt damit gebaut
+- Songs/: «Scheissegal 1-0.wav» (3:58, 44,1 kHz) und «Housi - Scheissegal.pdf» (Text, 160 bpm, Dropped-A) aus dem Hauptordner hierher verschoben
+- Referenzvideos ausgewertet: Referenz/Auswertung.txt mit Grundprinzip, Stil pro Video und Vorschlag für Scheissegal
+- Befund: Misse EN und No One sind beide die englische Fassung von Misse, No One ist die korrigierte
+- Neue Frage F6: Text hinter der Figur über die Tiefenkarte
+
+v0.1.0.0 · Build 7 · 28.11.2026 19:03
+- Wiedergabe der 4K-60-Textspur in Magix läuft flüssig
+- Stil festgelegt: Referenzvideos zeigen nur das Grundprinzip; Effekte wie Wackeln, Pumpen, Verschieben und Blitzen sind ausdrücklich erwünscht
+- F2 angepasst: Claude schlägt die Effekte vor, Housi gibt frei
+
+v0.1.0.0 · Build 6 · 28.11.2026 19:00
+- Formattest bestanden: Magix Video deluxe 2024 Plus hat keinen Mischmodus, aber Chroma Key mit Farbbereich Schwarz («Black Box», Schwellwert 90, Überblendbereich 80) stellt die 4K-60-Textspur über dem Hintergrund frei
+- F1 umformuliert: offen ist nur noch, ob der Glow nach dem Key kräftig genug bleibt
+
+v0.1.0.0 · Build 5 · 28.11.2026 18:51
+- Neues Testvideo Test/D_aufSchwarz_fuerMischmodus_4K60.mp4: 3840x2160, 60 fps, 10 s, H.264 High, BT.709, reines Schwarz
+- Inhalt wie das bisherige Testvideo: «TESTZEILE EIS» und «TESTZEILE ZWÖI», weiss mit rotem Glow (Antonio Bold), Ein- und Ausblenden, dazu ein langsames Aufwärtsgleiten, um die Flüssigkeit bei 60 fps zu prüfen
+- ffmpeg-Filter dazu abgelegt: Test/D_aufSchwarz_fuerMischmodus_4K60_Filter.txt
+
+v0.1.0.0 · Build 4 · 28.11.2026 18:48
+- F5 entschieden: Textspur standardmässig 4K (3840x2160) mit 60 fps, da der Hintergrund meist aus Covern oder Standbildern besteht
+
+v0.1.0.0 · Build 3 · 28.11.2026 18:45
+- ffmpeg 9.1 installiert (winget, Gyan.FFmpeg), Frage zum Render-Werkzeug erledigt
+- Referenzvideos ausgemessen: Gfiggti Wält 3840x2160 60 fps 3:22; Misse, Misse EN, No One 1920x1080 30 fps 4:22; Misse LQ 480x360
+- Neue Frage F5: Standard für Auflösung und Bildrate der Textspur
+
+v0.1.0.0 · Build 2 · 28.11.2026 18:42
+- Referenzvideos (Gfiggti Wält, Misse, Misse EN, Misse LQ, No One) in den Ordner Referenz verschoben
+- «No One» bei der Auswertung der Referenzvideos ergänzt
+- Neuer Schritt in Phase 0: Werkzeug zum Rendern klären; ffmpeg ist nicht installiert, Node ist vorhanden (neue Frage F5)
+- F1 ergänzt: farbige Glows und Schatten leiden unter dem Mischmodus, Ausweichlösung Luma-Key
+
+v0.1.0.0 · Build 1 · 28.11.2026 18:40
+- Projektordner angelegt (Phase 0, Machbarkeit)
+- Ansatz festgelegt: Claude rendert die animierte Textspur, Housi macht Hintergrund und Schnitt in Magix Video deluxe 2024 Plus
+- Formattest: MOV (ProRes 4444, QuickTime Animation) und AVI mit PNG-Codec liest Magix nicht; PNG-Sequenz liest Magix nur als Einzelbilder (unbrauchbar)
+- Offen: Test MP4 auf Schwarz mit Mischmodus

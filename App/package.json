@@ -1,0 +1,71 @@
+{
+  "name": "lyricster",
+  "productName": "Lyricster",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Lyricster - Lyricvideos zu eigenen Songs",
+  "author": "Housi Guntern (@housi_666)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ch.housi.lyricster",
+    "productName": "Lyricster",
+    "copyright": "(c) Housi Guntern - Instagram / TikTok @housi_666",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/ffmpeg",
+        "to": "ffmpeg"
+      }
+    ],
+    "asar": true,
+    "compression": "normal",
+    "publish": null,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "executableName": "Lyricster",
+      "legalTrademarks": "Lyricster - Housi Guntern (@housi_666)"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lyricster",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "de_DE"
+      ],
+      "language": "1031",
+      "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "Lyricster v${env.LYR_VER} (Build ${env.LYR_BUILD})",
+      "artifactName": "Lyricster-Setup-v${env.LYR_VER}-Build${env.LYR_BUILD}.${ext}"
+    },
+    "buildVersion": "0.2.1.0"
+  }
+}
