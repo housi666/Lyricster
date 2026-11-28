@@ -8,6 +8,7 @@ v0.2.1.4 · Build 34 · 29.11.2026 00:00
 - Tipps und Datenschutz angepasst
 - Intern: Testläufe beim Entwickeln mit eigenem Einstellungsordner, damit die installierte App unberührt bleibt
 - Neuer Installer: Versionen/Lyricster-Setup-v0.2.1.4-Build34.exe (179 MB, SHA-256 066ea1c1…9921c)
+- Nachtrag 29.11.2026 00:05: Housi will nur die neueste Version behalten (Abweichung von E15, auf GitHub nimmt er alte Releases auch herunter). Builds 30 bis 33 aus Versionen/ und App/dist/ in den Papierkorb gelegt (rund 720 MB). bauen.js räumt künftig nach jedem erfolgreichen Bau ältere Setups selbst weg (Versionen/ in den Papierkorb, dist/ gelöscht); alte Fassungen lassen sich aus der Git-Historie neu bauen
 
 v0.2.1.3 · Build 33 · 28.11.2026 23:40
 - Testversion für die Update-Funktion: Versionen/Lyricster-Setup-v0.2.1.3-Build33.exe (SHA-256 436402ee…3afb). Housi lädt sie als Release auf GitHub; die installierte v0.2.1.2 (Build 32) findet, lädt, prüft und installiert sie
