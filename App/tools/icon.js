@@ -1,6 +1,6 @@
-// Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
 // Macht aus Housis Icon.svg das App-Symbol build/icon.png (512 x 512): Icon hell auf dunklem, abgerundetem Feld.
-// Start: npx electron tools/icon.js  (macht «App bauen.bat» automatisch, wenn build/icon.png fehlt)
+// Start: npx electron tools/icon.js  (macht «bauen.bat» automatisch, wenn build/icon.png fehlt)
 'use strict';
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path');

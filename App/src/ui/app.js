@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -23,22 +23,36 @@
   window.lyr.onTheme(dark => paintTheme(dark));
   paintTheme(INFO.dark);
 
-  // ---------- Zoom: Strg + Mausrad, Strg + Plus/Minus, Strg + 0 ----------
-  let toastT = 0;
+  // ---------- Zoom nach Regelwerk P18: Mausrad über dem Fenster zoomt Breite und Höhe zusammen (Schritt 10 %) ----------
+  // Über einer Liste, die sich scrollen lässt, scrollt das Mausrad; mit Strg zoomt es überall. Strg + 0 = Standardgrösse.
+  let toastT = 0, wheelT = 0;
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1200); }
-  async function zoom(z) { settings = await window.lyr.setting('zoom', z); toast('Zoom ' + Math.round(settings.zoom * 100) + ' %'); }
-  window.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); zoom((settings.zoom || 1) + (e.deltaY < 0 ? 0.1 : -0.1)); }, { passive: false });
+  async function zoom(dir) { const p = await window.lyr.zoom(dir); if (p) toast('Grösse ' + p + ' %'); }
+  function scrollable(t, dy) {
+    for (let n = t; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1)
+        if ((dy < 0 && n.scrollTop > 0) || (dy > 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return true;
+    }
+    return false;
+  }
+  window.addEventListener('wheel', e => {
+    if (!e.ctrlKey && scrollable(e.target, e.deltaY)) return;
+    e.preventDefault();
+    const now = Date.now(); if (now - wheelT < 90) return; wheelT = now;   // ein Schritt pro Rasterklick
+    zoom(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('modal').classList.contains('open')) { closeModal(); return; }
     if (!e.ctrlKey) return;
-    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoom((settings.zoom || 1) + 0.1); }
-    else if (e.key === '-') { e.preventDefault(); zoom((settings.zoom || 1) - 0.1); }
-    else if (e.key === '0') { e.preventDefault(); zoom(1); }
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoom(1); }
+    else if (e.key === '-') { e.preventDefault(); zoom(-1); }
+    else if (e.key === '0') { e.preventDefault(); zoom(0); }
   });
 
   // ---------- Kopf und Start ----------
   $('b-phase').textContent = APP.phase;
-  $('ver').textContent = `${APP.phase} · v${APP.version} · Build ${APP.build} · ${APP.date}`;
+  $('ver').textContent = `v${APP.version} · Build ${APP.build} · ${APP.date}`;
   window.lyr.ffmpeg().then(r => { $('ff').textContent = 'Werkzeug: ' + r.text; $('tools').classList.add(r.ok ? 'ok' : 'err'); });
 
   // ---------- Fenster ----------
@@ -55,26 +69,49 @@
   // Phase
   $('b-phase').onclick = () => {
     const b = openModal(APP.phase);
-    b.append(el('p', null, `${APP.name} ist in der Phase ${APP.phase}. Das Programm kann Fehler enthalten und sich noch stark ändern.`),
+    b.append(el('p', null, `${APP.name} ist in der Phase ${APP.phase} (Phasenmodell nach Regelwerk: Pre-Alpha, Alpha, Beta, Prerelease, 1.0.0). Das Programm kann Fehler enthalten und sich noch stark ändern.`),
       el('p', null, 'Gebaut wird in Phasen nach Konzept.md: A Gerüst mit Installer (jetzt), B Projekte und Import, C TapTool und Renderer in der App, D Claude in der App, E fertiges Video ohne Magix, F Feinschliff bis 1.0.0.'));
   };
 
-  // Tipps
-  $('b-tips').onclick = () => {
-    const b = openModal('Tipps'); const ul = el('ul', 'tips');
-    const tip = html => { const li = el('li'); li.innerHTML = html; ul.append(li); };   // nur feste Texte von hier
-    tip('<b>Zoom:</b> <kbd>Strg</kbd> + Mausrad oder <kbd>Strg</kbd> + <kbd>+</kbd> / <kbd>-</kbd>. <kbd>Strg</kbd> + <kbd>0</kbd> setzt zurück. Der Zoom bleibt gespeichert.');
-    tip('<b>Hell oder Dunkel:</b> oben rechts umschalten. «Wie Windows» folgt der Einstellung von Windows.');
-    tip('<b>Update:</b> Lyricster sucht nur, wenn du «Update suchen» drückst oder «Automatische Updates» einschaltest. Heruntergeladen und installiert wird nie von selbst.');
-    tip('<b>Fenster schliessen:</b> <kbd>Esc</kbd> oder ein Klick neben das Fenster.');
-    tip('<b>TapTool und Renderer:</b> bis Phase C weiter über «TapTool starten.bat» und «Textspur rendern.bat» im Projektordner.');
-    tip('<b>Deine Songs</b> bleiben, wo sie sind. Deinstallieren oder Updaten löscht nichts davon.');
-    b.append(ul);
+  // Tipps nach Regelwerk P19: Kategorien, zuerst Allgemein; Hinweis auf Claude/KI (P12); Changelog auch hier (E14)
+  const TIPS = {
+    'Allgemein': [
+      '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text tippen, Effekte, fertiges Video. Die App wird in Phasen gebaut, jetzt ist Phase A (Gerüst mit Installer).',
+      '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. Später arbeitet Claude auch direkt in der App mit.',
+      '<b>Deine Songs</b> bleiben, wo sie sind. Deinstallieren oder Updaten löscht nichts davon.',
+      '<b>TapTool und Renderer</b> laufen bis Phase C weiter über «TapTool starten.bat» und «Textspur rendern.bat» im Projektordner.'
+    ],
+    'Bedienung': [
+      '<b>Grösse:</b> Das Mausrad über dem Fenster vergrössert oder verkleinert das ganze Fenster in Schritten von 10 %, die Oberfläche wächst mit. Über einer Liste scrollt das Mausrad, mit <kbd>Strg</kbd> zoomt es überall. <kbd>Strg</kbd> + <kbd>0</kbd> holt die Standardgrösse zurück.',
+      '<b>Fensterecke:</b> Ziehen an der Ecke ändert Breite und Höhe frei. Grösse und Lage bleiben beim nächsten Start erhalten.',
+      '<b>Hell oder Dunkel:</b> oben rechts umschalten. «Wie Windows» folgt der Einstellung von Windows.',
+      '<b>Fenster schliessen:</b> <kbd>Esc</kbd> oder ein Klick neben das Fenster.'
+    ],
+    'Update': [
+      '<b>Nur auf Knopfdruck:</b> Lyricster sucht nur, wenn du «Update suchen» drückst oder «Automatische Updates» einschaltest (Standard: aus).',
+      '<b>Sicher:</b> Heruntergeladen und installiert wird nie von selbst. Nach dem Download prüft Lyricster die Prüfsumme (SHA-256), erst dann lässt sich installieren.'
+    ],
+    'Changelog': null
   };
+  function showTips(cat) {
+    const b = openModal('Tipps', true);
+    const tabs = el('div', 'seg tabs'), body = el('div');
+    const paint = c => {
+      tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.cat === c));
+      body.replaceChildren();
+      if (c === 'Changelog') { body.append(changelogTree()); return; }
+      const ul = el('ul', 'tips');
+      for (const html of TIPS[c]) { const li = el('li'); li.innerHTML = html; ul.append(li); }   // nur feste Texte von hier
+      body.append(ul);
+    };
+    Object.keys(TIPS).forEach(c => { const x = btn(c, 'tip-tab', () => paint(c)); x.dataset.cat = c; tabs.append(x); });
+    b.append(tabs, body); paint(cat || 'Allgemein');
+  }
+  $('b-tips').onclick = () => showTips();
 
   // Changelog: Hauptversion -> Nebenversion -> Version, aufklappbar
-  function showChangelog() {
-    const b = openModal('Changelog', true);
+  function changelogTree() {
+    const wrap = el('div');
     const tree = new Map();
     for (const v of INFO.changelog) {
       const p = v.version.split('.'), major = p[0], minor = p[0] + '.' + p[1];
@@ -100,8 +137,10 @@
     const row = el('div', 'row');
     row.append(btn('Alle aufklappen', 'c-all', () => cl.querySelectorAll('details').forEach(d => d.open = true)),
                btn('Alle zuklappen', 'c-all', () => cl.querySelectorAll('details details').forEach(d => d.open = false)));
-    b.append(row, cl);
+    wrap.append(row, cl);
+    return wrap;
   }
+  function showChangelog() { openModal('Changelog', true).append(changelogTree()); }
   $('b-changelog').onclick = showChangelog;
 
   // Rechtstexte mit zwei Reitern

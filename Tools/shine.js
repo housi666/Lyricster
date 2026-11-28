@@ -1,4 +1,4 @@
-// Lyricster · v0.2.0.0 · Build 17 · 28.11.2026
+// Lyricster · v0.2.0.0 · Build 17 · 2026-11-28
 // übernommen aus Kreuzung v0.3.15.1
 // Glänzende Display-Knöpfe nach Regelwerk: alle Knöpfe bekommen die Klasse .shiny, den Text in <span class="t">
 // und laufen im gleichen Takt (ein gemeinsamer Lichtstreifen über den ganzen Bildschirm, Variable --shp).
