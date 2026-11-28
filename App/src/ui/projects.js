@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
+// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
 // Oberfläche Phase B: Projektliste, Projektansicht, Import (Ziehen oder Knopf), Audio-Messung, Hintergrund und Tiefenkarte
 'use strict';
 window.addEventListener('lyr-ready', () => {

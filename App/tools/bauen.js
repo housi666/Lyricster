@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.4 · Build 34 · 2026-11-29
+// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
 // Baut den Installer: liest Version und Build aus src/version.js, setzt sie in package.json, prüft Symbol und ffmpeg,
 // ruft electron-builder (NSIS) auf und legt das Setup in Versionen ab. Nur die neueste Version bleibt (ältere in den Papierkorb).
 // Start: «bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
@@ -39,6 +39,15 @@ if (!fs.existsSync(path.join(ffDst, 'ffmpeg.exe'))) {
   const lic = path.join(path.dirname(found), '..', 'LICENSE'); if (fs.existsSync(lic)) fs.copyFileSync(lic, path.join(ffDst, 'LICENSE.txt'));
   console.log('kopiert aus ' + found);
 } else console.log('vendor/ffmpeg/ffmpeg.exe vorhanden');
+
+step('Rechtstexte');
+for (const [src, dst] of [['Lyricster – Nutzungsbedingungen.txt', 'Nutzungsbedingungen.txt'], ['Lyricster – Datenschutzerklärung.txt', 'Datenschutzerklaerung.txt']]) {
+  const s = path.join(ROOT, src);
+  if (!fs.existsSync(s)) fail('Rechtstext fehlt: ' + src);
+  fs.mkdirSync(path.join(APPDIR, 'src', 'legal'), { recursive: true });
+  fs.copyFileSync(s, path.join(APPDIR, 'src', 'legal', dst));
+  console.log('übernommen: ' + src);
+}
 
 step('Installer bauen (electron-builder, NSIS)');
 if (!run(npx, ['electron-builder', '--win', 'nsis', '--publish', 'never'], { LYR_VER: V.version, LYR_BUILD: String(V.build) })) fail('electron-builder hat nicht geklappt');

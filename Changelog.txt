@@ -1,6 +1,13 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.2.1 · Build 36 · 29.11.2026 00:30
+- Neue Rechtstexte von Housi übernommen: «Lyricster – Nutzungsbedingungen.txt» und «Lyricster – Datenschutzerklärung.txt» (Fassung 29. November 2026), Wortlaut unverändert
+- Die beiden Dateien im Projektordner sind die Quelle: bauen.js kopiert sie bei jedem Bau nach App/src/legal/, die App zeigt Titel, Fassung, Abschnitte, Absätze und Aufzählungen
+- Dunkle Scrollleisten im Dunkelmodus
+- Offen F11: zwei Punkte fehlen in der Datenschutzerklärung (Projektordner, Projektdatei), ein Punkt in den Nutzungsbedingungen (Hinweis auf Claude/KI nach P12)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.2.1-Build36.exe (179 MB, SHA-256 5eb53e47…780acf); Build 35 automatisch in den Papierkorb
+
 v0.2.2.0 · Build 35 · 29.11.2026 00:18
 - Phase B (Projekte und Import) nach Konzept.md 2.2 und 2.3. Version v0.2.2.0, weil grössere Änderung (dritte Stelle, Regelwerk P26)
 - Neu: Knopf «Projekte» auf dem Startbildschirm. Liste aller Songordner mit Stand: Zeilen im Text, Timing x/y, Audio mit Länge und Tempo, Hintergrund, letzte Textspur. Ordner mit _ am Anfang (Testordner) werden ausgelassen
