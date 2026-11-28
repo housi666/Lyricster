@@ -1,8 +1,17 @@
-// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
+// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.2.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Projekte: ein Projekt pro Song mit Stand auf einen Blick (Text, Timing, Audio mit Länge und Tempo, Hintergrund, Textspur)' },
+    { type: 'neu', text: 'Neues Projekt anlegen; bestehende Songordner (Scheissegal, Lääri Ouge) erscheinen von selbst' },
+    { type: 'neu', text: 'Import von Audio (WAV, MP3, FLAC), Bildern (PNG, JPG, WEBP) und Videos (MP4, MOV, MKV, WEBM) per Ziehen ins Fenster oder Knopf; Lyricster kopiert, überschreibt nie' },
+    { type: 'neu', text: 'Audio wird gemessen: Länge, Tempo mit Auswahl (halbes Tempo erkannt), erster Schlag' },
+    { type: 'neu', text: 'Bilder mit Vorschau; Hintergrund und Tiefenkarte per Knopf festlegen (Bilder mit «Depth» im Namen werden Tiefenkarte)' },
+    { type: 'neu', text: 'Einstellungen: Projektordner wählen (Standard: der bisherige Ordner Songs)' },
+    { type: 'intern', text: 'Lyricster schreibt nur <Song>_Projekt.json; Text, Timing, Audio und Renders werden nur gelesen' }
+  ] },
   { version: '0.2.1.4', date: '2026-11-28', items: [
     { type: 'neu', text: 'Einstellungen mit HUD-Grösse in Prozent (75 bis 200 %) und Hell/Dunkel' },
     { type: 'besser', text: 'Das Programmfenster bleibt, wie du es ziehst oder maximierst; Vollbild bleibt Vollbild. Das Mausrad ändert die Grösse nicht mehr' }

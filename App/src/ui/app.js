@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
+// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -110,6 +110,7 @@
     const paintT = () => theme.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === settings.theme));
     b.append(seg, el('h3', 'sh', 'Darstellung'), theme);
     paint(); paintT();
+    if (window.LYR_UI.settingsExtra) window.LYR_UI.settingsExtra(b);
   }
   $('b-settings').onclick = showSettings;
 
@@ -216,4 +217,13 @@
     paintUpd = paint; onClose = () => { paintUpd = null; };
     paint();
   };
+
+  // ---------- Ansichten: Start, Projekte, Projekt ----------
+  function show(view) {
+    for (const v of ['start', 'projects', 'project']) $(v).hidden = v !== view;
+    $('b-home').hidden = view === 'start';
+  }
+  $('b-home').onclick = () => show('start');
+  window.LYR_UI = { $, el, btn, openModal, closeModal, toast, show, INFO };
+  window.dispatchEvent(new Event('lyr-ready'));
 })();

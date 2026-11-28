@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
+// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
 // Rechtstexte (Vorlagen nach ScreenSaver, keine Rechtsberatung). Fassung siehe legalDate in version.js
 'use strict';
 module.exports = {

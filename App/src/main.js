@@ -1,13 +1,17 @@
-// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
-// Hauptprozess der Desktop-App (Phase A: Gerüst mit Installer, siehe Konzept.md)
-// Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Links nach aussen.
+// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
+// Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, siehe Konzept.md)
+// Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, nativeTheme, Menu, screen } = require('electron');
-const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+const { app, BrowserWindow, ipcMain, shell, nativeTheme, Menu, screen, dialog, protocol, nativeImage, net } = require('electron');
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), { pathToFileURL } = require('url');
 const APP = require('./version');
 const CHANGELOG = require('./changelog');
 const LEGAL = require('./legal');
 const upd = require('./update');
+const prj = require('./projects');
+
+// Eigenes Protokoll für Bilder aus den Songordnern (Vorschaubilder), nur lesend und nur innerhalb des Projektordners
+protocol.registerSchemesAsPrivileged([{ scheme: 'lyr-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 // Nur beim Entwickeln: eigener Einstellungsordner (LYR_USERDATA), damit Tests die installierte App nicht berühren
 if (!app.isPackaged && process.env.LYR_USERDATA) app.setPath('userData', process.env.LYR_USERDATA);
@@ -17,7 +21,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null, projectsDir: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -26,6 +30,15 @@ function saveSettings() {
   try { fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true }); fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(settings, null, 2)); } catch (_) {}
 }
 function applyTheme() { nativeTheme.themeSource = ['light', 'dark'].includes(settings.theme) ? settings.theme : 'system'; }
+
+// ---------- Projektordner ----------
+// Standard: der bisherige Ordner Desktop\Claude\Lyricster\Songs, falls vorhanden, sonst Dokumente\Lyricster (F8.5 Vorschlag)
+function defaultProjectsDir() {
+  const old = path.join(app.getPath('desktop'), 'Claude', 'Lyricster', 'Songs');
+  return fs.existsSync(old) ? old : path.join(app.getPath('documents'), 'Lyricster');
+}
+function projectsDir() { return settings.projectsDir && fs.existsSync(settings.projectsDir) ? settings.projectsDir : defaultProjectsDir(); }
+function setupProjects() { const d = projectsDir(); fs.mkdirSync(d, { recursive: true }); prj.setup(path.resolve(d), ffmpegPath()); }
 
 // ---------- ffmpeg (mitgeliefert) ----------
 function ffmpegPath() {
@@ -87,7 +100,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('did-finish-load', applyHud);
   win.webContents.on('zoom-changed', (e) => e.preventDefault());   // kein Zoom über Strg + Mausrad
-  win.webContents.setVisualZoomLevelLimits(1, 1);                   // kein Zoom mit zwei Fingern
+  win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});   // kein Zoom mit zwei Fingern
   win.on('resize', rememberBounds);
   win.on('move', rememberBounds);
   win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
@@ -95,11 +108,11 @@ function createWindow() {
   win.once('ready-to-show', () => { if (settings.window && settings.window.max) win.maximize(); win.show(); });
   // Nur beim Entwickeln: Bildschirmfoto für Claude (LYR_SHOT=Datei, LYR_SHOT_JS=Skript vor dem Foto)
   if (!app.isPackaged && process.env.LYR_SHOT) win.webContents.once('did-finish-load', () => setTimeout(async () => {
-    if (process.env.LYR_SHOT_JS) await win.webContents.executeJavaScript(process.env.LYR_SHOT_JS).catch(e => console.log('JS', e.message));
+    if (process.env.LYR_SHOT_JS) console.log('JS', await win.webContents.executeJavaScript('(async()=>{try{return await (' + process.env.LYR_SHOT_JS + ')}catch(e){return "FEHLER "+e.message}})()').catch(e => e.message));
     await new Promise(r => setTimeout(r, 900));
     fs.writeFileSync(process.env.LYR_SHOT, (await win.webContents.capturePage()).toPNG()); app.quit();
   }, 1200));
-  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  win.loadFile(path.join(__dirname, 'ui', 'index.html')).catch(() => {});
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -140,10 +153,58 @@ ipcMain.handle('upd:install', async () => {
 });
 upd.onChange(s => { if (win && !win.isDestroyed()) win.webContents.send('upd:state', s); });
 
+// ---------- Projekte ----------
+const safe = fn => async (_e, ...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message }; } };
+ipcMain.handle('prj:root', safe(() => ({ dir: prj.root(), isDefault: !settings.projectsDir })));
+ipcMain.handle('prj:list', safe(() => prj.list()));
+ipcMain.handle('prj:open', safe(name => prj.open(name, APP)));
+ipcMain.handle('prj:create', safe(name => prj.create(name, APP)));
+ipcMain.handle('prj:role', safe((name, role, rel) => prj.setRole(name, role, rel, APP)));
+ipcMain.handle('prj:bpm', safe((name, bpm) => prj.setBpm(name, bpm, APP)));
+ipcMain.handle('prj:analyse', safe(name => prj.analyse(name, APP)));
+ipcMain.handle('prj:import', safe((name, files) => prj.importFiles(name, (files || []).filter(f => typeof f === 'string'), APP,
+  p => win && win.webContents.send('prj:progress', p))));
+ipcMain.handle('prj:importDialog', safe(async name => {
+  const all = [...prj.EXT.audio, ...prj.EXT.image, ...prj.EXT.video].map(e => e.slice(1));
+  const r = await dialog.showOpenDialog(win, { title: 'Dateien importieren', properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Audio, Bilder, Videos', extensions: all }, { name: 'Audio', extensions: prj.EXT.audio.map(e => e.slice(1)) },
+              { name: 'Bilder', extensions: prj.EXT.image.map(e => e.slice(1)) }, { name: 'Videos', extensions: prj.EXT.video.map(e => e.slice(1)) }] });
+  if (r.canceled || !r.filePaths.length) return null;
+  return prj.importFiles(name, r.filePaths, APP, p => win && win.webContents.send('prj:progress', p));
+}));
+ipcMain.handle('prj:reveal', safe(name => { const d = name ? prj.dirOf(name) : prj.root(); if (d && fs.existsSync(d)) shell.openPath(d); }));
+ipcMain.handle('prj:chooseRoot', safe(async reset => {
+  if (reset) settings.projectsDir = null;
+  else {
+    const r = await dialog.showOpenDialog(win, { title: 'Projektordner wählen', defaultPath: prj.root(), properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths.length) return { dir: prj.root(), isDefault: !settings.projectsDir };
+    settings.projectsDir = r.filePaths[0];
+  }
+  saveSettings(); setupProjects();
+  return { dir: prj.root(), isDefault: !settings.projectsDir };
+}));
+
+// lyr-media://song/<Song>/<Pfad>?thumb=1  ->  Bild aus dem Songordner (Vorschau verkleinert als JPEG)
+const thumbs = new Map();
+function mediaResponse(req) {
+  const u = new URL(req.url), parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  const file = parts.length >= 2 ? prj.mediaPath(parts[0], parts.slice(1).join('/')) : null;
+  if (!file || !fs.existsSync(file) || prj.kindOf(file) !== 'image') return new Response('nicht gefunden', { status: 404 });
+  if (u.searchParams.get('thumb')) {
+    const st = fs.statSync(file), key = file + '|' + st.mtimeMs;
+    if (!thumbs.has(key)) { const img = nativeImage.createFromPath(file); thumbs.set(key, img.isEmpty() ? null : img.resize({ width: 480, quality: 'good' }).toJPEG(82)); }
+    const buf = thumbs.get(key);
+    return buf ? new Response(buf, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store' } }) : new Response('kein Bild', { status: 415 });
+  }
+  return net.fetch(pathToFileURL(file).toString());
+}
+
 // ---------- Start ----------
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   loadSettings(); applyTheme();
+  setupProjects();
+  protocol.handle('lyr-media', mediaResponse);
   createWindow();
   if (settings.autoUpdate) setTimeout(() => upd.check(), 1500);   // nur suchen, nie automatisch herunterladen
 });

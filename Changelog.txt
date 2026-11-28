@@ -1,6 +1,20 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.2.0 · Build 35 · 29.11.2026 00:18
+- Phase B (Projekte und Import) nach Konzept.md 2.2 und 2.3. Version v0.2.2.0, weil grössere Änderung (dritte Stelle, Regelwerk P26)
+- Neu: Knopf «Projekte» auf dem Startbildschirm. Liste aller Songordner mit Stand: Zeilen im Text, Timing x/y, Audio mit Länge und Tempo, Hintergrund, letzte Textspur. Ordner mit _ am Anfang (Testordner) werden ausgelassen
+- Neu: «Neues Projekt» legt einen Songordner an; Namen nur mit Buchstaben, Zahlen, Leerzeichen, - _ und '
+- Neu: Projektansicht mit Audio, Text und Timing, Bildern (Vorschau) und Videos; «Ordner öffnen» und «Importieren …»
+- Neu: Import per Ziehen ins Fenster oder Knopf. Audio (WAV, MP3, FLAC) kommt in den Songordner, Bilder (PNG, JPG, WEBP) und Videos (MP4, MOV, MKV, WEBM) nach Medien/. Es wird nur kopiert, nie überschrieben: gleiche Datei = «schon vorhanden», gleicher Name mit anderem Inhalt = «Name (2)». Fehlende oder falsche Dateien werden gemeldet
+- Neu: Audio-Messung mit dem mitgelieferten ffmpeg: Länge, Tempo, erster Schlag. Gemessen: Scheissegal 160 bpm, Lääri Ouge 182 bpm (im Text 180). Halbes Tempo wird erkannt; die Kandidaten stehen als Knöpfe zur Auswahl. Steht im Text @bpm, gilt dieser Wert
+- Neu: Hintergrund und Tiefenkarte per Knopf an den Bildern; beim Import wird das erste Bild Hintergrund, ein Bild mit «Depth» oder «Tiefe» im Namen Tiefenkarte
+- Neu: Einstellungen > Projektordner (Ändern, Standard, Öffnen). Standard ist Desktop\Claude\Lyricster\Songs, sonst Dokumente\Lyricster (F8.5 wie vorgeschlagen, F10)
+- Lyricster schreibt pro Song nur <Song>_Projekt.json (Audio, Tempo, Hintergrund, Tiefenkarte). <Song>.txt, <Song>_Timing.json, Audio und Renders werden nur gelesen. Abweichung vom Konzept: @bpm im Text wird nicht geändert, damit die Textdatei unberührt bleibt
+- Getestet mit Kopien beider Songs in einem Wegwerf-Ordner: Liste, Projektansicht, Messung, Import (3 Bilder, doppelt, fehlende Datei, falscher Typ), neues Projekt, Namensprüfung, Ausbrechen aus dem Projektordner wird abgelehnt; die kopierten Text-, Timing- und WAV-Dateien blieben Byte für Byte gleich. Die echten Songs: alle 85 Dateien unverändert (SHA-256 vor und nach den Tests)
+- Intern: Bilder aus den Songordnern über ein eigenes, nur lesendes Protokoll (lyr-media), Vorschaubilder verkleinert; bauen.js hat Build 34 automatisch in den Papierkorb gelegt
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.2.0-Build35.exe (179 MB, SHA-256 d577ac5a…0ea38)
+
 v0.2.1.4 · Build 34 · 29.11.2026 00:00
 - Update über GitHub erfolgreich getestet (Housi): installierte v0.2.1.2 (Build 32) hat v0.2.1.3 (Build 33) gefunden, geladen, geprüft und installiert. Phase A ist abgeschlossen
 - Neu: Knopf «Einstellungen» mit HUD-Grösse in Prozent (75, 90, 100, 110, 125, 150, 175, 200 %) und Hell/Dunkel; die HUD-Grösse bleibt gespeichert
