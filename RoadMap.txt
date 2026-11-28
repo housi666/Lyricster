@@ -1,4 +1,4 @@
-Lyricster · v0.2.2.1 · Build 36 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.2.2.2 · Build 37 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -58,7 +58,6 @@ F1 Reicht der Glow nach dem Chroma Key auf Schwarz? Dunkle, auslaufende Teile de
 F6 Text hinter der Figur (über die Tiefenkarte): soll Claude dafür das Hintergrundbild in 16:9 4K mitliefern, damit die Position in Magix fix ist? Welches Bild: Scheissegal (mit Tiefenkarte) oder Scheissegal 2?
 F3 Englische Fassung (wie bei Misse EN) standardmässig mitliefern?
 F7 Regelwerk: «Regelwerk-Vorschlag Lyricvideos.txt» an Housi zur Aufnahme gegeben (28.11.2026)
-F11 Rechtstexte: In der Datenschutzerklärung fehlen der Projektordner (wird in Einstellungen.json gespeichert) und die Projektdatei <Song>_Projekt.json im Songordner; in den Nutzungsbedingungen fehlt der Hinweis, dass Lyricster mit Claude (KI) erstellt wurde (Regelwerk P12). Ergänzen? (2026-11-29)
 F10 Projektordner (F8.5): umgesetzt wie vorgeschlagen, frei wählbar in den Einstellungen, Standard der bisherige Ordner Songs. Passt das so? (2026-11-29)
 F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und Claude als Assistent drin? (Idee Housi, 28.11.2026) → Konzept steht in Konzept.md (Electron, NSIS-Installer, Update über GitHub housi666/Lyricster, Varianten für Claude, fertiges Video ohne Chroma Key, Phasen A bis F). Entschieden (Housi, 28.11.2026): Claude über das Abo, Ziel ganz ohne Magix, Claude vor dem fertigen Video, Repo housi666/Lyricster öffentlich und Ordner als Git-Repo, Claude wählt Effekte nur aus (neue per Update). Offen: F8.5, F8.6, F8.8, F8.9
 
@@ -71,6 +70,7 @@ Gross
 Mittel
 -
 Klein
+- 2026-11-29: F11 Rechtstexte ergänzt (Projektordner, Projektdatei, Hinweis auf Claude/KI), Housi hat zugestimmt
 - 28.11.2026: Projektordner und Dokumente nach Regelwerk angelegt
 - 28.11.2026: Referenzvideos in den Ordner Referenz verschoben
 - 28.11.2026: ffmpeg 9.1 installiert
