@@ -1,8 +1,11 @@
-// Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+// Lyricster · v0.2.1.1 · Build 31 · 28.11.2026
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.1.1', date: '28.11.2026', items: [
+    { type: 'intern', text: 'Testversion für die Update-Funktion (Suchen, Herunterladen, Prüfsumme, Installieren über GitHub)' }
+  ] },
   { version: '0.2.1.0', date: '28.11.2026', items: [
     { type: 'neu', text: 'Lyricster als eigene Windows-App mit Installationsfenster (Installer mit Fortschritt, Verknüpfung auf dem Desktop und im Startmenü, Deinstallation)' },
     { type: 'neu', text: 'Startbildschirm mit Schriftzug, Version, Phase und «Made by Housi · Coded with Claude»' },

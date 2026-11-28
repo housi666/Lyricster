@@ -1,6 +1,9 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.1.1 · Build 31 · 28.11.2026 22:55
+- Testversion für die Update-Funktion: Versionen/Lyricster-Setup-v0.2.1.1-Build31.exe (SHA-256 a0d05f7d…bb25775). Wird als Release auf GitHub gelegt und von der installierten v0.2.1.0 (Build 30) aus gefunden, geladen, geprüft und installiert
+
 v0.2.1.0 · Build 30 · 28.11.2026 22:53
 - Neu: Desktop-App Lyricster, Phase A (Gerüst mit Installer) nach Konzept.md und Regelwerk. Code in App/, Electron 45, Installer mit electron-builder 26 (NSIS)
 - Installer mit Installationsfenster (deutsch, Fortschritt, «Lyricster starten» am Schluss), pro Benutzer ohne Adminrechte, Verknüpfung auf dem Desktop und im Startmenü, Deinstallation; feste App-ID ch.housi.lyricster (nie ändern); Einstellungen bleiben bei Update und Deinstallation erhalten
