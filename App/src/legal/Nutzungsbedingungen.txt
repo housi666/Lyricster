@@ -4,6 +4,8 @@ FASSUNG VOM 29. NOVEMBER 2026
 Lyricster ist eine kostenlose Software zur Erstellung von Lyricvideos für eigene Songs.
 
 Das Programm wird von Housi Guntern als privates, nicht kommerzielles Projekt entwickelt und zur Verfügung gestellt.
+
+Lyricster wurde mit Unterstützung von Claude, einer künstlichen Intelligenz (KI) von Anthropic, programmiert.
 2. Entwicklungsstand
 Lyricster befindet sich derzeit in einer frühen Entwicklungsphase (Pre-Alpha).
 

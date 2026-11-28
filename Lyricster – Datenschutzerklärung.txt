@@ -16,11 +16,14 @@ Dazu gehören:
 - HUD-Grösse
 - Fenstergrösse und Fensterposition
 - Einstellung für automatische Updates
+- Projektordner (Speicherort deiner Songs)
 Die Speicherung erfolgt in folgender Datei:
 
 %APPDATA%\Lyricster\Einstellungen.json
 
-Diese Einstellungen werden nicht an den Entwickler oder andere Dritte übermittelt.
+Zusätzlich legt Lyricster in jedem Songordner eine Projektdatei an (<Song>_Projekt.json). Sie enthält Angaben zum Projekt, zum Beispiel die verwendete Audiodatei, das gemessene Tempo sowie den gewählten Hintergrund und die Tiefenkarte. Auch diese Datei bleibt lokal auf deinem Rechner.
+
+Diese Einstellungen und Projektdateien werden nicht an den Entwickler oder andere Dritte übermittelt.
 
 Lyricster benötigt kein Benutzerkonto und keine Anmeldung. Es werden keine Nutzungsstatistiken erstellt und keine Werbung eingeblendet.
 3. Prüfung auf Updates

@@ -1,8 +1,11 @@
-// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
+// Lyricster · v0.2.2.2 · Build 37 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.2.2', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Rechtstexte ergänzt: Projektordner und Projektdatei in der Datenschutzerklärung, Hinweis auf Claude (KI) in den Nutzungsbedingungen' }
+  ] },
   { version: '0.2.2.1', date: '2026-11-29', items: [
     { type: 'besser', text: 'Neue Nutzungsbedingungen und Datenschutzerklärung von Housi (Fassung 29. November 2026), mit Abschnitten und Aufzählungen' }
   ] },
