@@ -39,6 +39,7 @@ Wichtig
 - Schnittprogramm: Magix Video deluxe 2024 Plus (kein QuickTime installieren)
 - Textspur standardmässig 4K (3840x2160) mit 60 fps (28.11.2026); Hintergrund sind meist Cover oder Standbilder, der Text ist die einzige Bewegung
 - Erster Song ist Scheissegal (28.11.2026): alles Neue wird direkt damit gebaut, keine Zwischentests mit Platzhaltern. Song und Text in Songs/, Hintergrundbilder (mit Tiefenkarte) in Downloads
+- Abweichung von Regelwerk P18 (Housi, 2026-11-28, F9): Über Listen, die sich scrollen lassen, scrollt das Mausrad; mit Strg zoomt es überall
 - Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)
 - Referenzvideos zeigen nur das Grundprinzip (28.11.2026). Claude hat freie Hand bei Effekten: Wackeln, Pumpen, Verschieben, Blitzen und alles, was zum Song passt
 Mittel
@@ -53,7 +54,6 @@ F1 Reicht der Glow nach dem Chroma Key auf Schwarz? Dunkle, auslaufende Teile de
 F6 Text hinter der Figur (über die Tiefenkarte): soll Claude dafür das Hintergrundbild in 16:9 4K mitliefern, damit die Position in Magix fix ist? Welches Bild: Scheissegal (mit Tiefenkarte) oder Scheissegal 2?
 F3 Englische Fassung (wie bei Misse EN) standardmässig mitliefern?
 F7 Regelwerk: «Regelwerk-Vorschlag Lyricvideos.txt» an Housi zur Aufnahme gegeben (28.11.2026)
-F9 Regelwerk P18 (Zoom per Mausrad): Über Listen, die sich scrollen lassen (Changelog, Tipps, später Liedtext), scrollt das Mausrad statt zu zoomen; mit Strg zoomt es überall. Als Abweichung OK? (Vorschlag Claude, 28.11.2026)
 F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und Claude als Assistent drin? (Idee Housi, 28.11.2026) → Konzept steht in Konzept.md (Electron, NSIS-Installer, Update über GitHub housi666/Lyricster, Varianten für Claude, fertiges Video ohne Chroma Key, Phasen A bis F). Entschieden (Housi, 28.11.2026): Claude über das Abo, Ziel ganz ohne Magix, Claude vor dem fertigen Video, Repo housi666/Lyricster öffentlich und Ordner als Git-Repo, Claude wählt Effekte nur aus (neue per Update). Offen: F8.5, F8.6, F8.8, F8.9
 
 ZUKUNFT
