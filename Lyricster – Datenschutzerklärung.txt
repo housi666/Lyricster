@@ -1,0 +1,61 @@
+Lyricster – Datenschutzerklärung
+FASSUNG VOM 29. NOVEMBER 2026
+1. Verantwortlicher
+Verantwortlich für die Datenbearbeitung im Zusammenhang mit Lyricster ist:
+
+Housi Guntern
+
+Kontaktmöglichkeiten:
+- Instagram: @housi_666
+- TikTok: @housi_666
+2. Lokal gespeicherte Daten
+Lyricster speichert ausschliesslich programmeigene Einstellungen lokal auf deinem Rechner.
+
+Dazu gehören:
+- Darstellungsmodus (Hell oder Dunkel)
+- HUD-Grösse
+- Fenstergrösse und Fensterposition
+- Einstellung für automatische Updates
+Die Speicherung erfolgt in folgender Datei:
+
+%APPDATA%\Lyricster\Einstellungen.json
+
+Diese Einstellungen werden nicht an den Entwickler oder andere Dritte übermittelt.
+
+Lyricster benötigt kein Benutzerkonto und keine Anmeldung. Es werden keine Nutzungsstatistiken erstellt und keine Werbung eingeblendet.
+3. Prüfung auf Updates
+Wenn du manuell die Funktion «Update suchen» verwendest oder die automatischen Updates aktivierst (standardmässig deaktiviert), stellt Lyricster eine Verbindung zur GitHub-API (api.github.com) her.
+
+Dabei wird die IP-Adresse deines Rechners an GitHub übermittelt. Diese Übermittlung ist technisch erforderlich, um die Anfrage zu bearbeiten.
+
+Die Anfrage dient ausschliesslich dazu, Informationen über eine möglicherweise neuere Programmversion abzurufen.
+
+Es werden keine Songs, Songtexte, Bilder, Videos, Projekteinstellungen oder sonstigen persönlichen Dateien an GitHub übertragen.
+
+GitHub kann die übermittelten Daten gemäss den eigenen Datenschutzbestimmungen bearbeiten. Dabei kann eine Bearbeitung durch GitHub in den USA oder anderen Ländern erfolgen.
+
+Weitere Informationen findest du in der Datenschutzerklärung von GitHub.
+
+Es erfolgt kein automatischer Download und keine automatische Installation von Updates.
+4. Kontaktaufnahme über soziale Netzwerke
+Wenn du den Entwickler über Instagram oder TikTok kontaktierst, werden die dabei übermittelten Informationen durch den jeweiligen Plattformbetreiber bearbeitet.
+
+Es gelten die Datenschutzbestimmungen des jeweiligen Anbieters.
+
+Der Entwickler erhält nur diejenigen Informationen, die du ihm im Rahmen der Kontaktaufnahme selbst zur Verfügung stellst.
+5. Löschung und deine Rechte
+Du kannst die lokal gespeicherte Einstellungsdatei jederzeit selbst löschen.
+
+Mit der Deinstallation von Lyricster werden die Programmdateien entfernt. Deine eigenen Songs, Medien und Projekte bleiben davon unberührt.
+
+Die Einstellungsdatei kann nach der Deinstallation auf deinem Rechner verbleiben und bei Bedarf manuell gelöscht werden.
+
+Im Rahmen des Schweizer Datenschutzgesetzes (DSG) hast du insbesondere das Recht, Auskunft über die Bearbeitung deiner Personendaten zu verlangen sowie gegebenenfalls die Berichtigung oder Löschung deiner Daten zu beantragen.
+
+Für entsprechende Anliegen kannst du dich über die oben genannten Kontaktmöglichkeiten an den Entwickler wenden.
+6. Änderungen dieser Datenschutzerklärung
+Der Entwickler behält sich vor, diese Datenschutzerklärung bei Änderungen an Lyricster oder an den rechtlichen Rahmenbedingungen anzupassen.
+
+Es gilt jeweils die aktuell veröffentlichte Fassung.
+7. Anwendbares Recht
+Es gilt das Schweizer Datenschutzgesetz (DSG) sowie das übrige anwendbare Schweizer Recht.

@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
+// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';

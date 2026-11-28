@@ -1,0 +1,52 @@
+Lyricster – Nutzungsbedingungen
+FASSUNG VOM 29. NOVEMBER 2026
+1. Worum es geht
+Lyricster ist eine kostenlose Software zur Erstellung von Lyricvideos für eigene Songs.
+
+Das Programm wird von Housi Guntern als privates, nicht kommerzielles Projekt entwickelt und zur Verfügung gestellt.
+2. Entwicklungsstand
+Lyricster befindet sich derzeit in einer frühen Entwicklungsphase (Pre-Alpha).
+
+Die Software kann Fehler enthalten und sich jederzeit ändern. Funktionen können ergänzt, angepasst oder entfernt werden. Es besteht kein Anspruch auf regelmässige Updates, Fehlerbehebungen oder eine dauerhafte Verfügbarkeit des Programms.
+3. Nutzung und Haftung
+Die Nutzung von Lyricster erfolgt auf eigene Verantwortung.
+
+Die Software wird kostenlos und ohne Zusicherung bestimmter Eigenschaften oder einer bestimmten Funktionalität zur Verfügung gestellt.
+
+Der Entwickler übernimmt, soweit gesetzlich zulässig, keine Haftung für Schäden, Datenverluste, Produktionsausfälle oder sonstige Nachteile, die durch die Installation oder Verwendung der Software entstehen.
+
+Die Haftung für rechtswidrige Absicht und grobe Fahrlässigkeit sowie jede weitere zwingende gesetzliche Haftung bleibt vorbehalten.
+
+Es wird ausdrücklich empfohlen, regelmässig Sicherungskopien deiner Songs, Projekte und sonstigen Dateien anzulegen.
+4. Deine Inhalte und Urheberrechte
+Alle Inhalte, die du mit Lyricster verwendest oder erstellst, bleiben deine beziehungsweise die deiner jeweiligen Rechteinhaber.
+
+Dazu gehören insbesondere:
+- Musik und Audiodateien
+- Songtexte und Liedtexte
+- Bilder und Grafiken
+- Videos und sonstige Medien
+Du bist selbst dafür verantwortlich, dass du über die erforderlichen Rechte und Bewilligungen zur Verwendung dieser Inhalte verfügst.
+
+Durch die Verwendung von Lyricster erhält der Entwickler keinerlei Eigentums- oder Nutzungsrechte an deinen Inhalten.
+5. Mitgelieferte Drittsoftware
+Lyricster enthält FFmpeg zur Verarbeitung von Audio- und Videodateien.
+
+FFmpeg ist ein Open-Source-Projekt. Die in Lyricster verwendete Windows-Build-Version stammt von gyan.dev und steht unter der GNU General Public License Version 3 (GPLv3).
+
+Die entsprechenden Lizenzinformationen befinden sich im Installationsverzeichnis unter:
+
+resources\ffmpeg
+
+FFmpeg ist eine eigenständige Drittsoftware und wird nicht vom Entwickler von Lyricster hergestellt. Für FFmpeg gelten die jeweiligen Bedingungen der zugehörigen Open-Source-Lizenz.
+6. Support
+Lyricster ist ein privates Freizeitprojekt. Es besteht kein Anspruch auf technischen Support, Fehlerbehebung oder individuelle Unterstützung.
+
+Fragen, Feedback und Fehlermeldungen können über folgende Kanäle eingereicht werden:
+- Instagram: @housi_666
+- TikTok: @housi_666
+Der Entwickler entscheidet selbst, ob und wann auf Anfragen reagiert wird.
+7. Anwendbares Recht
+Diese Nutzungsbedingungen unterstehen dem Schweizer Recht.
+
+Es gelten insbesondere die einschlägigen Bestimmungen des Schweizerischen Obligationenrechts (OR). Zwingende gesetzliche Bestimmungen bleiben vorbehalten.

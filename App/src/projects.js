@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
+// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3): Liste mit Stand, neues Projekt, Projektdatei, Import, Audio-Messung.
 // Grundsatz: Lyricster schreibt nur <Song>_Projekt.json und kopiert importierte Dateien hinein. Text (<Song>.txt),
 // Timing (<Song>_Timing.json), Audio und Renders werden nur gelesen, nie geändert.

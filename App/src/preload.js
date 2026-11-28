@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
+// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
 // Schmale Schnittstelle zwischen Oberfläche und Hauptprozess (contextIsolation, kein Node in der Oberfläche)
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');

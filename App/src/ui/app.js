@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
+// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -155,8 +155,14 @@
     const paint = t => {
       tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
       body.replaceChildren();
-      INFO.legal[t].forEach(([h, p], i) => { if (i === 0) body.append(el('h3', null, h)); else { if (h) body.append(el('h3', null, h)); body.append(el('p', null, p)); } });
-      body.append(el('div', 'stand', 'Fassung vom ' + APP.legalDate));
+      const L = INFO.legal[t];
+      body.append(el('h2', 'ltitle', L.title));
+      if (L.stand) body.append(el('div', 'stand', 'Fassung vom ' + L.stand.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, s, c) => s + c.toUpperCase())));
+      for (const b of L.blocks) {
+        if (b.h) body.append(el('h3', null, b.h));
+        else if (b.p) body.append(el('p', null, b.p));
+        else if (b.ul) { const ul = el('ul'); b.ul.forEach(x => ul.append(el('li', null, x))); body.append(ul); }
+      }
     };
     [['terms', 'Nutzungsbedingungen'], ['privacy', 'Datenschutz']].forEach(([k, n]) => { const x = btn(n, 'l-tab', () => paint(k)); x.dataset.tab = k; tabs.append(x); });
     b.append(tabs, body); paint(tab);
