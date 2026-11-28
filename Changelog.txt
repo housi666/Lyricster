@@ -1,7 +1,7 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
-v0.2.2.1 · Build 36 · 29.11.2026 00:30
+v0.2.2.1 · Build 36 · 29.11.2026 00:22
 - Neue Rechtstexte von Housi übernommen: «Lyricster – Nutzungsbedingungen.txt» und «Lyricster – Datenschutzerklärung.txt» (Fassung 29. November 2026), Wortlaut unverändert
 - Die beiden Dateien im Projektordner sind die Quelle: bauen.js kopiert sie bei jedem Bau nach App/src/legal/, die App zeigt Titel, Fassung, Abschnitte, Absätze und Aufzählungen
 - Dunkle Scrollleisten im Dunkelmodus
