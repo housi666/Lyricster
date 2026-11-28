@@ -1,6 +1,6 @@
-// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
+// Lyricster · v0.2.1.4 · Build 34 · 2026-11-29
 // Baut den Installer: liest Version und Build aus src/version.js, setzt sie in package.json, prüft Symbol und ffmpeg,
-// ruft electron-builder (NSIS) auf und legt das Setup zusätzlich in Versionen\ ab (jede Version bleibt archiviert).
+// ruft electron-builder (NSIS) auf und legt das Setup in Versionen ab. Nur die neueste Version bleibt (ältere in den Papierkorb).
 // Start: «bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
@@ -48,6 +48,19 @@ if (!fs.existsSync(setup)) fail('Setup-Datei fehlt: ' + setup);
 const vers = path.join(ROOT, 'Versionen'); fs.mkdirSync(vers, { recursive: true });
 fs.copyFileSync(setup, path.join(vers, name));
 const sha = crypto.createHash('sha256').update(fs.readFileSync(setup)).digest('hex');
+
+// Nur die neueste Version behalten (Entscheid Housi 2026-11-29, Abweichung von E15): ältere Setups aus Versionen\
+// kommen in den Papierkorb, ältere Bauergebnisse in dist\ werden gelöscht
+step('Alte Versionen aufräumen');
+const old = f => /^Lyricster-Setup-v.*\.exe(\.blockmap)?$/i.test(f) && !f.startsWith(name);
+for (const f of fs.readdirSync(path.join(APPDIR, 'dist')).filter(old)) fs.rmSync(path.join(APPDIR, 'dist', f), { force: true });
+const oldVers = fs.readdirSync(vers).filter(old).map(f => path.join(vers, f));
+if (oldVers.length) {
+  const ps = 'Add-Type -AssemblyName Microsoft.VisualBasic; ' + oldVers.map(p =>
+    `[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('${p.replace(/'/g, "''")}','OnlyErrorDialogs','SendToRecycleBin')`).join('; ');
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { stdio: 'inherit' });
+  console.log(r.status === 0 ? `${oldVers.length} ältere Version(en) im Papierkorb: ${oldVers.map(p => path.basename(p)).join(', ')}` : 'Aufräumen nicht geklappt, alte Versionen bleiben liegen');
+} else console.log('nichts aufzuräumen');
 step('Fertig');
 console.log('Setup:   ' + path.join('Versionen', name));
 console.log(`Grösse:  ${(fs.statSync(setup).size / 1048576).toFixed(1)} MB`);
