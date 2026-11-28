@@ -1,14 +1,15 @@
 <!doctype html>
-<!-- Lyricster · v0.2.1.4 · Build 34 · 2026-11-28 -->
+<!-- Lyricster · v0.2.2.0 · Build 35 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: lyr-media:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'none'">
 <title>Lyricster</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
+  <button id="b-home" hidden title="Zurück zum Start">‹ Start</button>
   <span class="logo icon" aria-hidden="true"></span>
   <b>Lyricster</b>
   <button id="b-phase" class="badge" title="Was heisst das?"></button>
@@ -26,14 +27,44 @@
   <div class="ver" id="ver"></div>
   <div class="credit">Made by Housi · Coded with Claude</div>
   <div class="menu">
-    <button id="b-projects" disabled title="Kommt in Phase B">Projekte</button>
+    <button id="b-projects">Projekte</button>
     <button id="b-tips">Tipps</button>
     <button id="b-changelog">Changelog</button>
   </div>
-  <div class="note">Projekte, Import, TapTool und Renderer kommen in den nächsten Phasen in die App.
-    Bis dahin laufen TapTool und Renderer wie gewohnt über «TapTool starten.bat» und «Textspur rendern.bat».</div>
+  <div class="note">TapTool und Renderer kommen in Phase C in die App.
+    Bis dahin laufen sie wie gewohnt über «TapTool starten.bat» und «Textspur rendern.bat».</div>
   <div class="tools" id="tools"><span class="dot"></span><span id="ff">Prüfe ffmpeg …</span></div>
 </main>
+
+<main id="projects" class="view" hidden>
+  <div class="vhead">
+    <h1>Projekte</h1><span class="dim" id="p-count"></span>
+    <span class="grow"></span>
+    <button id="pl-reveal">Ordner öffnen</button>
+    <button id="pl-new">Neues Projekt</button>
+  </div>
+  <div class="dim small mono" id="p-root"></div>
+  <div class="pgrid" id="p-grid"></div>
+</main>
+
+<main id="project" class="view" hidden>
+  <div class="vhead">
+    <button id="pv-back">‹ Projekte</button>
+    <h1 id="pv-name"></h1>
+    <span class="grow"></span>
+    <button id="pv-reveal">Ordner öffnen</button>
+    <button id="pv-import">Importieren …</button>
+  </div>
+  <div class="dim small">Audio, Bilder und Videos einfach ins Fenster ziehen. Lyricster kopiert sie in den Songordner, die Originale bleiben, wie sie sind.</div>
+  <div class="panels">
+    <section class="panel"><h3 class="sh">Audio</h3><div id="pv-audio"></div></section>
+    <section class="panel"><h3 class="sh">Text und Timing</h3><div id="pv-text"></div></section>
+    <section class="panel wide"><h3 class="sh">Bilder</h3><div class="thumbs" id="pv-images"></div></section>
+    <section class="panel wide"><h3 class="sh">Videos</h3><div id="pv-videos"></div></section>
+  </div>
+</main>
+
+<div id="drop"><div>Dateien hier ablegen<br><span>Audio, Bilder und Videos werden ins Projekt kopiert</span></div></div>
 
 <div id="toast"></div>
 
@@ -44,6 +75,7 @@
 </div></div>
 
 <script src="shine.js"></script>
+<script src="projects.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

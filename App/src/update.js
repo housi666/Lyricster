@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
+// Lyricster · v0.2.2.0 · Build 35 · 2026-11-29
 // Update-Funktion nach Regelwerk (wie ScreenSaver Source/Update.h): neuestes GitHub-Release, Setup-Datei
 // <Produkt>-Setup-v<Version>-Build<N>.exe, Download mit Fortschritt, Prüfsumme SHA-256 gegen die von GitHub
 // gemeldete, Installieren erst danach. Nie automatisch herunterladen oder installieren.
