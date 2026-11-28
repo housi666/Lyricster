@@ -4,6 +4,7 @@ Neueste Version zuerst. Zeiten = Schweizer Zeit
 v0.2.1.3 · Build 33 · 28.11.2026 23:40
 - Testversion für die Update-Funktion: Versionen/Lyricster-Setup-v0.2.1.3-Build33.exe (SHA-256 436402ee…3afb). Housi lädt sie als Release auf GitHub; die installierte v0.2.1.2 (Build 32) findet, lädt, prüft und installiert sie
 - Die Testversion Build 31 wird nicht mehr gebraucht (bleibt in Versionen/ archiviert)
+- F9 entschieden (Housi, 23:49): Abweichung von P18 bleibt. Über scrollbaren Listen scrollt das Mausrad, mit Strg zoomt es überall
 
 v0.2.1.2 · Build 32 · 28.11.2026 23:38
 - Regelwerk.md von Housi liegt jetzt in Desktop\Claude; neue Desktop\Claude\CLAUDE.md sorgt dafür, dass jede Claude-Code-Sitzung dort das Regelwerk liest
