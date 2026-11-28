@@ -1,4 +1,4 @@
-Lyricster · v0.2.1.3 · Build 33 · 2026-11-28 · Pre-Alpha
+Lyricster · v0.2.1.4 · Build 34 · 2026-11-28 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -28,7 +28,8 @@ FAHRPLAN
 [x] App Phase A: Gerüst mit Installer gebaut (App/, «bauen.bat», Versionen/Lyricster-Setup-v0.2.1.0-Build30.exe), Installieren, Starten, Deinstallieren getestet (28.11.2026)
 [x] App Phase A: gegen Regelwerk.md geprüft und angepasst (Build 32): Fenster und Zoom nach P18, Tipps mit Kategorien (P19, P12), Startbildschirm nach P15, Kopfzeilen nach P9, bauen.bat (28.11.2026)
 [x] App Phase A: Repo housi666/Lyricster öffentlich auf GitHub (Housi, 28.11.2026)
-[~] App Phase A: Housi installiert Build 32, lädt Build 33 als Release hoch und testet das Update über GitHub
+[x] App Phase A: Update über GitHub erfolgreich (Build 32 auf 33, Housi, 28.11.2026). Phase A abgeschlossen
+[x] App: HUD-Grösse in Prozent in den Einstellungen statt Zoom per Mausrad (Build 34)
 [ ] App Phase B: Projekte und Import
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
@@ -39,7 +40,7 @@ Wichtig
 - Schnittprogramm: Magix Video deluxe 2024 Plus (kein QuickTime installieren)
 - Textspur standardmässig 4K (3840x2160) mit 60 fps (28.11.2026); Hintergrund sind meist Cover oder Standbilder, der Text ist die einzige Bewegung
 - Erster Song ist Scheissegal (28.11.2026): alles Neue wird direkt damit gebaut, keine Zwischentests mit Platzhaltern. Song und Text in Songs/, Hintergrundbilder (mit Tiefenkarte) in Downloads
-- Abweichung von Regelwerk P18 (Housi, 2026-11-28, F9): Über Listen, die sich scrollen lassen, scrollt das Mausrad; mit Strg zoomt es überall
+- Abweichung von Regelwerk P18 (Housi, 2026-11-28): kein Zoom per Mausrad und keine Skalierung mit dem Fenster. Das Fenster bleibt, wie Housi es zieht oder maximiert (Vollbild bleibt Vollbild); die Grösse der Oberfläche stellt Housi in Einstellungen > HUD-Grösse in Prozent ein (75 bis 200 %)
 - Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)
 - Referenzvideos zeigen nur das Grundprinzip (28.11.2026). Claude hat freie Hand bei Effekten: Wackeln, Pumpen, Verschieben, Blitzen und alles, was zum Song passt
 Mittel
