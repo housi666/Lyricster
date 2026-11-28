@@ -1,0 +1,54 @@
+// Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+// Baut den Installer: liest Version und Build aus src/version.js, setzt sie in package.json, prüft Symbol und ffmpeg,
+// ruft electron-builder (NSIS) auf und legt das Setup zusätzlich in Versionen\ ab (jede Version bleibt archiviert).
+// Start: «App bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
+'use strict';
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
+const APPDIR = path.join(__dirname, '..'), ROOT = path.join(APPDIR, '..');
+const V = require('../src/version');
+const step = t => console.log('\n--- ' + t);
+const fail = t => { console.error('\n*** FEHLER: ' + t); process.exit(1); };
+
+step(`Lyricster v${V.version} · Build ${V.build}`);
+const [X, Y, Z, R] = V.version.split('.').map(Number);
+const pkgFile = path.join(APPDIR, 'package.json'), pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+pkg.version = `${X}.${Y}.${Z}`;                       // electron-builder braucht drei Stellen
+pkg.build.buildVersion = `${X}.${Y}.${Z}.${R || 0}`;   // Dateiversion der EXE mit allen vier Stellen
+fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n');
+
+step('Abhängigkeiten');
+const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx', npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const run = (cmd, args, env) => { const r = spawnSync([cmd, ...args].join(' '), { cwd: APPDIR, stdio: 'inherit', shell: true, env: { ...process.env, ...env } }); return r.status === 0; };
+if (!fs.existsSync(path.join(APPDIR, 'node_modules', 'electron-builder'))) { if (!run(npm, ['install'])) fail('npm install hat nicht geklappt'); }
+else console.log('vorhanden');
+
+step('App-Symbol');
+if (!fs.existsSync(path.join(APPDIR, 'build', 'icon.png'))) { if (!run(npx, ['electron', 'tools/icon.js'])) fail('Symbol liess sich nicht erzeugen'); }
+else console.log('build/icon.png vorhanden');
+
+step('ffmpeg');
+const ffDst = path.join(APPDIR, 'vendor', 'ffmpeg');
+if (!fs.existsSync(path.join(ffDst, 'ffmpeg.exe'))) {
+  const base = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Packages');
+  let found = null; const stack = [base];
+  while (stack.length && !found) { const d = stack.pop(); let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (_) {}
+    for (const e of ents) { const p = path.join(d, e.name); if (e.isDirectory()) stack.push(p); else if (e.name.toLowerCase() === 'ffmpeg.exe') { found = p; break; } } }
+  if (!found) fail('ffmpeg.exe nicht gefunden (winget install Gyan.FFmpeg)');
+  fs.mkdirSync(ffDst, { recursive: true });
+  fs.copyFileSync(found, path.join(ffDst, 'ffmpeg.exe'));
+  const lic = path.join(path.dirname(found), '..', 'LICENSE'); if (fs.existsSync(lic)) fs.copyFileSync(lic, path.join(ffDst, 'LICENSE.txt'));
+  console.log('kopiert aus ' + found);
+} else console.log('vendor/ffmpeg/ffmpeg.exe vorhanden');
+
+step('Installer bauen (electron-builder, NSIS)');
+if (!run(npx, ['electron-builder', '--win', 'nsis', '--publish', 'never'], { LYR_VER: V.version, LYR_BUILD: String(V.build) })) fail('electron-builder hat nicht geklappt');
+
+const name = `Lyricster-Setup-v${V.version}-Build${V.build}.exe`, setup = path.join(APPDIR, 'dist', name);
+if (!fs.existsSync(setup)) fail('Setup-Datei fehlt: ' + setup);
+const vers = path.join(ROOT, 'Versionen'); fs.mkdirSync(vers, { recursive: true });
+fs.copyFileSync(setup, path.join(vers, name));
+const sha = crypto.createHash('sha256').update(fs.readFileSync(setup)).digest('hex');
+step('Fertig');
+console.log('Setup:   ' + path.join('Versionen', name));
+console.log(`Grösse:  ${(fs.statSync(setup).size / 1048576).toFixed(1)} MB`);
+console.log(`SHA-256: ${sha}`);

@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Lyricster · v0.2.1.0 · Build 30 · 28.11.2026 -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'none'">
+<title>Lyricster</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="logo icon" aria-hidden="true"></span>
+  <b>Lyricster</b>
+  <button id="b-phase" class="badge" title="Was heisst das?"></button>
+  <span class="grow"></span>
+  <div class="seg" id="theme" title="Hell oder Dunkel">
+    <button data-t="light">Hell</button><button data-t="dark">Dunkel</button><button data-t="system">Wie Windows</button>
+  </div>
+  <button id="b-update">Update</button>
+  <button id="b-support">Support</button>
+</header>
+
+<main id="start">
+  <span class="logo word" role="img" aria-label="Lyricster"></span>
+  <div class="ver" id="ver"></div>
+  <div class="menu">
+    <button id="b-projects" disabled title="Kommt in Phase B">Projekte</button>
+    <button id="b-tips">Tipps</button>
+    <button id="b-changelog">Changelog</button>
+  </div>
+  <div class="note">Projekte, Import, TapTool und Renderer kommen in den nächsten Phasen in die App.
+    Bis dahin laufen TapTool und Renderer wie gewohnt über «TapTool starten.bat» und «Textspur rendern.bat».</div>
+  <div class="tools" id="tools"><span class="dot"></span><span id="ff">Prüfe ffmpeg …</span></div>
+  <div class="credit">Made by Housi · Coded with Claude</div>
+</main>
+
+<div id="toast"></div>
+
+<!-- Fenster (Modal): ein gemeinsamer Rahmen, Inhalt pro Fenster -->
+<div class="modal" id="modal"><div class="box" id="box">
+  <div class="mhead"><h2 id="mtitle"></h2><button id="mclose" class="close" title="Schliessen (Esc)">Schliessen</button></div>
+  <div class="mbody" id="mbody"></div>
+</div></div>
+
+<script src="shine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
