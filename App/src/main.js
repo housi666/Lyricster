@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
+// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -21,7 +21,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null, projectsDir: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null, projects: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -31,14 +31,16 @@ function saveSettings() {
 }
 function applyTheme() { nativeTheme.themeSource = ['light', 'dark'].includes(settings.theme) ? settings.theme : 'system'; }
 
-// ---------- Projektordner ----------
-// Standard: der bisherige Ordner Desktop\Claude\Lyricster\Songs, falls vorhanden, sonst Dokumente\Lyricster (F8.5 Vorschlag)
-function defaultProjectsDir() {
-  const old = path.join(app.getPath('desktop'), 'Claude', 'Lyricster', 'Songs');
-  return fs.existsSync(old) ? old : path.join(app.getPath('documents'), 'Lyricster');
+// ---------- Projektordner (F10, Housi 2026-11-29): jeder Song ist ein frei gewählter Ordner ----------
+// Gespeichert wird nur die Liste der Ordner. Beim ersten Start werden die bisherigen Songordner übernommen.
+function setupProjects() {
+  prj.setup({ ffmpeg: ffmpegPath(), registry: { get: () => settings.projects || [], save: list => { settings.projects = list; saveSettings(); } } });
+  if (!Array.isArray(settings.projects)) {
+    settings.projects = [];
+    prj.migrate(path.join(app.getPath('desktop'), 'Claude', 'Lyricster', 'Songs'));
+    delete settings.projectsDir; saveSettings();
+  }
 }
-function projectsDir() { return settings.projectsDir && fs.existsSync(settings.projectsDir) ? settings.projectsDir : defaultProjectsDir(); }
-function setupProjects() { const d = projectsDir(); fs.mkdirSync(d, { recursive: true }); prj.setup(path.resolve(d), ffmpegPath()); }
 
 // ---------- ffmpeg (mitgeliefert) ----------
 function ffmpegPath() {
@@ -155,34 +157,34 @@ upd.onChange(s => { if (win && !win.isDestroyed()) win.webContents.send('upd:sta
 
 // ---------- Projekte ----------
 const safe = fn => async (_e, ...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message }; } };
-ipcMain.handle('prj:root', safe(() => ({ dir: prj.root(), isDefault: !settings.projectsDir })));
+const sendProgress = p => win && win.webContents.send('prj:progress', p);
 ipcMain.handle('prj:list', safe(() => prj.list()));
-ipcMain.handle('prj:open', safe(name => prj.open(name, APP)));
-ipcMain.handle('prj:create', safe(name => prj.create(name, APP)));
-ipcMain.handle('prj:role', safe((name, role, rel) => prj.setRole(name, role, rel, APP)));
-ipcMain.handle('prj:bpm', safe((name, bpm) => prj.setBpm(name, bpm, APP)));
-ipcMain.handle('prj:analyse', safe(name => prj.analyse(name, APP)));
-ipcMain.handle('prj:import', safe((name, files) => prj.importFiles(name, (files || []).filter(f => typeof f === 'string'), APP,
-  p => win && win.webContents.send('prj:progress', p))));
-ipcMain.handle('prj:importDialog', safe(async name => {
-  const all = [...prj.EXT.audio, ...prj.EXT.image, ...prj.EXT.video].map(e => e.slice(1));
-  const r = await dialog.showOpenDialog(win, { title: 'Dateien importieren', properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Audio, Bilder, Videos', extensions: all }, { name: 'Audio', extensions: prj.EXT.audio.map(e => e.slice(1)) },
-              { name: 'Bilder', extensions: prj.EXT.image.map(e => e.slice(1)) }, { name: 'Videos', extensions: prj.EXT.video.map(e => e.slice(1)) }] });
+ipcMain.handle('prj:open', safe(id => prj.open(id, APP)));
+ipcMain.handle('prj:role', safe((id, role, rel) => prj.setRole(id, role, rel, APP)));
+ipcMain.handle('prj:bpm', safe((id, bpm) => prj.setBpm(id, bpm, APP)));
+ipcMain.handle('prj:analyse', safe(id => prj.analyse(id, APP)));
+ipcMain.handle('prj:import', safe((id, files) => prj.importFiles(id, (files || []).filter(f => typeof f === 'string'), APP, sendProgress)));
+ipcMain.handle('prj:importDialog', safe(async id => {
+  const all = [...prj.EXT.audio, ...prj.EXT.image, ...prj.EXT.video, ...prj.EXT.text].map(e => e.slice(1));
+  const r = await dialog.showOpenDialog(win, { title: 'Dateien in den Songordner kopieren', defaultPath: app.getPath('downloads'), properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Audio, Bilder, Videos, Text', extensions: all }] });
   if (r.canceled || !r.filePaths.length) return null;
-  return prj.importFiles(name, r.filePaths, APP, p => win && win.webContents.send('prj:progress', p));
+  return prj.importFiles(id, r.filePaths, APP, sendProgress);
 }));
-ipcMain.handle('prj:reveal', safe(name => { const d = name ? prj.dirOf(name) : prj.root(); if (d && fs.existsSync(d)) shell.openPath(d); }));
-ipcMain.handle('prj:chooseRoot', safe(async reset => {
-  if (reset) settings.projectsDir = null;
-  else {
-    const r = await dialog.showOpenDialog(win, { title: 'Projektordner wählen', defaultPath: prj.root(), properties: ['openDirectory', 'createDirectory'] });
-    if (r.canceled || !r.filePaths.length) return { dir: prj.root(), isDefault: !settings.projectsDir };
-    settings.projectsDir = r.filePaths[0];
-  }
-  saveSettings(); setupProjects();
-  return { dir: prj.root(), isDefault: !settings.projectsDir };
+// Ordner hinzufügen: per Dialog (Ordner wählen oder neu anlegen) oder per Ziehen (Pfade)
+ipcMain.handle('prj:addDialog', safe(async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Songordner wählen oder neu anlegen', defaultPath: app.getPath('music'), properties: ['openDirectory', 'createDirectory', 'multiSelections'] });
+  if (r.canceled || !r.filePaths.length) return null;
+  return r.filePaths.map(d => prj.add(d));
 }));
+ipcMain.handle('prj:add', safe(dirs => (dirs || []).filter(d => typeof d === 'string').map(d => prj.add(d))));
+ipcMain.handle('prj:remove', safe(id => prj.remove(id)));
+ipcMain.handle('prj:relink', safe(async id => {
+  const r = await dialog.showOpenDialog(win, { title: 'Neuen Ort des Songordners wählen', properties: ['openDirectory'] });
+  if (r.canceled || !r.filePaths.length) return null;
+  return prj.relink(id, r.filePaths[0]);
+}));
+ipcMain.handle('prj:reveal', safe(id => { const d = prj.dirOf(id); if (d && fs.existsSync(d)) shell.openPath(d); }));
 
 // lyr-media://song/<Song>/<Pfad>?thumb=1  ->  Bild aus dem Songordner (Vorschau verkleinert als JPEG)
 const thumbs = new Map();

@@ -1,8 +1,15 @@
-// Lyricster · v0.2.2.2 · Build 37 · 2026-11-29
+// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.3.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Projekte sind jetzt frei gewählte Songordner, egal wo sie liegen (zum Beispiel dein Musikprojekt): «Ordner hinzufügen …» oder Ordner in die Liste ziehen' },
+    { type: 'neu', text: 'Lyricster liest auch Unterordner (bis 3 Ebenen) und findet Audio, Bilder, Videos und Textdateien; bei vielen Audiodateien Auswahl per Liste' },
+    { type: 'neu', text: '«Aus Liste entfernen» (Ordner und Dateien bleiben), «Neu verknüpfen» für verschobene Ordner, «Aktualisieren» nach Änderungen im Explorer' },
+    { type: 'besser', text: 'Die bisherigen Songs (Scheissegal, Lääri Ouge) werden beim ersten Start in die Liste übernommen und bleiben, wo sie sind' },
+    { type: 'intern', text: 'Einstellung «Projektordner» entfernt; gespeichert wird die Liste der Songordner' }
+  ] },
   { version: '0.2.2.2', date: '2026-11-29', items: [
     { type: 'besser', text: 'Rechtstexte ergänzt: Projektordner und Projektdatei in der Datenschutzerklärung, Hinweis auf Claude (KI) in den Nutzungsbedingungen' }
   ] },

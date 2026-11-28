@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.2.2.1 · Build 36 · 2026-11-29 -->
+<!-- Lyricster · v0.2.3.0 · Build 38 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -40,10 +40,9 @@
   <div class="vhead">
     <h1>Projekte</h1><span class="dim" id="p-count"></span>
     <span class="grow"></span>
-    <button id="pl-reveal">Ordner öffnen</button>
-    <button id="pl-new">Neues Projekt</button>
+    <button id="pl-add">Ordner hinzufügen …</button>
   </div>
-  <div class="dim small mono" id="p-root"></div>
+  <div class="dim small">Ein Projekt ist ein Songordner, den du selbst wählst, zum Beispiel dein Musikprojekt. Leg ihn im Explorer an und füge ihn hier hinzu oder zieh ihn ins Fenster. Lyricster verschiebt und löscht nichts.</div>
   <div class="pgrid" id="p-grid"></div>
 </main>
 
@@ -52,10 +51,13 @@
     <button id="pv-back">‹ Projekte</button>
     <h1 id="pv-name"></h1>
     <span class="grow"></span>
+    <button id="pv-refresh">Aktualisieren</button>
     <button id="pv-reveal">Ordner öffnen</button>
-    <button id="pv-import">Importieren …</button>
+    <button id="pv-import">Kopieren …</button>
+    <button id="pv-unlink">Aus Liste entfernen</button>
   </div>
-  <div class="dim small">Audio, Bilder und Videos einfach ins Fenster ziehen. Lyricster kopiert sie in den Songordner, die Originale bleiben, wie sie sind.</div>
+  <div class="mono" id="pv-dir"></div>
+  <div class="dim small">Dateien legst du im Explorer in den Ordner (dann «Aktualisieren») oder ziehst sie ins Fenster; Lyricster kopiert sie dann hinein, die Originale bleiben, wie sie sind. Unterordner werden mitgelesen.</div>
   <div class="panels">
     <section class="panel"><h3 class="sh">Audio</h3><div id="pv-audio"></div></section>
     <section class="panel"><h3 class="sh">Text und Timing</h3><div id="pv-text"></div></section>
@@ -64,7 +66,7 @@
   </div>
 </main>
 
-<div id="drop"><div>Dateien hier ablegen<br><span>Audio, Bilder und Videos werden ins Projekt kopiert</span></div></div>
+<div id="drop"><div><span id="drop-text">Dateien hier ablegen</span><br><span class="sub" id="drop-sub"></span></div></div>
 
 <div id="toast"></div>
 

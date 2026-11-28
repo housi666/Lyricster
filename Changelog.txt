@@ -1,6 +1,19 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.3.0 · Build 38 · 29.11.2026 00:33
+- F10 entschieden (Housi): Housi will die Ordner selbst wählen. Er komponiert die Musik selbst und will alle Dateien eines Songs zusammenhalten; dort liegen auch Text und später die Videos
+- Neu: Projekte sind frei gewählte Songordner, egal wo. «Ordner hinzufügen …» (Ordner wählen oder neu anlegen) oder Ordner in die Projektliste ziehen. Lyricster merkt sich nur die Liste der Ordner in Einstellungen.json, verschiebt und löscht nichts
+- Neu: Unterordner werden mitgelesen (bis 3 Ebenen; Sicherung, Gespeichert und Render ausgenommen): Audio (WAV, MP3, FLAC, AIFF, OGG, M4A), Bilder, Videos und Textdateien. Bei mehr als 3 Audiodateien Auswahl per Liste. @audio im Text findet die Datei auch in einem Unterordner
+- Neu: «Aus Liste entfernen» (Ordner bleibt), «Ordner nicht gefunden» mit «Neu verknüpfen» bei verschobenen Ordnern, «Aktualisieren» nach Änderungen im Explorer, Pfad des Ordners sichtbar
+- Kopieren ins Projekt bleibt möglich («Kopieren …» oder Dateien in die Projektansicht ziehen), jetzt auch .txt
+- Beim ersten Start werden Scheissegal und Lääri Ouge aus Songs/ in die Liste übernommen; sie bleiben, wo sie sind
+- Einstellung «Projektordner» entfernt. Datenschutzerklärung angepasst: «Liste deiner Songordner (Speicherorte deiner Songs)»
+- Konzept.md: F8.5 als Entscheid eingetragen
+- Getestet mit einem nachgebauten Musikordner (Mixdown, 5 Stems, Bilder, Liedtext): Hinzufügen, doppelt, Datei statt Ordner, ganzes Laufwerk, Entfernen, fremde ID, verschobener Ordner, Neu verknüpfen, Übernahme der alten Songs (nur gelesen). Echte Songs: alle 85 Dateien unverändert
+- Hinweis: TapTool und Renderer (.bat) arbeiten bis Phase C weiter nur mit Songs/
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.3.0-Build38.exe (179 MB, SHA-256 9220a409…01d626); Build 37 automatisch in den Papierkorb
+
 v0.2.2.2 · Build 37 · 29.11.2026 00:25
 - F11 erledigt (Housi: ergänzen). Datenschutzerklärung: Projektordner in der Liste der gespeicherten Einstellungen, neuer Absatz zur Projektdatei <Song>_Projekt.json im Songordner. Nutzungsbedingungen, Abschnitt 1: Hinweis, dass Lyricster mit Claude (KI von Anthropic) programmiert wurde (Regelwerk P12). Fassung bleibt 29. November 2026
 - Neuer Installer: Versionen/Lyricster-Setup-v0.2.2.2-Build37.exe (179 MB, SHA-256 55c874b0…19b50e8); Build 36 automatisch in den Papierkorb
