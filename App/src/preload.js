@@ -1,4 +1,4 @@
-// Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
+// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
 // Schmale Schnittstelle zwischen Oberfläche und Hauptprozess (contextIsolation, kein Node in der Oberfläche)
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
@@ -9,19 +9,20 @@ contextBridge.exposeInMainWorld('lyr', {
   open: which => ipcRenderer.invoke('app:open', which),
   onTheme: fn => ipcRenderer.on('app:theme', (_e, dark) => fn(dark)),
   prj: {
-    root: () => ipcRenderer.invoke('prj:root'),
     list: () => ipcRenderer.invoke('prj:list'),
-    open: name => ipcRenderer.invoke('prj:open', name),
-    create: name => ipcRenderer.invoke('prj:create', name),
-    role: (name, role, rel) => ipcRenderer.invoke('prj:role', name, role, rel),
-    bpm: (name, bpm) => ipcRenderer.invoke('prj:bpm', name, bpm),
-    analyse: name => ipcRenderer.invoke('prj:analyse', name),
-    import: (name, files) => ipcRenderer.invoke('prj:import', name, files),
-    importDialog: name => ipcRenderer.invoke('prj:importDialog', name),
-    reveal: name => ipcRenderer.invoke('prj:reveal', name),
-    chooseRoot: reset => ipcRenderer.invoke('prj:chooseRoot', reset),
-    pathFor: file => webUtils.getPathForFile(file),          // Pfad einer hereingezogenen Datei
-    onProgress: fn => ipcRenderer.on('prj:progress', (_e, p) => fn(p))
+    open: id => ipcRenderer.invoke('prj:open', id),
+    role: (id, role, rel) => ipcRenderer.invoke('prj:role', id, role, rel),
+    bpm: (id, bpm) => ipcRenderer.invoke('prj:bpm', id, bpm),
+    analyse: id => ipcRenderer.invoke('prj:analyse', id),
+    import: (id, files) => ipcRenderer.invoke('prj:import', id, files),
+    importDialog: id => ipcRenderer.invoke('prj:importDialog', id),
+    addDialog: () => ipcRenderer.invoke('prj:addDialog'),
+    add: dirs => ipcRenderer.invoke('prj:add', dirs),
+    remove: id => ipcRenderer.invoke('prj:remove', id),
+    relink: id => ipcRenderer.invoke('prj:relink', id),
+    reveal: id => ipcRenderer.invoke('prj:reveal', id),
+    pathFor: file => webUtils.getPathForFile(file),          // Pfad einer hereingezogenen Datei oder eines Ordners
+    onProgress: fn => ipcRenderer.on('prj:progress', (_e, x) => fn(x))
   },
   upd: {
     state: () => ipcRenderer.invoke('upd:state'),

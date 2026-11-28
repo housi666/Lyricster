@@ -16,7 +16,7 @@ Dazu gehören:
 - HUD-Grösse
 - Fenstergrösse und Fensterposition
 - Einstellung für automatische Updates
-- Projektordner (Speicherort deiner Songs)
+- Liste deiner Songordner (Speicherorte deiner Songs)
 Die Speicherung erfolgt in folgender Datei:
 
 %APPDATA%\Lyricster\Einstellungen.json

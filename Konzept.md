@@ -1,4 +1,4 @@
-Lyricster · v0.2.0.0 · Build 29 · 2026-11-28 · Konzept Desktop-App
+Lyricster · v0.2.3.0 · Build 38 · 2026-11-29 · Konzept Desktop-App
 
 Status: Entwurf zur Besprechung (RoadMap F8). Gebaut wird erst nach Housis OK.
 Entschieden am 28.11.2026 [Housi]: Claude über das Abo (F8.1), Ziel ist ein Lyricvideo komplett ohne Magix (F8.2), Claude kommt vor dem fertigen Video (F8.3), das Repo housi666/Lyricster ist öffentlich und der Ordner wird zum Git-Repo (F8.4). Claude wählt in der App Effekte nur aus und stellt sie ein, neue Effektarten kommen per Update (F8.7).
@@ -22,7 +22,7 @@ Legende: [Housi] = von ihm gesagt oder entschieden · [Vorlage] = aus ScreenSave
 - [Vorschlag] Jedes Projekt ist ein Ordner wie heute (`Songs/<Song>/`), damit Claude Code ausserhalb der App weiter damit arbeiten kann. Neu kommt eine Datei `<Song>_Projekt.json` dazu. Sie hält fest, welche Audiodatei, welcher Hintergrund, welche Tiefenkarte, welche Exporte und welche Einstellungen zum Song gehören.
 - [Vorschlag] Die Projektliste zeigt pro Song den Stand: Text da, Timing x/y Zeilen, letzte Textspur, letztes fertiges Video. Scheissegal und Lääri Ouge werden beim ersten Start übernommen. Dabei werden keine Dateien verschoben, nur die Projektdatei kommt dazu.
 - [Vorschlag] Unterordner wie bisher: Render/, Sicherung/, Gespeichert/. Neu dazu Medien/ für importierte Bilder und Videos.
-- [Offen] Wo die Projekte liegen, entscheidet Housi in F8.5.
+- [Housi] Jeder Song ist ein frei gewählter Ordner, egal wo, zum Beispiel direkt im Musikprojekt (F8.5/F10, 2026-11-29). Lyricster merkt sich nur die Liste der Ordner, liest auch Unterordner und speichert Renders und Videos im Unterordner Render des Songordners. Grund: Housi komponiert alles selbst und will alle Dateien eines Songs zusammenhalten.
 
 ### 2.3 Import
 - [Vorschlag] Audio (WAV, MP3, FLAC), Bilder (PNG, JPG) und Videos (MP4, MOV) per Ziehen ins Fenster oder über einen Knopf. Die Dateien werden in den Songordner kopiert und die Originale bleiben unberührt.
@@ -202,9 +202,9 @@ F8.2 Magix: Ideal ist komplett ohne Magix; die Textspur auf Schwarz bleibt nur a
 F8.3 Reihenfolge: Claude zuerst (Phase D), danach das fertige Video (Phase E)
 F8.4 GitHub: Repo housi666/Lyricster öffentlich; der Ordner wird in Phase A zum Git-Repo
 F8.7 Effekte pro Song: Claude in der App wählt nur aus und stellt ein; neue Effektarten kommen per App-Update
+F8.5 Projekte: jeder Song ein frei gewählter Ordner (Housi, 2026-11-29)
 
 Noch offen:
-F8.5 Wo liegen die Projekte: weiter unter Desktop\Claude\Lyricster\Songs (Claude Code arbeitet dort weiter mit) oder unter Dokumente\Lyricster? Vorschlag: frei wählbar, Standard der heutige Ordner.
 F8.6 Version: Startet die App als v0.3.0.0 (neue Nebenversion) und bleibt die Phase Pre-Alpha?
 F8.8 Exportformate: Neben 4K60 16:9 auch 1080p und 9:16 für Instagram und TikTok?
 F8.9 Videos als Hintergrund: Text hinter der Figur nur bei Standbildern mit Tiefenkarte (Vorschlag), oder später auch bei Videos mit einem lokalen KI-Modell (grosser Download, langsam)?

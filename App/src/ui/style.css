@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.2.1 · Build 36 · 2026-11-29
+/* Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -114,7 +114,12 @@ kbd { background:var(--hover); border:1px solid var(--line); border-radius:4px; 
 .dim { color:var(--dim); } .small { font-size:12px; } .mono { font-family:Consolas,monospace; font-size:12px; color:var(--soft); word-break:break-all; }
 .warn { color:#ff8a3d; font-size:12px; }
 #b-home { --c:#9aa0b4; padding:4px 12px; font-size:12px; }
-#pl-new { --c:#2ee66b; } #pl-reveal, #pv-reveal { --c:#9aa0b4; } #pv-import { --c:#4d8dff; } #pv-back { --c:#9aa0b4; }
+#pl-add { --c:#2ee66b; } #pv-reveal, #pv-refresh { --c:#9aa0b4; } #pv-import { --c:#4d8dff; } #pv-back { --c:#9aa0b4; } #pv-unlink { --c:#ff8a3d; }
+.pv-remove { --c:#ff4d4d; } .pv-relink { --c:#4d8dff; }
+.pdir { font-family:Consolas,monospace; font-size:11.5px; color:var(--dim); margin:-6px 0 10px; word-break:break-all; }
+.pcard.missing { opacity:.75; border-style:dashed; }
+#pv-dir { margin:2px 0 4px; }
+.sel { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:7px 10px; font:inherit; }
 .pl-create { --c:#2ee66b; } .a-file, .a-bpm { --c:#4dd4ff; } .a-measure { --c:#4d8dff; }
 .r-bg { --c:#2ee66b; } .r-dm { --c:#a78bfa; }
 .set-dir { --c:#4d8dff; } .set-std { --c:#9aa0b4; } .set-open { --c:#9aa0b4; }
@@ -152,7 +157,7 @@ html.light .chip.ok { color:#139a43; }
 #drop { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#000b; z-index:10; pointer-events:none; }
 #drop.on { display:flex; }
 #drop > div { border:3px dashed #4d8dff; border-radius:18px; padding:40px 60px; font-size:22px; font-weight:600; color:#fff; text-align:center; }
-#drop span { font-size:13px; font-weight:400; color:#cfd3dc; }
+#drop .sub { font-size:13px; font-weight:400; color:#cfd3dc; }
 @media (max-width: 760px) { .panels { grid-template-columns:1fr; } }
 
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 14px; color:var(--fg); opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; }
