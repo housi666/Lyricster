@@ -1,5 +1,5 @@
 @echo off
-rem Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+rem Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
 rem Baut den Installer der Desktop-App (Doppelklick). Ergebnis in Versionen\Lyricster-Setup-v<Version>-Build<N>.exe
 rem Alle Meldungen stehen auch in App\bauen-log.txt
 setlocal

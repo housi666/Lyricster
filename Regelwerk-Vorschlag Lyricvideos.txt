@@ -1,4 +1,4 @@
-Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.0.0 · Build 26 · 28.11.2026
+Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.0.0 · Build 26 · 2026-11-28
 Zum Übernehmen ins Regelwerk (neuer Abschnitt). Alles andere (Kopfzeile, Changelog, RoadMap, Inter, Knöpfe) gilt wie für jedes Projekt.
 
 LYRICVIDEOS (LYRICSTER)

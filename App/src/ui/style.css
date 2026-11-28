@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+/* Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -37,7 +37,7 @@ button.tog.on, .seg button.on { background-color:var(--c); box-shadow:inset 0 0 
 .seg button { border-radius:0; box-shadow:none; padding:6px 11px; }
 
 /* Farbe je Funktion */
-#b-phase { --c:#ffd23a; padding:3px 10px; font-size:12px; border-radius:9px; }
+#b-phase { --c:#ffd23a; padding:3px 12px; font-size:12px; border-radius:999px; }
 #theme button { --c:#9aa0b4; } #theme [data-t="light"] { --c:#ffd23a; } #theme [data-t="dark"] { --c:#818cf8; }
 #b-update { --c:#ff2d78; } #b-support { --c:#f472b6; }
 #b-projects { --c:#2ee66b; } #b-tips { --c:#4dd4ff; } #b-changelog { --c:#a78bfa; }
@@ -46,6 +46,8 @@ button.tog.on, .seg button.on { background-color:var(--c); box-shadow:inset 0 0 
 .s-insta { --c:#f77737; } .s-tiktok { --c:#25f4ee; } .s-terms { --c:#818cf8; } .s-priv { --c:#a78bfa; } .s-chg { --c:#a78bfa; }
 .l-tab[data-tab="terms"] { --c:#818cf8; } .l-tab[data-tab="privacy"] { --c:#a78bfa; }
 .c-all { --c:#4dd4ff; }
+.tip-tab { --c:#4dd4ff; } .tip-tab[data-cat="Changelog"] { --c:#a78bfa; }
+.tabs { margin-bottom:12px; }
 
 /* Logo und Schriftzug von Housi (Icon.svg, Schriftzug.svg), eingefärbt über eine Maske */
 .logo { display:inline-block; background:var(--fg); -webkit-mask:var(--src) center/contain no-repeat; mask:var(--src) center/contain no-repeat; }
@@ -54,14 +56,14 @@ button.tog.on, .seg button.on { background-color:var(--c); box-shadow:inset 0 0 
 
 /* Startbildschirm */
 #start { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; overflow:auto; }
-.ver { color:var(--dim); font-size:13px; margin-bottom:28px; font-variant-numeric:tabular-nums; }
+.ver { color:var(--dim); font-size:13px; margin-bottom:4px; font-variant-numeric:tabular-nums; }
 .menu { display:flex; gap:12px; margin-bottom:22px; }
 .menu button { font-size:15px; padding:11px 26px; min-width:150px; border-radius:14px; }
 .note { color:var(--dim); max-width:560px; font-size:13px; margin-bottom:18px; }
 .tools { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--soft); font-size:12px; }
 .tools .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); }
 .tools.ok .dot { background:#2ee66b; } .tools.err .dot { background:#ff4d4d; } .tools.err { color:#ff6b6b; }
-.credit { margin-top:26px; color:var(--dim); font-size:12px; }
+.credit { color:var(--dim); font-size:12px; margin-bottom:30px; }
 
 /* Fenster */
 .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#000a; z-index:8; }

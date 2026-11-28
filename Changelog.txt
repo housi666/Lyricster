@@ -1,6 +1,22 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.1.3 · Build 33 · 28.11.2026 23:40
+- Testversion für die Update-Funktion: Versionen/Lyricster-Setup-v0.2.1.3-Build33.exe (SHA-256 436402ee…3afb). Housi lädt sie als Release auf GitHub; die installierte v0.2.1.2 (Build 32) findet, lädt, prüft und installiert sie
+- Die Testversion Build 31 wird nicht mehr gebraucht (bleibt in Versionen/ archiviert)
+
+v0.2.1.2 · Build 32 · 28.11.2026 23:38
+- Regelwerk.md von Housi liegt jetzt in Desktop\Claude; neue Desktop\Claude\CLAUDE.md sorgt dafür, dass jede Claude-Code-Sitzung dort das Regelwerk liest
+- App gegen das Regelwerk geprüft und angepasst:
+- P18 Fenster und Zoom: Standard 1180 × 680, Grenzen 420 × 320 bis 4096 × 1600, Mausrad über dem Fenster vergrössert oder verkleinert Breite und Höhe zusammen in Schritten von 10 %, Ecke frei ziehbar, die Oberfläche skaliert mit dem Fenster, Grösse und Lage bleiben gespeichert (vorher Strg + Mausrad als Seitenzoom). Über scrollbaren Listen scrollt das Mausrad, mit Strg zoomt es überall (F9)
+- P19 und P12: Tipps-Fenster mit Kategorien (Allgemein, Bedienung, Update, Changelog), Hinweis, dass Lyricster mit Claude (KI) erstellt wurde; Changelog auch unter Tipps wie bei Shuttered (E14)
+- P15: Startbildschirm in der Reihenfolge Produktname, Version, «Made by Housi», «Coded with Claude»
+- P9: Kopfzeilen aller Dateien mit Datum JJJJ-MM-TT (2026-11-28); in-App-Changelog ebenso
+- P8: Phasen-Abzeichen als Pille (Radius 999 px)
+- Bau-Skript heisst jetzt bauen.bat (wie bei Kreuzung und P27) statt «App bauen.bat»
+- Datenschutz: Einstellungen enthalten jetzt Fenstergrösse und -lage statt Zoom
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.1.2-Build32.exe (179 MB)
+
 v0.2.1.1 · Build 31 · 28.11.2026 22:55
 - Testversion für die Update-Funktion: Versionen/Lyricster-Setup-v0.2.1.1-Build31.exe (SHA-256 a0d05f7d…bb25775). Wird als Release auf GitHub gelegt und von der installierten v0.2.1.0 (Build 30) aus gefunden, geladen, geprüft und installiert
 
@@ -12,7 +28,7 @@ v0.2.1.0 · Build 30 · 28.11.2026 22:53
 - Update nach Regelwerk wie ScreenSaver: GitHub housi666/Lyricster, nur auf Knopfdruck oder einmal beim Start (Standard aus), Download mit Ladebalken und MB, Prüfsumme SHA-256 gegen die von GitHub gemeldete, «Installieren» sichtbar aber gesperrt bis zur bestandenen Prüfung. Download und Prüfsumme am Release von ScreenSaver getestet (nichts installiert)
 - ffmpeg 9.1 (Gyan, mit libass) mitgeliefert, samt Lizenz
 - App-Symbol aus Housis Icon.svg (hell auf dunklem Feld)
-- Bauen per Doppelklick: «App bauen.bat» (Log in App/bauen-log.txt), Setup landet in Versionen/; Installer 179 MB
+- Bauen per Doppelklick: «App bauen.bat» (ab Build 32: bauen.bat) (Log in App/bauen-log.txt), Setup landet in Versionen/; Installer 179 MB
 - Getestet: Installieren (still), Start, Fenster, Deinstallation (Programm und Verknüpfung weg, Einstellungen bleiben)
 - Version: Regelwerk sagt, Claude erhöht nur die dritte und vierte Stelle. Deshalb v0.2.1.0 statt v0.3.0.0 (F8.6 bleibt bei Housi)
 - Projektordner ist jetzt ein Git-Repo (main), .gitignore lässt Songs, Referenz, Test, Versionen, Medien und Bauergebnisse weg

@@ -1,7 +1,7 @@
-// Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
 // Baut den Installer: liest Version und Build aus src/version.js, setzt sie in package.json, prüft Symbol und ffmpeg,
 // ruft electron-builder (NSIS) auf und legt das Setup zusätzlich in Versionen\ ab (jede Version bleibt archiviert).
-// Start: «App bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
+// Start: «bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
 const APPDIR = path.join(__dirname, '..'), ROOT = path.join(APPDIR, '..');

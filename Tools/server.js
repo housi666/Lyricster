@@ -1,4 +1,4 @@
-// Lyricster · v0.2.0.0 · Build 24 · 28.11.2026
+// Lyricster · v0.2.0.0 · Build 24 · 2026-11-28
 // Lokaler Server für das TapTool
 // Start: node Tools/server.js  (oder «TapTool starten.bat» doppelklicken)
 // Liefert die Projektdateien aus, speichert das Timing nach Songs/<Song>/<Song>_Timing.json

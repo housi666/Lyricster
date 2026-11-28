@@ -1,4 +1,4 @@
-Lyricster · v0.2.0.0 · Build 29 · 28.11.2026 · Konzept Desktop-App
+Lyricster · v0.2.0.0 · Build 29 · 2026-11-28 · Konzept Desktop-App
 
 Status: Entwurf zur Besprechung (RoadMap F8). Gebaut wird erst nach Housis OK.
 Entschieden am 28.11.2026 [Housi]: Claude über das Abo (F8.1), Ziel ist ein Lyricvideo komplett ohne Magix (F8.2), Claude kommt vor dem fertigen Video (F8.3), das Repo housi666/Lyricster ist öffentlich und der Ordner wird zum Git-Repo (F8.4). Claude wählt in der App Effekte nur aus und stellt sie ein, neue Effektarten kommen per Update (F8.7).

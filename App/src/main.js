@@ -1,8 +1,8 @@
-// Lyricster · v0.2.1.0 · Build 30 · 28.11.2026
+// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
 // Hauptprozess der Desktop-App (Phase A: Gerüst mit Installer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Links nach aussen.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, nativeTheme, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, nativeTheme, Menu, screen } = require('electron');
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const APP = require('./version');
 const CHANGELOG = require('./changelog');
@@ -14,7 +14,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', zoom: 1, autoUpdate: false };
+const DEFAULTS = { theme: 'system', autoUpdate: false, window: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -44,11 +44,55 @@ function ffmpegInfo() {
   });
 }
 
-// ---------- Fenster ----------
-let win = null;
+// ---------- Fenster und Zoom nach Regelwerk P18 ----------
+// Standard 1180 x 680, Grenzen 420 x 320 bis 4096 x 1600. Mausrad zoomt Breite und Höhe zusammen (Schritt 10 %),
+// Ziehen an der Ecke ändert frei. Die Oberfläche skaliert mit dem Fenster. Grösse und Lage bleiben gespeichert.
+const STD = { w: 1180, h: 680 }, MIN = { w: 420, h: 320 }, MAX = { w: 4096, h: 1600 };
+let win = null, saveT = 0;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function scaleUi() {
+  if (!win || win.isDestroyed()) return;
+  const [w, h] = win.getContentSize();
+  win.webContents.setZoomFactor(clamp(Math.min(w / STD.w, h / STD.h), 0.3, 3.5));
+}
+function rememberBounds() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    if (!win || win.isDestroyed() || win.isMinimized()) return;
+    const max = win.isMaximized(), b = max ? (settings.window || {}) : win.getContentBounds();
+    settings.window = { x: b.x, y: b.y, w: b.width || b.w || STD.w, h: b.height || b.h || STD.h, max };
+    saveSettings();
+  }, 400);
+}
+function startBounds() {
+  const s = settings.window;
+  if (!s) return { width: STD.w, height: STD.h };
+  const w = clamp(s.w, MIN.w, MAX.w), h = clamp(s.h, MIN.h, MAX.h);
+  const area = screen.getDisplayMatching({ x: s.x, y: s.y, width: w, height: h }).workArea;
+  const inside = s.x >= area.x - 50 && s.y >= area.y - 10 && s.x + 100 <= area.x + area.width && s.y + 50 <= area.y + area.height;
+  return inside ? { x: s.x, y: s.y, width: w, height: h } : { width: w, height: h };
+}
+function zoomWindow(dir) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMaximized()) win.unmaximize();
+  const b = win.getContentBounds();
+  let w, h;
+  if (dir === 0) { w = STD.w; h = STD.h; }
+  else { const f = dir > 0 ? 1.1 : 1 / 1.1; w = Math.round(b.width * f); h = Math.round(b.height * f); }
+  const area = screen.getDisplayMatching(b).workArea;
+  // zu gross: auf Grenze und Bildschirm verkleinern; zu klein: auf Mindestgrösse vergrössern (Seitenverhältnis bleibt)
+  const down = Math.min(1, Math.min(MAX.w, area.width) / w, Math.min(MAX.h, area.height) / h);
+  const up = Math.max(1, MIN.w / w, MIN.h / h);
+  const f = up > 1 ? up : down;
+  w = Math.round(w * f); h = Math.round(h * f);
+  const x = clamp(Math.round(b.x + (b.width - w) / 2), area.x, area.x + area.width - w);
+  const y = clamp(Math.round(b.y + (b.height - h) / 2), area.y, area.y + area.height - h);
+  win.setContentBounds({ x, y, width: w, height: h });
+  return Math.round(Math.min(w / STD.w, h / STD.h) * 100);
+}
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 900, minHeight: 600, show: false, title: 'Lyricster',
+    ...startBounds(), useContentSize: true, minWidth: MIN.w, minHeight: MIN.h, maxWidth: MAX.w, maxHeight: MAX.h, show: false, title: 'Lyricster',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e1014' : '#fafafb',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
@@ -56,9 +100,11 @@ function createWindow() {
   win.removeMenu();
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.setZoomFactor(settings.zoom || 1);
-  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(settings.zoom || 1));
-  win.once('ready-to-show', () => win.show());
+  win.webContents.on('did-finish-load', scaleUi);
+  win.on('resize', () => { scaleUi(); rememberBounds(); });
+  win.on('move', rememberBounds);
+  win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
+  win.once('ready-to-show', () => { if (settings.window && settings.window.max) win.maximize(); win.show(); });
   // Nur beim Entwickeln: Bildschirmfoto für Claude (LYR_SHOT=Datei, LYR_SHOT_JS=Skript vor dem Foto)
   if (!app.isPackaged && process.env.LYR_SHOT) win.webContents.once('did-finish-load', () => setTimeout(async () => {
     if (process.env.LYR_SHOT_JS) await win.webContents.executeJavaScript(process.env.LYR_SHOT_JS).catch(e => console.log('JS', e.message));
@@ -79,15 +125,14 @@ const LINKS = {
 ipcMain.handle('app:info', async () => ({ app: APP, changelog: CHANGELOG, legal: LEGAL, settings, dark: nativeTheme.shouldUseDarkColors }));
 ipcMain.handle('app:ffmpeg', () => ffmpegInfo());
 ipcMain.handle('app:setting', (_e, key, value) => {
-  if (!(key in DEFAULTS)) return settings;
-  if (key === 'zoom') value = Math.min(2, Math.max(0.5, Math.round(Number(value) * 100) / 100 || 1));
+  if (!(key in DEFAULTS) || key === 'window') return settings;
   if (key === 'theme' && !['system', 'light', 'dark'].includes(value)) value = 'system';
   if (key === 'autoUpdate') value = !!value;
   settings[key] = value; saveSettings();
   if (key === 'theme') applyTheme();
-  if (key === 'zoom' && win) win.webContents.setZoomFactor(value);
   return settings;
 });
+ipcMain.handle('win:zoom', (_e, dir) => zoomWindow(Math.sign(Number(dir) || 0)));
 ipcMain.handle('app:open', (_e, which) => { if (LINKS[which]) shell.openExternal(LINKS[which]); });
 nativeTheme.on('updated', () => { if (win) win.webContents.send('app:theme', nativeTheme.shouldUseDarkColors); });
 

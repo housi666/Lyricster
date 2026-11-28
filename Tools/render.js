@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.0.0 · Build 22 · 28.11.2026
+// Lyricster · Renderer · v0.2.0.0 · Build 22 · 2026-11-28
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:

@@ -1,4 +1,4 @@
-// Lyricster · SVG nach ASS · v0.2.0.0 · Build 22 · 28.11.2026
+// Lyricster · SVG nach ASS · v0.2.0.0 · Build 22 · 2026-11-28
 // Liest den sichtbaren Pfad einer (Inkscape-)SVG und macht daraus eine ASS-Zeichnung (m/l/b) im Bereich 0..w, 0..h.
 // Unterstützt Pfadbefehle M m L l H h V v C c Z z und ein translate() auf der Gruppe.
 'use strict';
