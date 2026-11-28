@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
+// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
 // Rechtstexte (Vorlagen nach ScreenSaver, keine Rechtsberatung). Fassung siehe legalDate in version.js
 'use strict';
 module.exports = {
@@ -14,7 +14,7 @@ module.exports = {
   ],
   privacy: [
     ['Datenschutzerklärung', ''],
-    ['1. Was gespeichert wird', 'Lyricster speichert nur deine Einstellungen (Hell oder Dunkel, Fenstergrösse und -lage, automatische Updates) lokal auf deinem Rechner in der Datei %APPDATA%\\Lyricster\\Einstellungen.json. Es gibt kein Konto, keine Anmeldung, keine Statistik und keine Werbung.'],
+    ['1. Was gespeichert wird', 'Lyricster speichert nur deine Einstellungen (Hell oder Dunkel, HUD-Grösse, Fenstergrösse und -lage, automatische Updates) lokal auf deinem Rechner in der Datei %APPDATA%\\Lyricster\\Einstellungen.json. Es gibt kein Konto, keine Anmeldung, keine Statistik und keine Werbung.'],
     ['2. Update-Prüfung', 'Nur wenn du «Update suchen» drückst oder «Automatische Updates» einschaltest (Standard: aus), fragt Lyricster bei GitHub (api.github.com) nach der neuesten Version. Dabei sieht GitHub deine IP-Adresse. Es werden keine weiteren Daten von dir gesendet. Heruntergeladen oder installiert wird nie automatisch.'],
     ['3. Support über Social Media', 'Wenn du mich über Instagram oder TikTok kontaktierst, gelten die Datenschutzbestimmungen dieser Anbieter.'],
     ['4. Deine Rechte', 'Du kannst die Einstellungsdatei jederzeit löschen. Mit der Deinstallation verschwindet das Programm, deine Songs und Einstellungen bleiben erhalten.'],

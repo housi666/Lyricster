@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
+/* Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -39,7 +39,10 @@ button.tog.on, .seg button.on { background-color:var(--c); box-shadow:inset 0 0 
 /* Farbe je Funktion */
 #b-phase { --c:#ffd23a; padding:3px 12px; font-size:12px; border-radius:999px; }
 #theme button { --c:#9aa0b4; } #theme [data-t="light"] { --c:#ffd23a; } #theme [data-t="dark"] { --c:#818cf8; }
-#b-update { --c:#ff2d78; } #b-support { --c:#f472b6; }
+#b-settings { --c:#2dd4bf; } #b-update { --c:#ff2d78; }
+.hud-step { --c:#2dd4bf; } .th-light { --c:#ffd23a; } .th-dark { --c:#818cf8; } .th-system { --c:#9aa0b4; }
+h3.sh { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:16px 0 4px; }
+.seg.hud { flex-wrap:wrap; } #b-support { --c:#f472b6; }
 #b-projects { --c:#2ee66b; } #b-tips { --c:#4dd4ff; } #b-changelog { --c:#a78bfa; }
 .close { --c:#9aa0b4; }
 .u-check { --c:#4d8dff; } .u-auto { --c:#2ee66b; } .u-dl { --c:#ff2d78; } .u-cancel { --c:#ff4d4d; } .u-inst { --c:#2ee66b; } .u-gh { --c:#9aa0b4; }

@@ -1,6 +1,14 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.1.4 · Build 34 · 29.11.2026 00:00
+- Update über GitHub erfolgreich getestet (Housi): installierte v0.2.1.2 (Build 32) hat v0.2.1.3 (Build 33) gefunden, geladen, geprüft und installiert. Phase A ist abgeschlossen
+- Neu: Knopf «Einstellungen» mit HUD-Grösse in Prozent (75, 90, 100, 110, 125, 150, 175, 200 %) und Hell/Dunkel; die HUD-Grösse bleibt gespeichert
+- Zoom nach P18 wieder entfernt (Wunsch Housi, Abweichung vom Regelwerk): Mausrad und Strg + Mausrad zoomen nicht mehr, die Oberfläche skaliert nicht mehr mit dem Fenster. Das Fenster bleibt, wie es gezogen oder maximiert wurde, Vollbild bleibt Vollbild; die Höchstgrösse 4096 × 1600 ist weg (sie hätte Vollbild auf grossen Bildschirmen verhindert). F9 ist damit hinfällig
+- Tipps und Datenschutz angepasst
+- Intern: Testläufe beim Entwickeln mit eigenem Einstellungsordner, damit die installierte App unberührt bleibt
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.1.4-Build34.exe (179 MB, SHA-256 066ea1c1…9921c)
+
 v0.2.1.3 · Build 33 · 28.11.2026 23:40
 - Testversion für die Update-Funktion: Versionen/Lyricster-Setup-v0.2.1.3-Build33.exe (SHA-256 436402ee…3afb). Housi lädt sie als Release auf GitHub; die installierte v0.2.1.2 (Build 32) findet, lädt, prüft und installiert sie
 - Die Testversion Build 31 wird nicht mehr gebraucht (bleibt in Versionen/ archiviert)

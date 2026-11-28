@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
+// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
 // Hauptprozess der Desktop-App (Phase A: Gerüst mit Installer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Links nach aussen.
 'use strict';
@@ -9,12 +9,15 @@ const CHANGELOG = require('./changelog');
 const LEGAL = require('./legal');
 const upd = require('./update');
 
+// Nur beim Entwickeln: eigener Einstellungsordner (LYR_USERDATA), damit Tests die installierte App nicht berühren
+if (!app.isPackaged && process.env.LYR_USERDATA) app.setPath('userData', process.env.LYR_USERDATA);
+
 // Nur ein Lyricster-Fenster gleichzeitig
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, window: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -44,55 +47,37 @@ function ffmpegInfo() {
   });
 }
 
-// ---------- Fenster und Zoom nach Regelwerk P18 ----------
-// Standard 1180 x 680, Grenzen 420 x 320 bis 4096 x 1600. Mausrad zoomt Breite und Höhe zusammen (Schritt 10 %),
-// Ziehen an der Ecke ändert frei. Die Oberfläche skaliert mit dem Fenster. Grösse und Lage bleiben gespeichert.
-const STD = { w: 1180, h: 680 }, MIN = { w: 420, h: 320 }, MAX = { w: 4096, h: 1600 };
+// ---------- Fenster und HUD-Grösse ----------
+// Abweichung von Regelwerk P18 (Housi, 2026-11-28): Das Fenster bleibt, wie Housi es zieht oder maximiert (Vollbild bleibt
+// Vollbild), das Mausrad zoomt nicht. Die Grösse der Oberfläche (HUD) stellt Housi in den Einstellungen in Prozent ein.
+// Standard 1180 x 680, Mindestgrösse 420 x 320, Grösse, Lage und Vollbild bleiben gespeichert.
+const STD = { w: 1180, h: 680 }, MIN = { w: 420, h: 320 };
+const HUD_STEPS = [75, 90, 100, 110, 125, 150, 175, 200];
 let win = null, saveT = 0;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-function scaleUi() {
-  if (!win || win.isDestroyed()) return;
-  const [w, h] = win.getContentSize();
-  win.webContents.setZoomFactor(clamp(Math.min(w / STD.w, h / STD.h), 0.3, 3.5));
-}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function applyHud() { if (win && !win.isDestroyed()) win.webContents.setZoomFactor((settings.hud || 100) / 100); }
 function rememberBounds() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     if (!win || win.isDestroyed() || win.isMinimized()) return;
-    const max = win.isMaximized(), b = max ? (settings.window || {}) : win.getContentBounds();
-    settings.window = { x: b.x, y: b.y, w: b.width || b.w || STD.w, h: b.height || b.h || STD.h, max };
+    const max = win.isMaximized() || win.isFullScreen();
+    if (max) settings.window = { ...(settings.window || { w: STD.w, h: STD.h }), max: true };
+    else { const r = win.getContentBounds(); settings.window = { x: r.x, y: r.y, w: r.width, h: r.height, max: false }; }
     saveSettings();
   }, 400);
 }
 function startBounds() {
   const s = settings.window;
   if (!s) return { width: STD.w, height: STD.h };
-  const w = clamp(s.w, MIN.w, MAX.w), h = clamp(s.h, MIN.h, MAX.h);
+  const w = Math.max(MIN.w, s.w || STD.w), h = Math.max(MIN.h, s.h || STD.h);
+  if (s.x == null || s.y == null) return { width: w, height: h };
   const area = screen.getDisplayMatching({ x: s.x, y: s.y, width: w, height: h }).workArea;
   const inside = s.x >= area.x - 50 && s.y >= area.y - 10 && s.x + 100 <= area.x + area.width && s.y + 50 <= area.y + area.height;
-  return inside ? { x: s.x, y: s.y, width: w, height: h } : { width: w, height: h };
-}
-function zoomWindow(dir) {
-  if (!win || win.isDestroyed()) return;
-  if (win.isMaximized()) win.unmaximize();
-  const b = win.getContentBounds();
-  let w, h;
-  if (dir === 0) { w = STD.w; h = STD.h; }
-  else { const f = dir > 0 ? 1.1 : 1 / 1.1; w = Math.round(b.width * f); h = Math.round(b.height * f); }
-  const area = screen.getDisplayMatching(b).workArea;
-  // zu gross: auf Grenze und Bildschirm verkleinern; zu klein: auf Mindestgrösse vergrössern (Seitenverhältnis bleibt)
-  const down = Math.min(1, Math.min(MAX.w, area.width) / w, Math.min(MAX.h, area.height) / h);
-  const up = Math.max(1, MIN.w / w, MIN.h / h);
-  const f = up > 1 ? up : down;
-  w = Math.round(w * f); h = Math.round(h * f);
-  const x = clamp(Math.round(b.x + (b.width - w) / 2), area.x, area.x + area.width - w);
-  const y = clamp(Math.round(b.y + (b.height - h) / 2), area.y, area.y + area.height - h);
-  win.setContentBounds({ x, y, width: w, height: h });
-  return Math.round(Math.min(w / STD.w, h / STD.h) * 100);
+  return inside ? { x: s.x, y: s.y, width: Math.min(w, area.width), height: Math.min(h, area.height) } : { width: Math.min(w, area.width), height: Math.min(h, area.height) };
 }
 function createWindow() {
   win = new BrowserWindow({
-    ...startBounds(), useContentSize: true, minWidth: MIN.w, minHeight: MIN.h, maxWidth: MAX.w, maxHeight: MAX.h, show: false, title: 'Lyricster',
+    ...startBounds(), useContentSize: true, minWidth: MIN.w, minHeight: MIN.h, show: false, title: 'Lyricster',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e1014' : '#fafafb',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
@@ -100,10 +85,13 @@ function createWindow() {
   win.removeMenu();
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('did-finish-load', scaleUi);
-  win.on('resize', () => { scaleUi(); rememberBounds(); });
+  win.webContents.on('did-finish-load', applyHud);
+  win.webContents.on('zoom-changed', (e) => e.preventDefault());   // kein Zoom über Strg + Mausrad
+  win.webContents.setVisualZoomLevelLimits(1, 1);                   // kein Zoom mit zwei Fingern
+  win.on('resize', rememberBounds);
   win.on('move', rememberBounds);
   win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
+  win.on('enter-full-screen', rememberBounds); win.on('leave-full-screen', rememberBounds);
   win.once('ready-to-show', () => { if (settings.window && settings.window.max) win.maximize(); win.show(); });
   // Nur beim Entwickeln: Bildschirmfoto für Claude (LYR_SHOT=Datei, LYR_SHOT_JS=Skript vor dem Foto)
   if (!app.isPackaged && process.env.LYR_SHOT) win.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -122,17 +110,18 @@ const LINKS = {
   tiktok: 'https://www.tiktok.com/@housi_666',
   github: `https://github.com/${APP.repo}/releases`
 };
-ipcMain.handle('app:info', async () => ({ app: APP, changelog: CHANGELOG, legal: LEGAL, settings, dark: nativeTheme.shouldUseDarkColors }));
+ipcMain.handle('app:info', async () => ({ app: APP, changelog: CHANGELOG, legal: LEGAL, settings, hudSteps: HUD_STEPS, dark: nativeTheme.shouldUseDarkColors }));
 ipcMain.handle('app:ffmpeg', () => ffmpegInfo());
 ipcMain.handle('app:setting', (_e, key, value) => {
   if (!(key in DEFAULTS) || key === 'window') return settings;
   if (key === 'theme' && !['system', 'light', 'dark'].includes(value)) value = 'system';
   if (key === 'autoUpdate') value = !!value;
+  if (key === 'hud') value = HUD_STEPS.includes(Number(value)) ? Number(value) : 100;
   settings[key] = value; saveSettings();
   if (key === 'theme') applyTheme();
+  if (key === 'hud') applyHud();
   return settings;
 });
-ipcMain.handle('win:zoom', (_e, dir) => zoomWindow(Math.sign(Number(dir) || 0)));
 ipcMain.handle('app:open', (_e, which) => { if (LINKS[which]) shell.openExternal(LINKS[which]); });
 nativeTheme.on('updated', () => { if (win) win.webContents.send('app:theme', nativeTheme.shouldUseDarkColors); });
 

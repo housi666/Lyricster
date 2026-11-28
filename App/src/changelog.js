@@ -1,8 +1,12 @@
-// Lyricster · v0.2.1.3 · Build 33 · 2026-11-28
+// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.1.4', date: '2026-11-28', items: [
+    { type: 'neu', text: 'Einstellungen mit HUD-Grösse in Prozent (75 bis 200 %) und Hell/Dunkel' },
+    { type: 'besser', text: 'Das Programmfenster bleibt, wie du es ziehst oder maximierst; Vollbild bleibt Vollbild. Das Mausrad ändert die Grösse nicht mehr' }
+  ] },
   { version: '0.2.1.3', date: '2026-11-28', items: [
     { type: 'intern', text: 'Testversion für die Update-Funktion (Suchen, Herunterladen, Prüfsumme, Installieren über GitHub)' }
   ] },

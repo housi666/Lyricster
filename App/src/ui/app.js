@@ -1,4 +1,4 @@
-// Lyricster · v0.2.1.2 · Build 32 · 2026-11-28
+// Lyricster · v0.2.1.4 · Build 34 · 2026-11-28
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -23,32 +23,14 @@
   window.lyr.onTheme(dark => paintTheme(dark));
   paintTheme(INFO.dark);
 
-  // ---------- Zoom nach Regelwerk P18: Mausrad über dem Fenster zoomt Breite und Höhe zusammen (Schritt 10 %) ----------
-  // Über einer Liste, die sich scrollen lässt, scrollt das Mausrad; mit Strg zoomt es überall. Strg + 0 = Standardgrösse.
-  let toastT = 0, wheelT = 0;
+  // ---------- Kurzmeldung und Tasten ----------
+  let toastT = 0;
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1200); }
-  async function zoom(dir) { const p = await window.lyr.zoom(dir); if (p) toast('Grösse ' + p + ' %'); }
-  function scrollable(t, dy) {
-    for (let n = t; n && n !== document.body; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1)
-        if ((dy < 0 && n.scrollTop > 0) || (dy > 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return true;
-    }
-    return false;
-  }
-  window.addEventListener('wheel', e => {
-    if (!e.ctrlKey && scrollable(e.target, e.deltaY)) return;
-    e.preventDefault();
-    const now = Date.now(); if (now - wheelT < 90) return; wheelT = now;   // ein Schritt pro Rasterklick
-    zoom(e.deltaY < 0 ? 1 : -1);
-  }, { passive: false });
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('modal').classList.contains('open')) { closeModal(); return; }
-    if (!e.ctrlKey) return;
-    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoom(1); }
-    else if (e.key === '-') { e.preventDefault(); zoom(-1); }
-    else if (e.key === '0') { e.preventDefault(); zoom(0); }
+    if (e.ctrlKey && ['+', '=', '-', '0'].includes(e.key)) e.preventDefault();   // kein Seitenzoom; Grösse über Einstellungen
   });
+  window.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
   // ---------- Kopf und Start ----------
   $('b-phase').textContent = APP.phase;
@@ -82,9 +64,9 @@
       '<b>TapTool und Renderer</b> laufen bis Phase C weiter über «TapTool starten.bat» und «Textspur rendern.bat» im Projektordner.'
     ],
     'Bedienung': [
-      '<b>Grösse:</b> Das Mausrad über dem Fenster vergrössert oder verkleinert das ganze Fenster in Schritten von 10 %, die Oberfläche wächst mit. Über einer Liste scrollt das Mausrad, mit <kbd>Strg</kbd> zoomt es überall. <kbd>Strg</kbd> + <kbd>0</kbd> holt die Standardgrösse zurück.',
-      '<b>Fensterecke:</b> Ziehen an der Ecke ändert Breite und Höhe frei. Grösse und Lage bleiben beim nächsten Start erhalten.',
-      '<b>Hell oder Dunkel:</b> oben rechts umschalten. «Wie Windows» folgt der Einstellung von Windows.',
+      '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift, Knöpfe und Fenster in Lyricster sind (75 bis 200 %).',
+      '<b>Fenster:</b> Ziehen an der Ecke ändert Breite und Höhe frei, maximiert bleibt maximiert. Grösse, Lage und Vollbild bleiben beim nächsten Start erhalten.',
+      '<b>Hell oder Dunkel:</b> oben rechts oder in den Einstellungen umschalten. «Wie Windows» folgt der Einstellung von Windows.',
       '<b>Fenster schliessen:</b> <kbd>Esc</kbd> oder ein Klick neben das Fenster.'
     ],
     'Update': [
@@ -108,6 +90,28 @@
     b.append(tabs, body); paint(cat || 'Allgemein');
   }
   $('b-tips').onclick = () => showTips();
+
+  // Einstellungen: Darstellung (Hell/Dunkel) und HUD-Grösse in Prozent
+  function showSettings() {
+    const b = openModal('Einstellungen');
+    b.append(el('h3', 'sh', 'HUD-Grösse'),
+      el('p', null, 'Grösse von Schrift, Knöpfen und Fenstern in Lyricster. Das Programmfenster selbst bleibt, wie du es ziehst oder maximierst.'));
+    const seg = el('div', 'seg hud');
+    INFO.hudSteps.forEach(p => {
+      const x = btn(p + ' %', 'hud-step', async () => { settings = await window.lyr.setting('hud', p); paint(); toast('HUD-Grösse ' + p + ' %'); });
+      x.dataset.p = p; seg.append(x);
+    });
+    const paint = () => seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', Number(x.dataset.p) === (settings.hud || 100)));
+    const theme = el('div', 'seg');
+    [['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'Wie Windows']].forEach(([t, n]) => {
+      const x = btn(n, 'th-' + t, async () => { settings = await window.lyr.setting('theme', t); const i = await window.lyr.info(); paintTheme(i.dark); paintT(); });
+      x.dataset.t = t; theme.append(x);
+    });
+    const paintT = () => theme.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === settings.theme));
+    b.append(seg, el('h3', 'sh', 'Darstellung'), theme);
+    paint(); paintT();
+  }
+  $('b-settings').onclick = showSettings;
 
   // Changelog: Hauptversion -> Nebenversion -> Version, aufklappbar
   function changelogTree() {
