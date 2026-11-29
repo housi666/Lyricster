@@ -1,8 +1,11 @@
-// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
+// Lyricster · v0.2.10.1 · Build 55 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.10.1', date: '2026-11-29', items: [
+    { type: 'fix', text: '«ohni dini Seel» erschien kleiner und blasser als alle anderen Zeilen. Das war eine fest eingebaute Sonderregel aus der ersten Textspur; jetzt sind alle Zeilen im Clean-Teil gleich gross' }
+  ] },
   { version: '0.2.10.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Das fertige Video direkt aus Lyricster: Ist unter Bilder ein Hintergrund gewählt, legt Lyricster den Text direkt auf das Bild, mit echter Transparenz statt Chroma Key. Der Glow läuft weich ins Bild aus' },
     { type: 'neu', text: 'Text hinter dem Vordergrund: Mit einer Tiefenkarte liegen nahe Teile des Bildes (Strasse, Bäume, Figur) vor dem Text. Im Drehbuch stellst du «Tiefe von» und «Tiefe bis» ein, wie Schwellwert Video 1 und 2 in Magix (Standard 60 und 76)' },
