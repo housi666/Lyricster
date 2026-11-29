@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.7.2 · Build 66 · 2026-11-29
+Lyricster · Changelog · v0.3.7.3 · Build 67 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.7.3 · Build 67 · 29.11.2026 23:35
+- Wunsch Housi: Vor- und Zurück-Tasten der Maus müssen funktionieren. Zwei Wege abgefangen: app-command des Fensters (browser-backward/-forward; so meldet Windows die Seitentasten, auch wenn die Maus über dem TapTool-Rahmen steht) und Maustaste 4/5 sowie Tasten BrowserBack/BrowserForward auf der Seite. Sperre 250 ms, damit dieselbe Taste über beide Wege nur einmal zählt
+- Zurück: offenes Fenster schliessen; Bereich → Übersicht; Schreibwerkzeug → Projekt (mit der Rückfrage bei ungespeichertem Text); TapTool → Projekt; Übersicht → Projektliste; Projektliste → Start. Vor: nimmt die zurückgegangenen Schritte in umgekehrter Reihenfolge wieder auf
+- Tipp unter Bedienung ergänzt
+- Getestet in der App mit simulierten Maustasten: Audio → Übersicht → Projekte → Start, dann vor bis wieder Audio; Tipps-Fenster schliesst; doppelte Meldung zählt einmal; TapTool → Projekt (Text) → wieder TapTool. Die Windows-Meldung app-command selbst liess sich im Test nicht auslösen
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.7.3-Build67.exe (SHA-256 097fa583…308031); Build 66 automatisch in den Papierkorb
 
 v0.3.7.2 · Build 66 · 29.11.2026 23:26
 - Housi: auch die Hilfe im TapTool prüfen. Alle beschriebenen Tasten mit den Tastenbelegungen im Code verglichen (B, Leertaste, F, Umschalt+F, V, Enter, Pfeile, Rücktaste, L, Q/W/A/S, E, Alt, T, Umschalt+Enter, Esc, Strg+Z): stimmen

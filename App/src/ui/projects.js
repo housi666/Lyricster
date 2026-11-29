@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
+// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -338,6 +338,8 @@ window.addEventListener('lyr-ready', () => {
     $('tv-frame').src = r.url;
     setTimeout(() => $('tv-frame').focus(), 300);
   }
+  // für Zurück/Vor (app.js): wo bin ich, und wie komme ich wieder hin
+  window.LYR_PRJ = { id: () => current && current.id, cat: () => cat, openProject, openCat, openTap, current: () => current };
   $('tv-back').onclick = async () => { const id = current && current.id; show('project'); if (id) refresh(await call(api.open(id))); };
 
   // ---------- Textspur: Prüfbilder, Rendern, fertige Dateien (Phase C) ----------

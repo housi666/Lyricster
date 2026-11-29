@@ -1,8 +1,11 @@
-// Lyricster · v0.3.7.2 · Build 66 · 2026-11-29
+// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.7.3', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Zurück- und Vor-Tasten an der Maus (und Browser-Tasten der Tastatur): Zurück schliesst ein offenes Fenster oder geht eine Stufe zurück (Bereich → Übersicht → Projekte → Start, TapTool und Schreibwerkzeug → Projekt), Vor geht wieder dorthin. Funktioniert auch über dem TapTool' }
+  ] },
   { version: '0.3.7.2', date: '2026-11-29', items: [
     { type: 'besser', text: 'TapTool-Hilfe nachgeführt: Textfenster nennt alle Kopfangaben (@datum, @stimmung, @kuenstler, @version), Leerzeile = Strophe, dass die Version hochzählt und Strg+S; Tastenleiste mit Strg+S und «Laden»' },
     { type: 'besser', text: 'TapTool: oben links ohne «LC», wie in der App' }
