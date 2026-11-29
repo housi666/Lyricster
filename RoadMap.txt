@@ -72,6 +72,7 @@ F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und
 
 ZUKUNFT
 - Wort-für-Wort-Animation bei Screams, Effekte auf Breakdowns
+- Überarbeitung der Farben und des Auftritts der App (Housi 29.11.2026: «das wirkt alles langweilig»). Ansatz: Gold als Akzent stärker einsetzen, Flächen mit mehr Tiefe (Verläufe, Glanz, Licht wie im Video), Projektkarten mit Hintergrundbild des Songs, lebendigere Fortschritts- und Render-Anzeigen. Vorher Vorschläge als Bildschirmfotos zur Auswahl; Regelwerk O1 (Layoutraster, Komponenten) dabei mitdenken
 
 ERLEDIGT
 Gross
