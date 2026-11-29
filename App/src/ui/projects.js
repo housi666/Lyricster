@@ -1,4 +1,4 @@
-// Lyricster · v0.2.8.0 · Build 50 · 2026-11-29
+// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -88,6 +88,7 @@ window.addEventListener('lyr-ready', () => {
 
   function paint() {
     const s = current; if (!s) return;
+    window.dispatchEvent(new CustomEvent('lyr-project', { detail: s.id }));   // für die Claude-Leiste
     $('pv-name').textContent = s.name;
     $('pv-name').title = 'Klick: Songnamen ändern';
     $('pv-dir').textContent = s.dir;
@@ -390,6 +391,8 @@ window.addEventListener('lyr-ready', () => {
     row.append(btn('Abbrechen', 'close', closeModal), btn('Aus Liste entfernen', 'pv-remove', async () => { await call(api.remove(s.id)); closeModal(); showList(); toast('Aus der Liste entfernt'); }));
     b.append(row);
   };
+  // Claude hat etwas geändert: Projektansicht neu zeichnen
+  window.addEventListener('lyr-refresh', e => { if (current && e.detail.id === current.id && e.detail.status) refresh(e.detail.status); });
   api.onProgress(p => toast('Kopiere ' + p.file + ' …'));
 
   // Ziehen und Ablegen: in der Projektliste Ordner hinzufügen, in der Projektansicht Dateien kopieren

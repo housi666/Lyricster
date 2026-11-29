@@ -1,4 +1,4 @@
-// Lyricster · v0.2.8.0 · Build 50 · 2026-11-29
+// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -46,7 +46,7 @@ function suggestName(dir) {
 const nameOf = e => e.name || suggestName(e.dir);
 function cleanName(n) { return String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} _'().&-]/gu, '').replace(/\s+/g, ' ').trim(); }
 // Pfad sicher auflösen: «Pfad» im Hauptordner, «@<Schlüssel>/Pfad» in einem weiteren Ordner
-function inside(dir, rel) { const p = path.resolve(dir, rel); return p.startsWith(dir + path.sep) ? p : null; }
+function inside(dir, rel) { const d = path.resolve(dir), p = path.resolve(d, rel); return p.startsWith(d + path.sep) ? p : null; }
 function resolveRel(e, rel) {
   rel = String(rel || '');
   const m = /^@([0-9a-f]{6})\/(.+)$/.exec(rel);

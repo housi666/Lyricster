@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.8.0 · Build 50 · 2026-11-29
+/* Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -111,7 +111,8 @@ kbd { background:var(--hover); border:1px solid var(--line); border-radius:4px; 
 /* Ansichten Projekte und Projekt (Phase B) */
 [hidden] { display:none !important; }
 .view { flex:1; overflow:auto; padding:18px 24px 30px; user-select:text; }
-.vhead { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.vhead { display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap; }
+.vhead button { flex-shrink:0; }
 .vhead h1 { margin:0; font-size:44px; font-weight:700; line-height:1.1; }   /* Regelwerk P8: grosse Überschrift 44 px/700 */
 .dim { color:var(--dim); } .small { font-size:12px; } .mono { font-family:Consolas,monospace; font-size:12px; color:var(--soft); word-break:break-all; }
 .warn { color:#ff8a3d; font-size:12px; }
@@ -208,3 +209,27 @@ body.rbar-on .view { padding-bottom:64px; }
 /* Rollenliste: Name links, Auswahl rechts (Build 42) */
 .roles-list li .grow { flex:1; min-width:0; }
 .roles-list li select.sel { width:auto; flex:none; }
+
+/* Claude in der App (Phase D): Seitenleiste rechts in der Projektansicht */
+#pv-claude { --c:#b48cff; }
+#chat { position:fixed; top:var(--hdr, 49px); right:0; bottom:0; width:min(400px, 44vw); display:none; flex-direction:column; gap:8px; padding:10px 14px 12px;
+        background:var(--panel); border-left:1px solid var(--line); z-index:6; }
+body.chat-on #chat { display:flex; }
+body.chat-on #project { margin-right:min(400px, 44vw); }
+body.chat-on.rbar-on #chat { bottom:52px; }
+.ch-head { display:flex; align-items:center; gap:8px; } .ch-head b { color:var(--acc); font-size:15px; }
+#ch-new { --c:#9aa0b4; padding:5px 12px; font-size:12px; }
+#ch-list { flex:1; overflow:auto; display:flex; flex-direction:column; gap:6px; padding-right:4px; user-select:text; }
+.ch-item { font-size:13px; white-space:pre-wrap; word-break:break-word; }
+.ch-user { align-self:flex-end; max-width:88%; background:var(--bg); border:1px solid var(--acc); border-radius:12px 12px 2px 12px; padding:6px 10px; }
+.ch-claude { max-width:96%; background:var(--hover); border-radius:12px 12px 12px 2px; padding:6px 10px; }
+.ch-tool { color:var(--soft); font-size:12px; padding-left:4px; }
+.ch-info { color:var(--dim); font-size:12px; font-style:italic; padding-left:4px; }
+.ch-hello { color:var(--soft); font-size:12.5px; border:1px dashed var(--line); border-radius:10px; padding:8px 10px; }
+.ch-imgs { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:4px; }
+.ch-imgs img { width:100%; border:1px solid var(--line); border-radius:8px; cursor:zoom-in; background:#000; }
+.ch-approval { border:1px solid var(--acc); border-radius:10px; padding:8px 10px; }
+.ch-ahead { font-weight:600; color:var(--acc); margin-bottom:3px; }
+.ch-ok { --c:#2ee66b; } .ch-no, #ch-stop { --c:#ff4d4d; } #ch-send { --c:#b48cff; } .ch-login { --c:#d4af37; } .ch-recheck { --c:#9aa0b4; }
+#ch-status { border-bottom:1px solid var(--line); padding-bottom:6px; } #ch-status .row { margin-top:6px; }
+#ch-input { font-size:13.5px; resize:none; }

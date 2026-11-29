@@ -1,5 +1,5 @@
-// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
-// Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, siehe Konzept.md)
+// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
 const { app, BrowserWindow, ipcMain, shell, nativeTheme, Menu, screen, dialog, protocol, nativeImage, net } = require('electron');
@@ -10,6 +10,7 @@ const LEGAL = require('./legal');
 const upd = require('./update');
 const prj = require('./projects');
 const rnd = require('./render');
+const cla = require('./claude');
 
 // TapTool und Renderer (Tools/): beim Entwickeln direkt aus dem Projektordner, installiert aus resources\lyr
 const TOOLS_ROOT = app.isPackaged ? path.join(process.resourcesPath, 'lyr') : path.join(__dirname, '..', '..');
@@ -26,7 +27,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null, projects: null, lastVersion: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, claudePath: '', window: null, projects: null, lastVersion: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -298,6 +299,15 @@ ipcMain.handle('rnd:full', safe((id, format) => {
   return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
 }));
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
+// ---------- Claude in der App (Phase D) ----------
+const sendClaude = x => { if (win && !win.isDestroyed()) win.webContents.send('cla:event', x); };
+ipcMain.handle('cla:status', safe(() => cla.status()));
+ipcMain.handle('cla:login', safe(() => cla.login()));
+ipcMain.handle('cla:history', safe(id => ({ ...cla.history(id), busy: cla.busy(id) })));
+ipcMain.handle('cla:send', safe((id, text) => { const t = String(text || '').trim().slice(0, 8000); if (!t) throw new Error('Leere Nachricht'); return cla.send(id, t); }));
+ipcMain.handle('cla:stop', safe(id => cla.stop(id)));
+ipcMain.handle('cla:reset', safe(id => cla.reset(id)));
+ipcMain.handle('cla:decide', safe((id, req, ok) => cla.decide(id, req, !!ok)));
 ipcMain.handle('prj:openFile', safe((id, rel) => { const f = prj.mediaPath(id, rel); if (f && fs.existsSync(f)) shell.openPath(f); }));
 
 // ---------- Start ----------
@@ -308,7 +318,9 @@ app.whenReady().then(() => {
   protocol.handle('lyr-media', mediaResponse);
   rnd.setup({ renderJs: path.join(TOOLS_ROOT, 'Tools', 'render.js'), ffmpeg: ffmpegPath(), build: APP.build, toolsRoot: TOOLS_ROOT }, sendRender);
   startTapServer();
+  cla.setup({ toolsRoot: TOOLS_ROOT, nodeExe: process.execPath, userData: app.getPath('userData'), packaged: app.isPackaged, prj, rnd, getSettings: () => settings, notify: sendClaude });
   createWindow();
   if (settings.autoUpdate) setTimeout(() => upd.check(), 1500);   // nur suchen, nie automatisch herunterladen
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => cla.stopAll());

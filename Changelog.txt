@@ -1,5 +1,18 @@
-Lyricster · Changelog · v0.2.8.0 · Build 50 · 2026-11-29
+Lyricster · Changelog · v0.2.9.0 · Build 51 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.9.0 · Build 51 · 29.11.2026 18:10
+- Phase D: Claude in der App. Knopf «Claude» in der Projektansicht öffnet rechts eine Leiste mit dem Gespräch zum Song (Verlauf pro Song in %APPDATA%\Lyricster\Chats, «Neue Unterhaltung» leert ihn)
+- Lyricster startet Housis installiertes Claude Code unverändert im Hintergrund (claude -p, stream-json, Arbeitsordner = Hauptordner des Songs, Gespräch wird mit --resume fortgesetzt). Gefunden wird es über Einstellungen, PATH, %USERPROFILE%\.local\bin oder die neueste Version der Claude-App. Zugangsdaten liest Lyricster nie; «Bei Claude anmelden» öffnet «claude auth login» in einem eigenen Fenster
+- Rechte (Tools/claude-hook.js, PreToolUse-Hook, eigene Einstellungen statt Housis): lesen nur in den Ordnern des Songs, schreiben nur Drehbuch und Zeilendatei, vorher Sicherung (Sicherung/<Datei>_vorClaude_<Zeit>); Timing gesperrt mit Hinweis, Kommandozeile, Internet, Unteragenten und fremde MCP-Server gesperrt, Suchmuster mit .. gesperrt
+- Werkzeuge (Tools/claude-mcp.js, MCP über stdin): status (Stand des Songs), pruefbilder (bis 8 Zeiten, wartet auf den Renderer, Bilder erscheinen im Gespräch) und render (nur Anfrage; Housi gibt mit «Freigeben» frei, dann startet der Render in der Warteschlange). Die Werkzeuge sprechen mit der App über 127.0.0.1 mit einem Schlüssel pro Start
+- Anweisungen an Claude: Schweizer Rechtschreibung, Aufbau des Drehbuchs, nur auswählen und einstellen (F8.7), Prüfbilder vor Aussagen zum Aussehen
+- Getestet: Hook mit 18 Fällen (erlaubt, gesperrt, relative Pfade, ..), MCP-Server gegen eine Test-Schnittstelle, echtes Claude Code 2.1.330 nimmt alle Argumente an und meldet «nicht angemeldet» sauber; ganzer Ablauf in der App mit einem Test-Ersatz für Claude Code an einer Kopie von Scheissegal (Drehbuch geändert und gesichert, Timing und C:\Windows abgelehnt, 2 Prüfbilder, Freigabe startet Entwurf). Echtes Timing und Drehbuch von Scheissegal unverändert (SHA-256 verglichen). Ein echter Lauf mit Claude braucht Housis Anmeldung
+- Intern: Bilder und Videos aus einem Songordner, der mit / statt \ gespeichert ist, wurden nicht angezeigt
+- Projektansicht: Knöpfe oben brechen um statt sich zu quetschen
+- Datenschutzerklärung: neuer Abschnitt 4 «Claude in der App», Chats in der Liste der lokalen Daten
+- Regelwerk-Vorschlag Lyricvideos: Claude in der App umgesetzt
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.9.0-Build51.exe (SHA-256 6fa3f027…ce4db3); Build 50 automatisch in den Papierkorb
 
 v0.2.8.0 · Build 50 · 29.11.2026 17:38
 - Wunsch Housi (Bildschirmfoto Entwurf B49): Sind zwei Zeilen zu sehen, soll die aktuelle in der Mitte stehen. Umgesetzt: im Chorus steht die Zeile nach der Hook in der Mitte (vorher Mitte + 260 px), die kleine Hook rückt höher (Mitte − 760 statt − 600); bei Doppelzeilen kommt der zweite Teil in die Mitte und der erste rückt eine Zeile nach oben (vorher rückte das Paar um die Mitte). Prüfbilder bei 0:15,5, 0:25, 1:00,5 und 1:12,5 angeschaut: nichts überlappt

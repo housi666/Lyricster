@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
 // Baut den Installer: liest Version und Build aus src/version.js, setzt sie in package.json, prüft Symbol und ffmpeg,
 // ruft electron-builder (NSIS) auf und legt das Setup in Versionen ab. Nur die neueste Version bleibt (ältere in den Papierkorb).
 // Start: «bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
@@ -54,7 +54,7 @@ step('TapTool und Renderer (Tools)');
 const LYR = path.join(APPDIR, 'lyr');
 fs.rmSync(LYR, { recursive: true, force: true });
 fs.mkdirSync(path.join(LYR, 'Tools'), { recursive: true });
-for (const f of ['tap.html', 'server.js', 'render.js', 'svg2ass.js', 'shine.js']) fs.copyFileSync(path.join(ROOT, 'Tools', f), path.join(LYR, 'Tools', f));
+for (const f of ['tap.html', 'server.js', 'render.js', 'svg2ass.js', 'shine.js', 'claude-hook.js', 'claude-mcp.js']) fs.copyFileSync(path.join(ROOT, 'Tools', f), path.join(LYR, 'Tools', f));
 for (const d of ['fonts', 'logo']) fs.cpSync(path.join(ROOT, 'Tools', d), path.join(LYR, 'Tools', d), { recursive: true });
 for (const f of ['Icon.svg', 'Schriftzug.svg']) fs.copyFileSync(path.join(ROOT, f), path.join(LYR, f));
 console.log('kopiert nach App/lyr');

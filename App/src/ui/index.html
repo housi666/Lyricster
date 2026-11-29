@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.2.6.0 · Build 48 · 2026-11-29 -->
+<!-- Lyricster · v0.2.9.0 · Build 51 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -54,6 +54,7 @@
     <button id="pv-reveal">Ordner öffnen</button>
     <button id="pv-import">Kopieren …</button>
     <button id="pv-unlink">Aus Liste entfernen</button>
+    <button id="pv-claude" class="tog" title="Claude in der App: Effekte im Gespräch einstellen">Claude</button>
   </div>
   <div class="mono" id="pv-dir"></div>
   <div class="dim small">Klick auf den Namen ändert den Songnamen. Dateien legst du im Explorer in einen Ordner des Songs (dann «Aktualisieren»). Ziehst du Dateien ins Fenster, kopiert Lyricster sie in den Hauptordner; ziehst du einen Ordner hinein, wird er ein weiterer Ordner des Songs.</div>
@@ -66,6 +67,14 @@
     <section class="panel wide"><h3 class="sh">Bilder</h3><div class="thumbs" id="pv-images"></div></section>
     <section class="panel wide"><h3 class="sh">Videos</h3><div id="pv-videos"></div></section>
   </div>
+  <aside id="chat">
+    <div class="ch-head"><b>Claude</b><span class="grow"></span><button id="ch-new" title="Verlauf dieses Songs leeren und neu beginnen">Neue Unterhaltung</button><button id="ch-close" class="close">Schliessen</button></div>
+    <div id="ch-status"></div>
+    <div id="ch-list"></div>
+    <div id="ch-busy" class="dim small" hidden>Claude arbeitet …</div>
+    <div class="ch-foot"><textarea id="ch-input" class="inp" rows="3" placeholder="Nachricht an Claude (Enter sendet, Shift+Enter neue Zeile)"></textarea>
+      <div class="row end"><button id="ch-stop" hidden>Abbrechen</button><button id="ch-send">Senden</button></div></div>
+  </aside>
 </main>
 
 <main id="tap" class="view tapview" hidden>
@@ -96,6 +105,7 @@
 
 <script src="shine.js"></script>
 <script src="projects.js"></script>
+<script src="claude.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

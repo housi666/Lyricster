@@ -1,8 +1,15 @@
-// Lyricster · v0.2.8.0 · Build 50 · 2026-11-29
+// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.9.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Claude in der App: Knopf «Claude» in der Projektansicht öffnet rechts ein Gespräch pro Song. Sag in Worten, was im Video anders werden soll; Claude stellt das Effekt-Drehbuch ein, macht Prüfbilder und schaut sie an' },
+    { type: 'neu', text: 'Läuft über dein installiertes Claude Code mit deinem Abo. Ist es noch nicht angemeldet, öffnet «Bei Claude anmelden» die Anmeldung' },
+    { type: 'neu', text: 'Claude liest nur in den Ordnern des Songs und ändert nur das Drehbuch und die Zeilendatei (vorher Sicherung in Sicherung/). Das Timing, andere Dateien, Befehle und Internet sind gesperrt' },
+    { type: 'neu', text: 'Einen ganzen Render fragt Claude nur an; du gibst ihn im Gespräch frei oder lehnst ab' },
+    { type: 'besser', text: 'Datenschutzerklärung um «Claude in der App» ergänzt' }
+  ] },
   { version: '0.2.8.0', date: '2026-11-29', items: [
     { type: 'besser', text: 'Sind zwei Zeilen zu sehen (Hook oben, Doppelzeile), steht die aktuelle Zeile jetzt in der Mitte; was vorher kam, rückt nach oben (Wunsch Housi)' },
     { type: 'neu', text: 'Bass und Gitarre: Chugs geben einen seitlichen Ruck, die Gitarre lässt den Text in harten Teilen leicht vibrieren' },
