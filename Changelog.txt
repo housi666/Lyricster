@@ -1,5 +1,15 @@
-Lyricster · Changelog · v0.2.6.0 · Build 48 · 2026-11-29
+Lyricster · Changelog · v0.2.7.0 · Build 49 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.7.0 · Build 49 · 29.11.2026 17:23
+- Phase C2b, Ereignisse aus den Stems (F14). Housi: «Stems sollten alle passen, Cutmaster ist die passende Masterfile». Version v0.2.7.0, weil grössere Änderung
+- Tools/render.js --stems: Kicks aus der Drum-Spur (unter 110 Hz), Snares aus der Snare-Spur (sonst aus den Drums, 180 bis 2500 Hz), Becken aus den Drums (über 7 kHz, nur kräftige), Drops aus der Effekt-Spur, Gesang als Lautheitskurve. Stärken normiert, Mindestabstände gegen Doppeltreffer
+- Effekte: Pulsieren auf jeden echten Kick (statt Beat-Raster), Ruck auf Snares, Blitz am Bildrand auf Becken, Druckwelle und Blitz auf Drops (nur wenn Text zu sehen ist: Instrumentalteile bleiben leer), Glow und Grösse atmen mit dem Gesang. In ruhigen Teilen (Clean) kein Ruck und kein Becken-Blitz
+- Bei Housis Scheissegal (Kopien der Stems): 1126 Kicks, 176 Snare-Bomben, 182 Beckenschläge, 22 Drops, Gesang. Entwurf 720p mit Click und Stems gerendert, Bildfolgen angeschaut (Glow pulsiert, Text ruckt leicht, Randblitz bei Becken, Text bleibt lesbar)
+- App: Die Rollen Drums, Snare, Effekt und Gesang gehen automatisch an den Renderer. Im Drehbuch Schalter «Effekte aus den Stems» (ereignisse), mit Anzeige, welche Spuren benutzt werden
+- Ohne Stems alles wie bisher: Scheissegal (Songs) weiterhin identisch mit B22 (Effektdatei verglichen)
+- Noch nicht: Bass und Gitarre, Wort-für-Wort bei Screams
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.7.0-Build49.exe (180 MB, SHA-256 e2bb56ce…6fe0a6); Build 48 automatisch in den Papierkorb
 
 v0.2.6.0 · Build 48 · 29.11.2026 17:16
 - Phase C2a (Housi: «weiter mit Phase C2»). Version v0.2.6.0, weil grössere Änderung

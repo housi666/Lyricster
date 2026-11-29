@@ -1,8 +1,13 @@
-// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
+// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.7.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Effekte aus den Stems: Der Text pumpt auf jeden echten Kick aus der Drum-Spur, ruckt auf Snares, Becken blitzen am Bildrand, Drops aus der Effekt-Spur geben eine Druckwelle, und der Glow atmet mit dem Gesang' },
+    { type: 'neu', text: 'Benutzt werden automatisch die Audiodateien mit den Rollen Drums, Snare, Effekt und Gesang; im Drehbuch lässt sich das ein- und ausschalten' },
+    { type: 'besser', text: 'Instrumentalteile bleiben leer: Drops blitzen nur, wenn Text zu sehen ist' }
+  ] },
   { version: '0.2.6.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Tempowechsel: Gibt es eine Spur mit der Rolle Click, nimmt Lyricster jeden Klick als Schlag. Die Effekte sitzen so auch nach Tempowechseln auf dem Takt (Scheissegal: 160 → 100 → 160 bpm); die Tempokurve steht in der Projektansicht' },
     { type: 'neu', text: 'Effekt-Drehbuch pro Song (<Song>_Effekte.json): Titel im Intro, Hook, rote Wörter, Silbenzeilen im Schluss, Logo und die Art jedes Songteils, einstellbar unter «Effekte»' },

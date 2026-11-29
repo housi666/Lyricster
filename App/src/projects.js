@@ -1,4 +1,4 @@
-// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
+// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -250,7 +250,7 @@ function setName(id, newName, APP) {
 }
 // ---------- Effekt-Drehbuch <Song>_Effekte.json (Phase C2; liest Tools/render.js) ----------
 const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
-function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {} }; }
+function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true }; }
 function readFx(dir, name) {
   const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);
   return { ...fxDefaults(name), ...(j || {}), exists: !!j, file: name + '_Effekte.json' };
@@ -263,6 +263,7 @@ function setFx(id, patch, APP) {
   if ('titel' in p) next.titel = String(p.titel || '').trim().slice(0, 60) || name;
   if ('hook' in p) next.hook = String(p.hook || '').trim().slice(0, 80);
   if ('logo' in p) next.logo = !!p.logo;
+  if ('ereignisse' in p) next.ereignisse = !!p.ereignisse;
   if ('rot' in p) next.rot = list(p.rot);
   if ('silben' in p) next.silben = list(p.silben);
   if ('teile' in p) { next.teile = {}; for (const [k, v] of Object.entries(p.teile || {})) if (FX_KINDS.includes(v)) next.teile[String(k).slice(0, 60)] = v; }
@@ -446,6 +447,13 @@ async function analyse(id, APP) {
   writeProject(id, patch, APP);
   return status(id);
 }
+// Stems je Rolle für den Renderer (Phase C2b): Drums, Snare, Effekt, Gesang (Bass und Gitarre folgen später)
+function stemPaths(id) {
+  const st = status(id); if (!st || st.missing) return null;
+  const out = {};
+  for (const r of ['drums', 'snare', 'effekt', 'gesang']) { const l = st.audios.filter(f => st.roles[f] === r).map(f => mediaPath(id, f)).filter(Boolean); if (l.length) out[r] = l; }
+  return Object.keys(out).length ? out : null;
+}
 function clickRel(st) { return st.audios.find(f => st.roles[f] === 'click') || null; }
 function clickPath(id) { const st = status(id); const c = st && !st.missing ? clickRel(st) : null; return c ? mediaPath(id, c) : null; }
 function setBpm(id, bpm, APP) {
@@ -461,5 +469,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

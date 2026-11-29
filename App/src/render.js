@@ -1,4 +1,4 @@
-// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
+// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
 // Render-Warteschlange (Phase C): startet Tools/render.js mit dem Node der App, liest den Fortschritt, bricht ab,
 // prüft das Ergebnis (Bildanzahl, Länge, Schwarz auf Y=16). Ein Auftrag nach dem anderen.
 'use strict';
@@ -39,6 +39,7 @@ function next() {
   const args = [CFG.renderJs, '--dir', j.dir, '--name', j.name];
   if (j.audio) args.push('--audio', j.audio);
   if (j.click) args.push('--click', j.click);
+  if (j.stems) args.push('--stems', JSON.stringify(j.stems));
   if (j.kind === 'frames') args.push('--frames', j.times.join(','));
   else { args.push('--build', 'B' + CFG.build); if (j.format === 'entwurf') args.push('--format', 'entwurf'); }
   j.state = 'läuft'; j.started = Date.now(); j.message = 'Effektdatei wird berechnet …'; j.label = 'Effekte'; emit();
