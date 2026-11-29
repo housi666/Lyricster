@@ -1,4 +1,4 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -97,7 +97,7 @@ window.addEventListener('lyr-ready', () => {
         const seg = el('div', 'seg wrap');
         for (const v of cands) { const x = btn(v + ' bpm', 'a-bpm', async () => refresh(await call(api.bpm(s.id, v)))); x.classList.toggle('on', v === s.audio.bpm); seg.append(x); }
         a.append(el('div', 'lbl', 'Tempo wählen (gemessen: ' + s.audio.bpmMeasured + ' bpm)'), seg);
-        if (s.text && s.text.bpm && s.text.bpm !== s.audio.bpm) a.append(el('p', 'warn', 'Im Text steht @bpm ' + s.text.bpm + '. Der Renderer nimmt bis Phase C den Wert aus dem Text.'));
+        if (s.text && s.text.bpm && s.text.bpm !== s.audio.bpm) a.append(el('p', 'warn', 'Im Text steht @bpm ' + s.text.bpm + '. Der Renderer nimmt den Wert aus dem Text; ändern kannst du ihn im TapTool unter «Text».'));
       } else a.append(el('p', 'dim', 'Wird gemessen …'));
       const r = el('div', 'row'); r.append(btn('Neu messen', 'a-measure', () => measure(false))); a.append(r);
     }
@@ -109,9 +109,13 @@ window.addEventListener('lyr-ready', () => {
         const bar = el('div', 'bar ok'), fill = el('i'); fill.style.width = (s.timing.done / s.timing.total * 100).toFixed(1) + '%'; bar.append(fill);
         t.append(el('div', 'lbl', 'Timing: ' + s.timing.done + ' von ' + s.timing.total + ' Zeilen getippt'), bar);
       } else t.append(el('p', 'dim', 'Noch nicht getippt.'));
-    } else t.append(el('p', 'dim', 'Noch keine Zeilendatei (' + s.name + '.txt). Aus deinem Liedtext macht Claude sie; das TapTool kommt in Phase C in die App.'));
+    } else t.append(el('p', 'dim', 'Noch keine Zeilendatei (' + s.name + '.txt). Leg sie im TapTool an und füg deinen Liedtext ein.'));
+    { const r = el('div', 'row');
+      r.append(s.text ? btn('TapTool öffnen', 't-open', () => openTap(false)) : btn('Text anlegen und TapTool öffnen', 't-new', () => openTap(true)));
+      if (!s.text && !s.audio) r.lastChild.disabled = true;
+      t.append(r); }
     if (s.texts.length) { t.append(el('div', 'lbl', 'Textdateien im Ordner')); const ul = el('ul', 'flist'); s.texts.slice(0, 8).forEach(f => ul.append(el('li', null, f))); if (s.texts.length > 8) ul.append(el('li', 'dim', '… und ' + (s.texts.length - 8) + ' weitere')); t.append(ul); }
-    if (s.track) t.append(el('div', 'lbl', 'Letzte Textspur'), el('div', 'mono', 'Render/' + s.track));
+    paintRender();
     // Bilder
     const im = $('pv-images'); im.replaceChildren();
     if (!s.images.length) im.append(el('p', 'dim', 'Noch keine Bilder. Leg Hintergrund und Tiefenkarte (PNG, JPG) in den Ordner oder zieh sie ins Fenster.'));
@@ -132,6 +136,122 @@ window.addEventListener('lyr-ready', () => {
     else { const ul = el('ul', 'flist'); for (const f of s.videos) ul.append(el('li', null, f)); v.append(ul); }
     if (s.truncated) v.append(el('p', 'warn', 'Sehr viele Dateien im Ordner: Lyricster zeigt nur die ersten 4000.'));
   }
+
+  // ---------- TapTool (Phase C) ----------
+  async function openTap(newText) {
+    if (!current) return;
+    const r = await call(window.lyr.tap.url(current.id, newText));
+    if (r.needText) { toast(r.hasAudio ? 'Noch kein Text' : 'Zuerst eine Audiodatei in den Ordner legen'); return; }
+    $('tv-name').textContent = current.name;
+    show('tap');
+    $('tv-frame').src = r.url;
+    setTimeout(() => $('tv-frame').focus(), 300);
+  }
+  $('tv-back').onclick = async () => { const id = current && current.id; show('project'); if (id) refresh(await call(api.open(id))); };
+
+  // ---------- Textspur: Prüfbilder, Rendern, fertige Dateien (Phase C) ----------
+  const R = window.lyr.rnd;
+  let RS = { busy: false, jobs: [] };
+  const fmtTime = s => s == null ? '' : s >= 60 ? Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0') + ' s' : Math.round(s) + ' s';
+  const MB = n => (n / 1048576).toFixed(0) + ' MB';
+  function paintRender() {
+    const s = current, box = $('pv-render'); if (!s || !box) return;
+    box.replaceChildren();
+    if (!s.timing) { box.append(el('p', 'dim', 'Zum Rendern braucht es zuerst ein Timing (TapTool).')); return; }
+    const mine = RS.jobs.filter(j => j.projectId === s.id);
+    const run = mine.find(j => j.state === 'läuft' || j.state === 'wartet');
+    const grid = el('div', 'rgrid'), left = el('div'), right = el('div');
+    // Prüfbilder
+    left.append(el('div', 'lbl', 'Prüfbilder: Zeiten in Sekunden (z. B. 13.5, 20, 95)'));
+    const inp = el('input', 'inp'); inp.placeholder = '13.5, 20, 95';
+    inp.value = s.timing.done ? defaultTimes(s) : '';
+    const r1 = el('div', 'row');
+    r1.append(btn('Prüfbilder machen', 'r-frames', async () => {
+      const times = inp.value.split(/[,;\s]+/).map(x => Number(x.replace(',', '.'))).filter(x => !isNaN(x));
+      await call(R.frames(s.id, times)); toast('Prüfbilder werden gemacht …');
+    }));
+    left.append(inp, r1);
+    if (s.checks.length) {
+      const g = el('div', 'checks');
+      for (const rel of s.checks.slice(-12)) {
+        const f = el('figure'), img = el('img'); img.src = mediaUrl(s.id, rel, false) + '?v=' + Date.now(); img.loading = 'lazy';
+        img.onclick = () => { const b = openModal(rel.split('/').pop(), true); const d = el('div', 'bigimg'); const im = el('img'); im.src = img.src; d.append(im); b.append(d); };
+        f.append(img, el('figcaption', null, rel.split('/').pop().replace(/^bild_0*/, '').replace('.png', ' s')));
+        g.append(f);
+      }
+      left.append(g);
+    }
+    // Rendern und fertige Dateien
+    right.append(el('div', 'lbl', 'Ganzer Song: Entwurf zum schnellen Anschauen (720p, rund 2 bis 3 Minuten, Glow etwas weicher) oder Final in 4K60'));
+    const r2 = el('div', 'row');
+    const draft = btn('Entwurf 720p', 'r-draft', async () => { await call(R.full(s.id, 'entwurf')); toast('Entwurf gestartet'); });
+    const full = btn('Final 4K60 …', 'r-full', () => confirmFull(s));
+    draft.disabled = full.disabled = !!run; r2.append(draft, full);
+    if (run) r2.append(btn('Abbrechen', 'r-cancel', () => R.cancel(run.id)));
+    right.append(r2);
+    if (run) right.append(el('div', 'dim small', run.message + (run.eta ? ' · noch etwa ' + fmtTime(run.eta) : '')));
+    const last = mine.filter(j => j.kind === 'full' && j.check).pop();
+    if (last) right.append(el('div', 'dim small', 'Zuletzt: ' + (last.format === 'entwurf' ? 'Entwurf 720p30' : 'Final 4K60')));
+    if (last) {
+      const c = last.check;
+      right.append(el('div', c.ok ? 'okline' : 'badline', (c.ok ? '✓ Geprüft: ' : 'Prüfung: ') + c.frames + ' Bilder (erwartet ' + c.expectFrames + '), ' + fmtTime(c.duration) + ', Schwarz Y=' + c.ymin + (c.ymin === c.ymax ? '' : '–' + c.ymax) + (c.ymin === 16 && c.ymax === 16 ? ' (sauber)' : ' (sollte 16 sein)') + ', ' + MB(c.size)));
+    }
+    if (s.renders.length) {
+      right.append(el('div', 'lbl', 'Fertige Dateien im Ordner Render'));
+      const ul = el('ul', 'rlist');
+      for (const v of s.renders.slice(0, 8)) {
+        const li = el('li'); li.append(el('span', 'grow', v.file.replace(/^Render\//, '')), el('span', 'dim small', MB(v.size)),
+          btn('Abspielen', 'r-play', () => play(s, v.file)), btn('Öffnen', 'r-open', () => api.openFile(s.id, v.file)));
+        ul.append(li);
+      }
+      right.append(ul);
+    }
+    grid.append(left, right); box.append(grid);
+  }
+  // Vorschlag für Prüfbilder: Mitte der ersten Zeile, eine Zeile in der Mitte, die letzte Zeile
+  function defaultTimes(s) {
+    const d = s.audio && s.audio.duration ? s.audio.duration : 0;
+    return d ? [0.15, 0.5, 0.85].map(f => (Math.round(d * f * 2) / 2).toFixed(1)).join(', ') : '';
+  }
+  function confirmFull(s) {
+    const b = openModal('Textspur rendern');
+    b.append(el('p', null, 'Lyricster rendert die ganze Textspur von «' + s.name + '» in 4K mit 60 Bildern pro Sekunde und danach eine Vorschau 1080p mit Ton. Das dauert auf deinem Rechner rund 12 bis 25 Minuten. Du kannst dabei weiterarbeiten. Zum schnellen Anschauen reicht «Entwurf 720p».'),
+      el('p', null, 'Die Dateien kommen in den Ordner Render, mit der Build-Nummer im Namen. Bestehende Dateien werden nie überschrieben. Am Schluss prüft Lyricster Bildanzahl, Länge und das Schwarz.'));
+    const row = el('div', 'row end');
+    row.append(btn('Abbrechen', 'close', closeModal), btn('Rendern starten', 'r-full', async () => { closeModal(); await call(R.full(s.id, 'final')); toast('Render gestartet'); }));
+    b.append(row);
+  }
+  function play(s, rel) {
+    const b = openModal(rel.replace(/^Render\//, ''), true);
+    const d = el('div', 'player'), v = el('video'); v.controls = true; v.autoplay = true; v.src = mediaUrl(s.id, rel, false);
+    d.append(v); b.append(d);
+    window.LYR_UI.onModalClose(() => { v.pause(); v.removeAttribute('src'); v.load(); });
+  }
+  // Render-Leiste unten und Aktualisierung der Projektansicht
+  function paintBar() {
+    const run = RS.jobs.find(j => j.state === 'läuft') || RS.jobs.find(j => j.state === 'wartet');
+    $('rbar').hidden = !run; document.body.classList.toggle('rbar-on', !!run);
+    if (!run) return;
+    const waiting = RS.jobs.filter(j => j.state === 'wartet').length - (run.state === 'wartet' ? 1 : 0);
+    $('rb-name').textContent = run.name + ' · ' + (run.kind === 'full' ? (run.format === 'entwurf' ? 'Entwurf' : 'Final 4K60') : 'Prüfbilder');
+    $('rb-msg').textContent = run.message + (waiting > 0 ? ' · ' + waiting + ' wartet' : '');
+    $('rb-fill').style.width = Math.round((run.frac || 0) * 100) + '%';
+    $('rb-eta').textContent = run.eta ? 'noch etwa ' + fmtTime(run.eta) : '';
+    $('rb-cancel').onclick = () => R.cancel(run.id);
+  }
+  let lastDone = 0;
+  R.onState(async st => {
+    RS = st; paintBar();
+    const done = st.jobs.filter(j => j.state !== 'läuft' && j.state !== 'wartet').length;
+    if (done !== lastDone) {
+      lastDone = done;
+      const j = st.jobs[st.jobs.length - 1];
+      if (j && j.state === 'fertig') toast(j.name + ': ' + j.message);
+      if (j && j.state === 'fehler') toast(j.name + ': ' + j.message);
+      if (current && !$('project').hidden) refresh(await call(api.open(current.id)));
+    } else if (current && !$('project').hidden) paintRender();
+  });
+  R.state().then(r => { if (r.ok) { RS = r.data; lastDone = RS.jobs.filter(j => j.state !== 'läuft' && j.state !== 'wartet').length; paintBar(); } });
 
   async function measure(auto) {
     if (!current) return;

@@ -1,4 +1,4 @@
-Lyricster · v0.2.3.0 · Build 38 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.2.4.0 · Build 39 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -33,7 +33,9 @@ FAHRPLAN
 [x] App Phase B: Projekte und Import gebaut (Build 35): Projektliste mit Stand, neues Projekt, Import per Ziehen oder Knopf, Audio-Messung mit Tempo-Auswahl, Hintergrund und Tiefenkarte, Projektordner in den Einstellungen (2026-11-29)
 [~] App Phase B: Housi prüft: Scheissegal und Lääri Ouge mit richtigem Stand, Hintergrund für Lääri Ouge importieren; danach vergleicht Claude, dass an den bestehenden Dateien nichts geändert wurde
 [x] App Phase B: Projekte als frei gewählte Songordner umgebaut (Build 38)
-[ ] App Phase C: TapTool und Renderer in der App (dann auch für Songordner ausserhalb von Songs/; bis dahin laufen die .bat-Dateien nur mit Songs/)
+[x] App Phase C1: TapTool und Renderer in der App (Build 39): TapTool als Ansicht für jeden Songordner, Prüfbilder, Entwurf 720p und Final 4K60 mit Fortschritt, Abbrechen und Prüfung. Textspur Scheissegal aus der App Byte für Byte identisch mit B22 (2026-11-29)
+[ ] App Phase C2: Renderer aufteilen in Engine und Effekt-Drehbuch pro Song (Voraussetzung für Claude in der App, Phase D)
+[ ] App Phase D: Claude in der App
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
 EIGENE EINTRÄGE
@@ -44,6 +46,7 @@ Wichtig
 - Textspur standardmässig 4K (3840x2160) mit 60 fps (28.11.2026); Hintergrund sind meist Cover oder Standbilder, der Text ist die einzige Bewegung
 - Erster Song ist Scheissegal (28.11.2026): alles Neue wird direkt damit gebaut, keine Zwischentests mit Platzhaltern. Song und Text in Songs/, Hintergrundbilder (mit Tiefenkarte) in Downloads
 - Projekte (F10, Housi 2026-11-29): jeder Song ist ein frei gewählter Ordner, egal wo (zum Beispiel im Musikprojekt). Lyricster merkt sich nur die Liste, liest Unterordner mit, verschiebt und löscht nichts; Renders und Videos kommen in den Unterordner Render. Grund: Housi komponiert selbst und will alle Dateien eines Songs zusammenhalten
+- Renderformate (Housi 2026-11-29): Entwürfe brauchen kein 4K. «Entwurf 720p» (30 fps, mit Ton, rund 2,5 Minuten) zum Anschauen, «Final 4K60» für das fertige Video
 - Abweichung von Regelwerk E15 (Housi, 2026-11-29): In Versionen/ bleibt nur der neueste Installer, ältere kommen beim Bauen in den Papierkorb. Auf GitHub nimmt Housi alte Releases selbst herunter
 - Abweichung von Regelwerk P18 (Housi, 2026-11-28): kein Zoom per Mausrad und keine Skalierung mit dem Fenster. Das Fenster bleibt, wie Housi es zieht oder maximiert (Vollbild bleibt Vollbild); die Grösse der Oberfläche stellt Housi in Einstellungen > HUD-Grösse in Prozent ein (75 bis 200 %)
 - Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)

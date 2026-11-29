@@ -1,11 +1,11 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Version der App. Claude zählt bei jeder Änderung hoch (Regelwerk: Format X.Y.Z.R, Claude erhöht nur Z und R,
 // X und Y bestimmt Housi). bauen.bat liest Version und Build von hier.
 'use strict';
 module.exports = {
   name: 'Lyricster',
-  version: '0.2.3.0',
-  build: 38,
+  version: '0.2.4.0',
+  build: 39,
   date: '2026-11-29',
   phase: 'Pre-Alpha',
   repo: 'housi666/Lyricster'

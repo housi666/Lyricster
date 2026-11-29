@@ -1,10 +1,14 @@
-// Lyricster · Renderer · v0.2.0.0 · Build 22 · 2026-11-28
+// Lyricster · Renderer · v0.2.4.0 · Build 39 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
 //   node Tools/render.js Scheissegal                 ganze Textspur in 4K60 + Vorschau 1080p mit Ton
 //   node Tools/render.js Scheissegal --frames 13.5,20 nur Einzelbilder (PNG, 1280x720) zum Prüfen
 //   node Tools/render.js Scheissegal --ass            nur die Effektdatei (.ass) schreiben
+//   --dir <Songordner>   Song aus einem frei gewählten Ordner (Name = Ordnername), sonst Songs/<Song>
+//   --format entwurf     schneller Entwurf 720p30 mit Ton statt 4K60 und Vorschau
+//   --build B39          Build im Dateinamen (Standard B22); gibt es die Datei schon, kommt -2, -3 … dazu
+//   Umgebung: LYR_FFMPEG = Pfad zu ffmpeg (App), LYR_PROGRESS=1 = Fortschritt als Zeilen «@@progress …» (App)
 //
 // Ablauf: Node berechnet jedes Bild (Position, Grösse, Deckkraft, Wackeln, Glow, Glitch) und schreibt es als
 // ASS-Ereignis; ffmpeg (libass) zeichnet das auf Schwarz und kodiert H.264 BT.709.
@@ -17,14 +21,17 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
-const song = argv.find(a => !a.startsWith('--')) || 'Scheissegal';
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const SONG_DIR = path.join(ROOT, 'Songs', song);
+const optVals = new Set(['dir', 'build', 'frames', 'format'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const DIR_ARG = typeof opt('dir') === 'string' ? path.resolve(opt('dir')) : null;
+const song = DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
+const SONG_DIR = DIR_ARG || path.join(ROOT, 'Songs', song);
 const OUT_DIR = path.join(SONG_DIR, 'Render');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // ---------- ffmpeg finden ----------
 function findFfmpeg() {
+  if (process.env.LYR_FFMPEG && fs.existsSync(process.env.LYR_FFMPEG)) return process.env.LYR_FFMPEG;
   const r = spawnSync('ffmpeg', ['-version']); if (!r.error) return 'ffmpeg';
   const base = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Packages');
   const stack = [base];
@@ -65,7 +72,22 @@ const font = loadFont(FONT_FILE);
 // ---------- Song laden ----------
 const timing = JSON.parse(fs.readFileSync(path.join(SONG_DIR, song + '_Timing.json'), 'utf8'));
 const LINES = timing.lines.map((l, i) => ({ ...l, i }));
-const wavPath = path.join(SONG_DIR, timing.audio);
+// Audio: wie im Timing angegeben, sonst gleicher Dateiname in einem Unterordner (Musikprojekt mit Mixdown/ usw.)
+function findAudio(name) {
+  const direct = path.join(SONG_DIR, name);
+  if (fs.existsSync(direct)) return direct;
+  const want = path.basename(name).toLowerCase(), stack = [[SONG_DIR, 0]];
+  while (stack.length) {
+    const [d, depth] = stack.pop();
+    let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (_) { continue; }
+    for (const e of ents) {
+      if (e.isFile() && e.name.toLowerCase() === want) return path.join(d, e.name);
+      if (e.isDirectory() && depth < 3 && !/^(sicherung|gespeichert|render)$/i.test(e.name)) stack.push([path.join(d, e.name), depth + 1]);
+    }
+  }
+  throw new Error('Audiodatei «' + name + '» nicht gefunden in ' + SONG_DIR);
+}
+const wavPath = findAudio(timing.audio);
 
 // ---------- Beats aus der WAV ----------
 function analyse(file, bpm) {
@@ -592,11 +614,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 function run(ff, args, cwd, label) {
   return new Promise((res, rej) => {
     const p = spawn(ff, args, { cwd }); let last = '', tail = '';
-    p.stderr.on('data', d => { const s = d.toString(); tail = (tail + s).slice(-3000); const m = s.match(/time=(\S+).*speed=\s*(\S+)/); if (m && m[1] !== last) { last = m[1]; process.stdout.write(`\r${label} ${m[1]} von ${cs(DUR * 1000)}  (${m[2]})   `); } });
+    p.stderr.on('data', d => { const s = d.toString(); tail = (tail + s).slice(-3000); const m = s.match(/time=(\S+).*speed=\s*(\S+)/); if (m && m[1] !== last) { last = m[1];
+      if (process.env.LYR_PROGRESS) { const t = m[1].split(':').map(Number); process.stdout.write(`@@progress ${label.trim()} ${(t[0] * 3600 + t[1] * 60 + t[2]).toFixed(2)} ${DUR.toFixed(2)} ${m[2]}\n`); }
+      else process.stdout.write(`\r${label} ${m[1]} von ${cs(DUR * 1000)}  (${m[2]})   `); } });
     p.on('close', c => { process.stdout.write('\n'); c ? rej(new Error(`ffmpeg ${label} Fehler ${c}\n${tail}`)) : res(); });
   });
 }
-const fontsRel = path.relative(OUT_DIR, path.join(__dirname, 'fonts')).replace(/\\/g, '/');
+// Schriften relativ zum Render-Ordner; liegt der Song auf einem anderen Laufwerk, absolut mit maskiertem Doppelpunkt
+const fontsRel = (() => { const r = path.relative(OUT_DIR, path.join(__dirname, 'fonts')).replace(/\\/g, '/'); return path.isAbsolute(r) ? "'" + r.replace(':', '\\:') + "'" : r; })();
 const subF = assName => `subtitles=${assName}:fontsdir=${fontsRel}`;
 const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
@@ -622,14 +647,30 @@ const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc'
     }
     console.log('Prüfbilder in ' + dir); return;
   }
-  // Build-Nummer im Namen: alte Fassungen bleiben unberührt (auch wenn sie gerade in Magix offen sind)
-  const BUILD = 'B22';
-  const master = `${song}_Textspur_4K60_${BUILD}.mp4`;
-  await run(ff, ['-y', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=${DUR.toFixed(3)},format=rgb24`,
+  // Build-Nummer im Namen: alte Fassungen bleiben unberührt (auch wenn sie gerade in Magix offen sind).
+  // Gibt es die Datei schon, kommt -2, -3 … dazu: es wird nie etwas überschrieben
+  const BUILD = typeof opt('build') === 'string' ? opt('build').replace(/[^A-Za-z0-9-]/g, '') : 'B22';
+  // Entwurf (Housi 2026-11-29): schnell zum Anschauen, 720p mit 30 Bildern pro Sekunde, mit Ton, eine Datei
+  if (opt('format') === 'entwurf') {
+    let sx = '';
+    for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
+    const draft = `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`;
+    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master: draft, fps: 30 }));
+    await run(ff, ['-n', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${DUR.toFixed(3)},format=rgb24`, '-i', path.relative(OUT_DIR, wavPath),
+      '-map', '0:v', '-map', '1:a', '-vf', `${subF(assName)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf');
+    console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
+    return;
+  }
+  let suffix = '';
+  for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Textspur_4K60_${BUILD}${suffix}.mp4`)) || fs.existsSync(path.join(OUT_DIR, `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4`)); i++) suffix = '-' + i;
+  const master = `${song}_Textspur_4K60_${BUILD}${suffix}.mp4`;
+  if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4` }));
+  await run(ff, ['-n', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=${DUR.toFixed(3)},format=rgb24`,
     '-vf', `${subF(assName)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-g', '120', '-bf', '2', ...COLOR, '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
-  const prev = `${song}_Vorschau_1080p_mitTon_${BUILD}.mp4`;
-  await run(ff, ['-y', '-hide_banner', '-i', master, '-i', path.relative(OUT_DIR, wavPath), '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080',
+  const prev = `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4`;
+  await run(ff, ['-n', '-hide_banner', '-i', master, '-i', path.relative(OUT_DIR, wavPath), '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080',
     '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', ...COLOR, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', prev], OUT_DIR, 'Vorschau');
   console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, prev)}`);
 })().catch(e => { console.error(e.message); process.exit(1); });

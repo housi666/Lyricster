@@ -1,4 +1,4 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3). Housi wählt für jeden Song einen eigenen Ordner, egal wo
 // (Entscheid 2026-11-29, F10): Lyricster merkt sich nur die Liste der Ordner und findet Audio, Bilder, Videos und
 // Textdateien auch in Unterordnern. Renders kommen später in den Unterordner Render.
@@ -71,6 +71,16 @@ function newest(dir, re) {
   return best;
 }
 
+// Render/: fertige Videos (neueste zuerst) und Prüfbilder
+function listRender(dir) {
+  const rd = path.join(dir, 'Render'), pd = path.join(rd, 'Pruefbilder');
+  const info = (d, f) => { const st = fs.statSync(path.join(d, f)); return { file: f, size: st.size, time: st.mtimeMs }; };
+  let videos = [], checks = [];
+  try { videos = fs.readdirSync(rd).filter(f => /\.mp4$/i.test(f)).map(f => info(rd, f)).sort((a, b) => b.time - a.time).map(x => ({ ...x, file: 'Render/' + x.file })); } catch (_) {}
+  try { checks = fs.readdirSync(pd).filter(f => /\.png$/i.test(f)).sort().map(f => 'Render/Pruefbilder/' + f); } catch (_) {}
+  return { videos, checks };
+}
+
 function status(id) {
   const dir = dirOf(id);
   if (!dir) return null;
@@ -99,7 +109,7 @@ function status(id) {
     audios, images, videos,
     background: project && project.background && images.includes(project.background) ? project.background : null,
     depthMap: project && project.depthMap && images.includes(project.depthMap) ? project.depthMap : null,
-    track: track && track.file, video: video && video.file,
+    track: track && track.file, video: video && video.file, ...(r => ({ renders: r.videos, checks: r.checks }))(listRender(dir)),
     truncated: files.length >= MAX_FILES
   };
 }

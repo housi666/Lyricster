@@ -1,9 +1,9 @@
 <!doctype html>
-<!-- Lyricster · v0.2.3.0 · Build 38 · 2026-11-29 -->
+<!-- Lyricster · v0.2.4.0 · Build 39 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: lyr-media:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: lyr-media:; media-src lyr-media:; frame-src http://127.0.0.1:*; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'none'">
 <title>Lyricster</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -31,8 +31,7 @@
     <button id="b-tips">Tipps</button>
     <button id="b-changelog">Changelog</button>
   </div>
-  <div class="note">TapTool und Renderer kommen in Phase C in die App.
-    Bis dahin laufen sie wie gewohnt über «TapTool starten.bat» und «Textspur rendern.bat».</div>
+  <div class="note">Unter «Projekte» wählst du deine Songordner. Dort tippst du das Timing im TapTool und renderst die Textspur.</div>
   <div class="tools" id="tools"><span class="dot"></span><span id="ff">Prüfe ffmpeg …</span></div>
 </main>
 
@@ -61,10 +60,27 @@
   <div class="panels">
     <section class="panel"><h3 class="sh">Audio</h3><div id="pv-audio"></div></section>
     <section class="panel"><h3 class="sh">Text und Timing</h3><div id="pv-text"></div></section>
+    <section class="panel wide"><h3 class="sh">Textspur</h3><div id="pv-render"></div></section>
     <section class="panel wide"><h3 class="sh">Bilder</h3><div class="thumbs" id="pv-images"></div></section>
     <section class="panel wide"><h3 class="sh">Videos</h3><div id="pv-videos"></div></section>
   </div>
 </main>
+
+<main id="tap" class="view tapview" hidden>
+  <div class="vhead">
+    <button id="tv-back">‹ Projekt</button>
+    <h1 id="tv-name"></h1>
+    <span class="dim small">TapTool · speichert jede Änderung sofort im Songordner, mit Sicherung</span>
+  </div>
+  <iframe id="tv-frame" title="TapTool" allow="autoplay"></iframe>
+</main>
+
+<div id="rbar" hidden>
+  <div class="rinfo"><b id="rb-name"></b> <span id="rb-msg"></span></div>
+  <div class="bar"><i id="rb-fill"></i></div>
+  <span id="rb-eta" class="dim small"></span>
+  <button id="rb-cancel">Abbrechen</button>
+</div>
 
 <div id="drop"><div><span id="drop-text">Dateien hier ablegen</span><br><span class="sub" id="drop-sub"></span></div></div>
 

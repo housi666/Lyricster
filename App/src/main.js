@@ -1,14 +1,19 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
-// Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, siehe Konzept.md)
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
 const { app, BrowserWindow, ipcMain, shell, nativeTheme, Menu, screen, dialog, protocol, nativeImage, net } = require('electron');
-const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), { pathToFileURL } = require('url');
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), { pathToFileURL } = require('url'), { Readable } = require('stream');
 const APP = require('./version');
 const CHANGELOG = require('./changelog');
 const LEGAL = require('./legal');
 const upd = require('./update');
 const prj = require('./projects');
+const rnd = require('./render');
+
+// TapTool und Renderer (Tools/): beim Entwickeln direkt aus dem Projektordner, installiert aus resources\lyr
+const TOOLS_ROOT = app.isPackaged ? path.join(process.resourcesPath, 'lyr') : path.join(__dirname, '..', '..');
+let tapPort = 0;
 
 // Eigenes Protokoll für Bilder aus den Songordnern (Vorschaubilder), nur lesend und nur innerhalb des Projektordners
 protocol.registerSchemesAsPrivileged([{ scheme: 'lyr-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -107,6 +112,13 @@ function createWindow() {
   win.on('move', rememberBounds);
   win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
   win.on('enter-full-screen', rememberBounds); win.on('leave-full-screen', rememberBounds);
+  win.on('close', e => {
+    if (!rnd.busy() || win.forceClose) return;
+    const c = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Weiter rendern', 'Abbrechen und beenden'], defaultId: 0, cancelId: 0,
+      title: 'Lyricster', message: 'Es läuft noch ein Render.', detail: 'Beim Beenden wird er abgebrochen; die angefangene Datei wird gelöscht.' });
+    if (c === 0) { e.preventDefault(); return; }
+    for (const j of rnd.state().jobs) if (j.state === 'läuft') rnd.cancel(j.id);
+  });
   win.once('ready-to-show', () => { if (settings.window && settings.window.max) win.maximize(); win.show(); });
   // Nur beim Entwickeln: Bildschirmfoto für Claude (LYR_SHOT=Datei, LYR_SHOT_JS=Skript vor dem Foto)
   if (!app.isPackaged && process.env.LYR_SHOT) win.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -147,6 +159,7 @@ ipcMain.handle('upd:cancel', () => upd.cancel());
 ipcMain.handle('upd:install', async () => {
   const s = upd.state();
   if (s.phase !== 'ready' || !s.localFile || !fs.existsSync(s.localFile)) return false;
+  if (rnd.busy()) return false;   // erst installieren, wenn kein Render mehr läuft
   // Der Installer übernimmt; Lyricster schliesst sich, damit die Dateien ersetzt werden können
   const err = await shell.openPath(s.localFile);
   if (err) return false;
@@ -191,7 +204,9 @@ const thumbs = new Map();
 function mediaResponse(req) {
   const u = new URL(req.url), parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const file = parts.length >= 2 ? prj.mediaPath(parts[0], parts.slice(1).join('/')) : null;
-  if (!file || !fs.existsSync(file) || prj.kindOf(file) !== 'image') return new Response('nicht gefunden', { status: 404 });
+  const kind = file && fs.existsSync(file) ? prj.kindOf(file) : null;
+  if (kind === 'video') return videoResponse(req, file);
+  if (kind !== 'image') return new Response('nicht gefunden', { status: 404 });
   if (u.searchParams.get('thumb')) {
     const st = fs.statSync(file), key = file + '|' + st.mtimeMs;
     if (!thumbs.has(key)) { const img = nativeImage.createFromPath(file); thumbs.set(key, img.isEmpty() ? null : img.resize({ width: 480, quality: 'good' }).toJPEG(82)); }
@@ -201,12 +216,65 @@ function mediaResponse(req) {
   return net.fetch(pathToFileURL(file).toString());
 }
 
+function videoResponse(req, file) {
+  const size = fs.statSync(file).size, type = /\.webm$/i.test(file) ? 'video/webm' : 'video/mp4';
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+  if (!m) return new Response(Readable.toWeb(fs.createReadStream(file)), { status: 200, headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' } });
+  const start = m[1] ? Number(m[1]) : 0, end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status: 206,
+    headers: { 'content-type': type, 'content-length': String(end - start + 1), 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes' } });
+}
+
+// ---------- TapTool (Phase C): der bisherige Server läuft in der App, nur auf 127.0.0.1 ----------
+function startTapServer() {
+  const { createTapServer } = require(path.join(TOOLS_ROOT, 'Tools', 'server.js'));
+  const srv = createTapServer({
+    root: TOOLS_ROOT, appMode: true,
+    resolve: id => { const d = prj.dirOf(id); return d ? { dir: d, name: path.basename(d) } : null; },
+    list: () => [],
+    audioOf: id => { const s = prj.status(id); return s && s.audio ? path.basename(s.audio.file) : null; }
+  });
+  // fester Port, damit das TapTool seine Latenz im Browser-Speicher behält; ist er besetzt, ein freier
+  srv.on('error', () => srv.listen(0, '127.0.0.1'));
+  srv.on('listening', () => { tapPort = srv.address().port; });
+  srv.listen(5178, '127.0.0.1');
+}
+ipcMain.handle('tap:url', safe(async (id, newText) => {
+  const s = prj.status(id); if (!s || s.missing) throw new Error('Projekt nicht gefunden');
+  if (!tapPort) throw new Error('TapTool startet noch, bitte gleich nochmals');
+  if (!s.text) {
+    if (!newText) return { needText: true, hasAudio: !!s.audio };
+    const r = await net.fetch(`http://127.0.0.1:${tapPort}/api/newtext?song=${encodeURIComponent(id)}`, { method: 'POST' });
+    if (!r.ok) throw new Error(await r.text());
+  }
+  const q = new URLSearchParams({ id, song: s.name }); if (newText) q.set('text', '1');
+  return { url: `http://127.0.0.1:${tapPort}/Tools/tap.html?${q}` };
+}));
+
+// ---------- Rendern (Phase C) ----------
+const sendRender = st => { if (win && !win.isDestroyed()) win.webContents.send('rnd:state', st); };
+ipcMain.handle('rnd:state', safe(() => rnd.state()));
+ipcMain.handle('rnd:frames', safe((id, times) => {
+  const s = prj.status(id); if (!s || s.missing || !s.timing) throw new Error('Für Prüfbilder braucht es ein Timing');
+  const t = (Array.isArray(times) ? times : []).map(Number).filter(x => x >= 0 && x < 3600).slice(0, 12);
+  if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben, z. B. 13.5, 20');
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, kind: 'frames', times: t });
+}));
+ipcMain.handle('rnd:full', safe((id, format) => {
+  const s = prj.status(id); if (!s || s.missing || !s.timing) throw new Error('Zum Rendern braucht es ein Timing');
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
+}));
+ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
+ipcMain.handle('prj:openFile', safe((id, rel) => { const f = prj.mediaPath(id, rel); if (f && fs.existsSync(f)) shell.openPath(f); }));
+
 // ---------- Start ----------
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   loadSettings(); applyTheme();
   setupProjects();
   protocol.handle('lyr-media', mediaResponse);
+  rnd.setup({ renderJs: path.join(TOOLS_ROOT, 'Tools', 'render.js'), ffmpeg: ffmpegPath(), build: APP.build, toolsRoot: TOOLS_ROOT }, sendRender);
+  startTapServer();
   createWindow();
   if (settings.autoUpdate) setTimeout(() => upd.check(), 1500);   // nur suchen, nie automatisch herunterladen
 });

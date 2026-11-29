@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.2.0.0 · Build 24 · 2026-11-28 -->
+<!-- Lyricster · v0.2.4.0 · Build 39 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -204,7 +204,9 @@
 <script src="/Tools/shine.js"></script>
 <script>
 const SONG = new URLSearchParams(location.search).get('song');
-const DIR = '/Songs/' + encodeURIComponent(SONG || '') + '/';
+// In der App (Phase C) kommt jeder Song aus einem frei gewählten Ordner: id = Projekt-Kennung, song = Name des Songs
+const PID = new URLSearchParams(location.search).get('id') || SONG;
+const DIR = '/Songs/' + encodeURIComponent(PID || '') + '/';
 const ZOOM_SPAN = 8;          // Sekunden im Zoom-Fenster
 const PEAK_STEP = 0.01;       // Auflösung der Wellenform in Sekunden
 const LAG_KEY = 'lyricvideo.lagMs';
@@ -286,7 +288,7 @@ async function init() {
   // gespeichertes Timing übernehmen: Zeile für Zeile in Reihenfolge zugeordnet, auch wenn der Text
   // inzwischen leicht geändert, geteilt oder zusammengefügt wurde (z. B. im Editor)
   try {
-    const saved = await (await fetch('/api/timing?song=' + encodeURIComponent(SONG), { cache: 'no-store' })).json();
+    const saved = await (await fetch('/api/timing?song=' + encodeURIComponent(PID), { cache: 'no-store' })).json();
     if (lag == null && saved.lagMs != null) lag = saved.lagMs;
     if (Array.isArray(saved.markers)) markers = saved.markers.filter(t => typeof t === 'number');
     if (Array.isArray(saved.lines)) transferTimes(saved.lines, lines);
@@ -308,7 +310,7 @@ async function init() {
   $('loading').remove();
   requestAnimationFrame(draw);
   if (new URLSearchParams(location.search).get('text') === '1') {
-    history.replaceState(null, '', '?song=' + encodeURIComponent(SONG));
+    { const q = new URLSearchParams(location.search); q.delete('text'); history.replaceState(null, '', '?' + q); }
     openText();
   }
 }
@@ -348,7 +350,7 @@ async function save() {
   clearTimeout(saveTimer);
   const data = buildData();
   try {
-    const res = await fetch('/api/timing?song=' + encodeURIComponent(SONG), { method: 'POST', body: JSON.stringify(data, null, 1) });
+    const res = await fetch('/api/timing?song=' + encodeURIComponent(PID), { method: 'POST', body: JSON.stringify(data, null, 1) });
     if (!res.ok) throw new Error(await res.text());
     $('status').textContent = 'gespeichert ' + new Date().toLocaleTimeString('de-CH');
   } catch (e) {
@@ -567,7 +569,7 @@ $('prevbtn').onclick = togglePreview;
 // ---------- Speichern und Laden ----------
 async function snapshot(label) {
   await save();
-  const res = await fetch('/api/snapshot?song=' + encodeURIComponent(SONG),
+  const res = await fetch('/api/snapshot?song=' + encodeURIComponent(PID),
     { method: 'POST', body: JSON.stringify(buildData(label), null, 1) });
   if (!res.ok) throw new Error(await res.text());
   return res.text();
@@ -592,7 +594,7 @@ async function openVersions() {
   $('versions').classList.add('open');
   const box = $('vlist');
   box.textContent = 'wird geladen …';
-  const list = await (await fetch('/api/versions?song=' + encodeURIComponent(SONG), { cache: 'no-store' })).json();
+  const list = await (await fetch('/api/versions?song=' + encodeURIComponent(PID), { cache: 'no-store' })).json();
   box.textContent = list.length ? '' : 'Noch nichts gespeichert.';
   for (const v of list) {
     const row = document.createElement('div');
@@ -613,7 +615,7 @@ async function loadVersion(v) {
   if (!confirm('Stand vom ' + fmtDate(v.time) + (v.label ? ' («' + v.label + '»)' : '') + ' laden?\nDein aktueller Stand wird vorher als «vor Laden» gespeichert.')) return;
   try {
     await snapshot('vor Laden');
-    const q = new URLSearchParams({ song: SONG, kind: v.kind, file: v.file });
+    const q = new URLSearchParams({ song: PID, kind: v.kind, file: v.file });
     const res = await fetch('/api/version?' + q, { cache: 'no-store' });
     if (!res.ok) throw new Error('Datei nicht gefunden');
     applyTiming(await res.json());
@@ -1054,7 +1056,7 @@ function transferTimes(oldL, newL) {
 
 // ---------- Text: speichern, rückgängig ----------
 async function writeText(text, base) {
-  const res = await fetch('/api/text?song=' + encodeURIComponent(SONG), { method: 'POST', body: JSON.stringify({ base, text }) });
+  const res = await fetch('/api/text?song=' + encodeURIComponent(PID), { method: 'POST', body: JSON.stringify({ base, text }) });
   if (res.status === 409) throw new Error('Die Textdatei wurde ausserhalb vom TapTool geändert (z. B. im Editor).\nSeite neu laden (F5), dann nochmals.');
   if (!res.ok) throw new Error(await res.text());
 }

@@ -1,4 +1,4 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Rechtstexte von Housi (Fassung 29.11.2026). Quelle sind die Dateien «Lyricster – Nutzungsbedingungen.txt» und
 // «Lyricster – Datenschutzerklärung.txt» im Projektordner; bauen.js kopiert sie bei jedem Bau nach src/legal/.
 // Aufbau der Dateien: Zeile 1 Titel, Zeile 2 «FASSUNG VOM …», «1. …» = Abschnitt, «- …» = Aufzählung, Leerzeile = Absatz.
