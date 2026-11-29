@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
 // Schreibwerkzeug für Songtexte (Housi 29.11.2026): eine Datei für Video und Textblatt. Lesen der Zeilendatei,
 // Reparatur zusammengewürfelter Notizen, Import (TXT, DOCX, PDF über pdf.js) und Export als DOCX und PDF im Layout
 // von Housis Textblatt (Vorlage «Housi - Scheissegal.pdf», 04.07.2026): Kopf mit Titel und Datum auf jeder Seite,
@@ -30,7 +30,25 @@ const typo = s => String(s).replace(/'/g, '’');                       // im Te
 const today = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
 function sheetInfo(text, song) {
   const p = parse(text), m = p.meta;
-  return { ...p, title: `${m.kuenstler || 'Housi'} - ${m.titel || song}`, date: m.datum || today(), bpm: m.bpm ? `${m.bpm} bpm` : '', tuning: m.stimmung || '' };
+  return { ...p, title: `${m.kuenstler || 'Housi'} - ${m.titel || song}`, date: m.datum || today(), bpm: m.bpm ? `${m.bpm} bpm` : '', tuning: m.stimmung || '', version: m.version ? 'Version ' + m.version : '' };
+}
+
+// ---------- Version des Songtexts (Housi 29.11.2026, Abweichung vom Regelwerk: zwei Zahlen) ----------
+// @version X.Y: X bestimmt Housi; Y zählt Lyricster bei jeder Änderung hoch. Ändert Housi X, beginnt Y wieder bei 0.
+// Ohne Version beginnt es bei 1.0. Gleiche Regel im TapTool (Tools/server.js).
+const VER_RE = /^@version[ \t]*(\d+)(?:\.(\d+))?[ \t]*$/mi;
+function versionBump(oldText, newText) {
+  const nt = String(newText || ''), eol = /\r\n/.test(nt) ? '\r\n' : '\n';
+  const vo = VER_RE.exec(oldText || ''), vn = VER_RE.exec(nt);
+  const body = t => String(t || '').replace(/^﻿/, '').split(/\r?\n/).filter(l => !/^@version\b/i.test(l.trim())).map(l => l.trimEnd()).join('\n').trim();
+  let x, y;
+  if (!vo) { x = vn ? Number(vn[1]) : 1; y = 0; }
+  else if (vn && Number(vn[1]) !== Number(vo[1])) { x = Number(vn[1]); y = 0; }
+  else { x = Number(vo[1]); y = Number(vo[2] || 0) + (body(oldText) !== body(nt) ? 1 : 0); }
+  const line = `@version ${x}.${y}`;
+  if (vn) return nt.replace(VER_RE, line);
+  const ls = nt.split(/\r?\n/); let i = -1; ls.forEach((l, k) => { if (l.trim().startsWith('@')) i = k; });
+  ls.splice(i + 1, 0, line); return ls.join(eol);
 }
 
 // ---------- Reparatur ----------
@@ -101,8 +119,8 @@ function repair(raw, opts = {}) {
   if (junk) note(junk + ' leere oder Seitenzahl-Zeile(n) entfernt');
   if (spaces) note('Leerzeichen und Tabulatoren aufgeräumt');
   const head = [];
-  for (const k of ['audio', 'bpm', 'datum', 'stimmung', 'kuenstler', 'titel']) if (meta[k]) head.push(`@${k} ${meta[k]}`);
-  for (const [k, v] of Object.entries(meta)) if (!['audio', 'bpm', 'datum', 'stimmung', 'kuenstler', 'titel'].includes(k)) head.push(`@${k} ${v}`);
+  for (const k of ['audio', 'bpm', 'datum', 'stimmung', 'kuenstler', 'titel', 'version']) if (meta[k]) head.push(`@${k} ${meta[k]}`);
+  for (const [k, v] of Object.entries(meta)) if (!['audio', 'bpm', 'datum', 'stimmung', 'kuenstler', 'titel', 'version'].includes(k)) head.push(`@${k} ${v}`);
   const text = (head.length ? head.join('\n') + '\n\n' : '') + tidy.join('\n') + '\n';
   return { text, changes: ch };
 }
@@ -212,7 +230,7 @@ function printTemplates(S) {
   const st = 'font-family:Arial,Helvetica,sans-serif;font-size:11pt;font-weight:700;width:100%;margin:0 2.54cm;display:flex;justify-content:space-between;-webkit-print-color-adjust:exact';
   return {
     headerTemplate: `<div style="${st};padding-top:0.82cm"><span>${esc(S.title)}</span><span>${esc(S.date)}</span></div>`,
-    footerTemplate: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;width:100%;margin:0 1.75cm 1.0cm;text-align:right"><span class="pageNumber"></span></div>`
+    footerTemplate: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;width:100%;margin:0 1.75cm 1.0cm 2.54cm;display:flex;justify-content:space-between"><span>${esc(S.version)}</span><span class="pageNumber"></span></div>`
   };
 }
 
@@ -250,7 +268,7 @@ function toDocx(text, song) {
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;
   const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${para(run(S.title, true) + tab(true) + run(S.date, true), `<w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs>`)}</w:hdr>`;
-  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr>${RF}</w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr>${RF}</w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr>${RF}</w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr>${RF}</w:rPr><w:t>1</w:t></w:r><w:r><w:rPr>${RF}</w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs></w:pPr>${S.version ? run(S.version) : ''}${tab()}<w:r><w:rPr>${RF}</w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr>${RF}</w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr>${RF}</w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr>${RF}</w:rPr><w:t>1</w:t></w:r><w:r><w:rPr>${RF}</w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>${RF}<w:lang w:val="de-CH"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
   return zip([
     ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'],
@@ -268,4 +286,4 @@ function freeName(dir, base, ext) {
   return f;
 }
 
-module.exports = { parse, repair, importFile, sheetHtml, sheetInfo, printTemplates, toDocx, freeName, unzip, docxToText, pdfToText };
+module.exports = { versionBump, parse, repair, importFile, sheetHtml, sheetInfo, printTemplates, toDocx, freeName, unzip, docxToText, pdfToText };

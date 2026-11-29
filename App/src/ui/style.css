@@ -1,4 +1,4 @@
-/* Lyricster · v0.3.4.1 · Build 61 · 2026-11-29
+/* Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -281,7 +281,7 @@ html:not(.light) .panel, html:not(.light) .pcard, html:not(.light) #chat, html:n
 .t-write { --c:#e8a33d; } .w-take { --c:#2ee66b; } .w-open { --c:#4d8dff; }
 .wgrid { display:grid; grid-template-columns:minmax(320px, 1fr) minmax(360px, 1fr); gap:16px; margin-top:10px; align-items:start; }
 .wedit { display:flex; flex-direction:column; gap:8px; }
-.wmeta { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; } .wmeta label { display:flex; flex-direction:column; font-size:11.5px; color:var(--soft); gap:3px; }
+.wmeta { display:grid; grid-template-columns:repeat(4, 1fr) 0.6fr; gap:8px; } .wmeta label { display:flex; flex-direction:column; font-size:11.5px; color:var(--soft); gap:3px; }
 .wmeta .inp { font-size:13.5px; padding:6px 9px; }
 #wv-text { min-height:62vh; resize:vertical; font-size:14.5px; line-height:1.55; font-family:Inter, system-ui, sans-serif; }
 .wprev { background:color-mix(in srgb, var(--sec, #e8a33d) 6%, var(--bg)); border:1px solid var(--line); border-radius:12px; padding:14px; max-height:78vh; overflow:auto; }
@@ -291,3 +291,4 @@ html:not(.light) .panel, html:not(.light) .pcard, html:not(.light) #chat, html:n
 .wchanges { margin:6px 0 10px 18px; font-size:13px; } .wpre { width:100%; min-height:40vh; font-family:Inter, system-ui, sans-serif; font-size:13px; line-height:1.5; }
 @media (max-width:980px) { .wgrid { grid-template-columns:1fr; } }
 .wdate { display:flex; gap:6px; } .wdate .inp { flex:1; min-width:0; } #wm-heute { --c:#e8a33d; padding:5px 10px; font-size:12px; }
+.sh-foot { display:flex; justify-content:space-between; font-size:12px; margin-top:26px; color:#333; }

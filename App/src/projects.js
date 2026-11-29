@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -313,18 +313,20 @@ function readLineText(id) {
 }
 function saveLineText(id, text, baseMtime, APP) {
   const e = need(id), name = nameOf(e), cur = textPath(id), f = cur || path.join(e.dir, name + '.txt');
-  let eol = '\r\n';
+  let eol = '\r\n', old = null;
   if (fs.existsSync(f)) {
-    const st = fs.statSync(f), old = fs.readFileSync(f, 'utf8');
+    const st = fs.statSync(f); old = fs.readFileSync(f, 'utf8').replace(/^﻿/, '');
     if (baseMtime && Math.abs(st.mtimeMs - baseMtime) > 2) throw new Error('Die Zeilendatei wurde inzwischen ausserhalb geändert (z. B. im TapTool oder von Claude). Lade den Text neu, bevor du speicherst.');
     if (!/\r\n/.test(old) && /\n/.test(old)) eol = '\n';
     const bdir = path.join(e.dir, 'Sicherung'); fs.mkdirSync(bdir, { recursive: true });
     fs.copyFileSync(f, path.join(bdir, path.basename(f, '.txt') + '_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt'));
   }
-  const body = String(text).replace(/\r\n?/g, '\n').replace(/\n/g, eol);
+  // Version des Songtexts: jede Änderung zählt die zweite Zahl hoch (Housi 29.11.2026)
+  const norm = require('./lyrics').versionBump(old, String(text).replace(/\r\n?/g, '\n'));
+  const body = norm.replace(/\n/g, eol);
   const tmp = f + '.tmp'; fs.writeFileSync(tmp, body, 'utf8'); fs.renameSync(tmp, f);
   if (!cur) { try { writeProject(id, { textFile: path.basename(f) }, APP); } catch (_) {} }
-  return { status: status(id), mtime: fs.statSync(f).mtimeMs, file: path.basename(f) };
+  return { status: status(id), mtime: fs.statSync(f).mtimeMs, file: path.basename(f), text: norm };
 }
 // Weitere Ordner (nur lesen)
 function addFolder(id, dir) {
