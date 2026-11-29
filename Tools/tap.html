@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.4.0 · Build 60 · 2026-11-29 -->
+<!-- Lyricster · v0.3.5.0 · Build 62 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -1069,16 +1069,18 @@ async function writeText(text, base) {
   const res = await fetch('/api/text?song=' + encodeURIComponent(PID), { method: 'POST', body: JSON.stringify({ base, text }) });
   if (res.status === 409) throw new Error('Die Textdatei wurde ausserhalb vom TapTool geändert (z. B. im Editor).\nSeite neu laden (F5), dann nochmals.');
   if (!res.ok) throw new Error(await res.text());
+  return await res.text();   // der geschriebene Text (mit hochgezählter @version)
 }
 const undoStack = [];
 // Neuen Text samt neuer Zeilenliste übernehmen: erst die Datei schreiben, dann erst die Liste ersetzen
 async function commitText(newRaw, newLines, msg, newCur, base) {
   const text = Array.isArray(newRaw) ? newRaw.join(eol) : newRaw;
-  try { await writeText(text, base != null ? base : rawText); }
+  let written = text;
+  try { const w = await writeText(text, base != null ? base : rawText); if (w && w !== 'ok') written = w; }
   catch (e) { alert('Text speichern fehlgeschlagen: ' + e.message); renderList(); return false; }
   undoStack.push({ text: rawText, lines: cloneLines(), cur });
   if (undoStack.length > 30) undoStack.shift();
-  setRaw(text);
+  setRaw(written);
   lines = newLines;
   relink();
   heldIdx = -1;

@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.1 · Build 61 · 2026-11-29
+// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -25,7 +25,7 @@ window.addEventListener('lyr-ready', () => {
   $('wv-back').onclick = back;
 
   // ---------- Kopfangaben (@-Zeilen) ----------
-  const META = ['kuenstler', 'datum', 'bpm', 'stimmung'];
+  const META = ['kuenstler', 'datum', 'bpm', 'stimmung', 'version'];
   const getMeta = k => { const m = new RegExp('^@' + k + '[ \\t]*(.*)$', 'mi').exec(ta.value); return m ? m[1].trim() : ''; };
   function setMeta(k, v) {
     const re = new RegExp('^@' + k + '[ \\t]*.*$', 'mi'), line = v ? '@' + k + ' ' + v : '';
@@ -71,6 +71,7 @@ window.addEventListener('lyr-ready', () => {
         if (b.s) sh.append(el('div', 'sh-sec', b.s.replace(/\s+\d+$/, '')));
         for (const st of b.st) { const p = el('div', 'sh-st'); st.forEach(l => { p.append(el('div', null, l.replace(/'/g, '’'))); lines++; }); sh.append(p); }
       }
+      const foot = el('div', 'sh-foot'); foot.append(el('span', null, m.version ? 'Version ' + m.version : ''), el('span', null, '1')); sh.append(foot);
       $('wv-info').textContent = (fileName || song.name + '.txt') + ' · ' + lines + ' Zeilen in ' + P.blocks.filter(b => b.s).length + ' Songteilen' + (dirty() ? ' · nicht gespeichert' : ' · gespeichert');
       $('wv-save').classList.toggle('on', dirty());
     }, 120);
@@ -81,7 +82,11 @@ window.addEventListener('lyr-ready', () => {
   async function save() {
     const r = await api.save(song.id, ta.value, mtime);
     if (!r.ok) { toast(r.error); return false; }
-    mtime = r.data.mtime; fileName = r.data.file; saved = ta.value; paint(); toast('Gespeichert (vorher gesichert in Sicherung/)'); return true;
+    mtime = r.data.mtime; fileName = r.data.file;
+    if (typeof r.data.text === 'string') ta.value = r.data.text;   // mit hochgezählter @version
+    saved = ta.value; paint();
+    const v = /^@version\s+(\S+)/m.exec(ta.value);
+    toast('Gespeichert' + (v ? ' als Version ' + v[1] : '') + ' (vorher gesichert in Sicherung/)'); return true;
   }
   $('wv-save').onclick = save;
   window.addEventListener('keydown', e => { if (!$('write').hidden && e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });

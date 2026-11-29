@@ -1,4 +1,4 @@
-// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
+// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
 // Lokaler Server für das TapTool
 // Start allein: node Tools/server.js  (oder «TapTool starten.bat» doppelklicken), Songs unter Songs/<Song>/
 // In der App (Phase C): require('./server.js').createTapServer({...}) mit frei gewählten Songordnern
@@ -16,6 +16,23 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.otf': 'font/otf', '.ttf': 'font/ttf', '.svg': 'image/svg+xml',
 };
 const AUDIO_EXT = /\.(wav|mp3|flac|ogg|m4a|aiff?)$/i;
+
+// Version des Songtexts (Housi 29.11.2026): @version X.Y, X bestimmt Housi, Y zählt bei jeder Änderung hoch.
+// Gleiche Regel wie App/src/lyrics.js (versionBump); ohne Version beginnt es bei 1.0
+const VER_RE = /^@version[ \t]*(\d+)(?:\.(\d+))?[ \t]*$/mi;
+function versionBump(oldText, newText) {
+  const nt = String(newText || ''), eol = /\r\n/.test(nt) ? '\r\n' : '\n';
+  const vo = VER_RE.exec(oldText || ''), vn = VER_RE.exec(nt);
+  const body = t => String(t || '').replace(/^﻿/, '').split(/\r?\n/).filter(l => !/^@version\b/i.test(l.trim())).map(l => l.trimEnd()).join('\n').trim();
+  let x, y;
+  if (!vo) { x = vn ? Number(vn[1]) : 1; y = 0; }
+  else if (vn && Number(vn[1]) !== Number(vo[1])) { x = Number(vn[1]); y = 0; }
+  else { x = Number(vo[1]); y = Number(vo[2] || 0) + (body(oldText) !== body(nt) ? 1 : 0); }
+  const line = `@version ${x}.${y}`;
+  if (vn) return nt.replace(VER_RE, line);
+  const ls = nt.split(/\r?\n/); let i = -1; ls.forEach((l, k) => { if (l.trim().startsWith('@')) i = k; });
+  ls.splice(i + 1, 0, line); return ls.join(eol);
+}
 
 // Vor dem Überschreiben: höchstens eine Sicherung pro Minute (Text: pro Sekunde), die letzten 50 bleiben (<Songordner>/Sicherung/)
 const KEEP_BACKUPS = 50;
@@ -164,10 +181,12 @@ function createTapServer(opts) {
         try { now = fs.readFileSync(file, 'utf8').replace(/^﻿/, ''); } catch {}
         if (now !== data.base) { res.writeHead(409); return res.end('Die Textdatei wurde ausserhalb vom TapTool geändert'); }
         backup(file, true);
+        // Version des Songtexts hochzählen (wie im Schreibwerkzeug); das TapTool bekommt den geschriebenen Text zurück
+        const out = versionBump(now, data.text);
         const tmp = file + '.tmp';
-        fs.writeFile(tmp, data.text, 'utf8', err => {
+        fs.writeFile(tmp, out, 'utf8', err => {
           if (err) { res.writeHead(500); return res.end(String(err)); }
-          fs.rename(tmp, file, err2 => { res.writeHead(err2 ? 500 : 200); res.end(err2 ? String(err2) : 'ok'); });
+          fs.rename(tmp, file, err2 => { res.writeHead(err2 ? 500 : 200, { 'content-type': 'text/plain; charset=utf-8' }); res.end(err2 ? String(err2) : out); });
         });
       });
     }

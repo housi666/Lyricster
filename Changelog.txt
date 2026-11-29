@@ -1,5 +1,13 @@
-Lyricster · Changelog · v0.3.4.1 · Build 61 · 2026-11-29
+Lyricster · Changelog · v0.3.5.0 · Build 62 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.5.0 · Build 62 · 29.11.2026 22:27
+- Wunsch Housi: jede Änderung am Songtext zählt eine Versionsnummer hoch, die erste Zahl bestimmt Housi, die zweite Lyricster (bewusste Abweichung vom Regelwerk, nur für Songtexte; Housi: «Songtext / Textblatt»). @version X.Y in der Zeilendatei
+- Regel (versionBump, gleich in App/src/lyrics.js und Tools/server.js): ohne Version 1.0; Inhalt geändert (ohne die @version-Zeile, Zeilenenden egal) → Y+1; X von Housi geändert → X.0; Y von Hand geändert hat keine Wirkung. Zeilenenden der Datei bleiben
+- Schreibwerkzeug: Feld «Version», nach dem Speichern übernimmt der Editor den gespeicherten Text, Meldung «Gespeichert als Version …». TapTool: Server zählt hoch und schickt den geschriebenen Text zurück, das TapTool übernimmt ihn (sonst meldete es beim nächsten Speichern «ausserhalb geändert»). Claude: Anweisung, beim Ändern der Zeilendatei Y selbst hochzuzählen
+- Textblatt: Version unten links in PDF (Fusszeile von Chromium), DOCX (Fusszeile mit Tabulator) und Vorschau; Seitenzahl rechts wie in der Vorlage
+- Getestet: Regeln einzeln (neu, ohne Änderung, Änderung, X auf 2, nur Y von Hand, CRLF), in der App 1.0 → 1.1 → 2.0 → 2.1 mit Feld, TapTool-Speichern über den Server 2.1 → 2.2 (Antwort gleich Datei), PDF-Fusszeile «Version 2.1» links bei 72 pt und Seitenzahl bei 541 pt auf allen drei Seiten, DOCX hin und zurück
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.5.0-Build62.exe (SHA-256 e10e5fda…a80dd9); Build 61 automatisch in den Papierkorb
 
 v0.3.4.1 · Build 61 · 29.11.2026 22:17
 - Wunsch Housi: beim Datum «heute» wählen. Knopf «Heute» neben dem Datumsfeld der Schreibansicht setzt @datum auf das heutige Datum (TT.MM.JJJJ), Vorschau und Export folgen. Getestet in der App: 04.07.2026 → 29.11.2026

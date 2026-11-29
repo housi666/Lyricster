@@ -1,4 +1,4 @@
-Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.3.1.0 · Build 57 · 2026-11-29
+Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.3.5.0 · Build 62 · 2026-11-29
 Zum Übernehmen ins Regelwerk (Tabelle «My Working Standards v1.2.xlsx», Blatt «Rules»). Stand 29.11.2026, ersetzt die Fassung vom 28.11.2026.
 Alles andere (Kopfzeile, Changelog, RoadMap, Inter, Knöpfe, Update) gilt wie für jedes Projekt.
 
@@ -57,4 +57,5 @@ Abweichungen und Einzelentscheide Lyricster (vom Regelwerk, von Housi freigegebe
 - E15: Im Ordner Versionen bleibt nur der neueste Installer, ältere kommen beim Bauen in den Papierkorb; auf GitHub nimmt Housi alte Releases selbst herunter (29.11.2026)
 - P21: Knöpfe wie Kreuzung v0.3.15.1 (Fläche in der Funktionsfarbe, Text schwarz; Klick: dunkler, weisser Rand, Text 1 px nach unten) statt Rand und Text in der Knopffarbe (29.11.2026)
 - P10: Keine Funktionen.txt, weil Lyricster noch nicht veröffentlicht ist, obwohl das Repo öffentlich ist (29.11.2026)
+- Version des Songtexts (Abweichung vom Versionsformat X.Y.Z.R, gilt nur für Songtexte und Textblätter): @version X.Y in der Zeilendatei; X bestimmt Housi, Y zählt Lyricster bei jeder gespeicherten Änderung hoch (Schreibwerkzeug, TapTool, Claude); ändert Housi X, beginnt Y bei 0; ohne Version 1.0. Steht im Textblatt unten links (29.11.2026)
 - O4: Akzentfarbe von Lyricster ist Gold (#d4af37 dunkel, #a8831f hell) (29.11.2026). Dazu bunt wie StageMate: jeder Bereich hat seine Farbe (#7d8296, #1ba3a8, #2a6bff, #9040f0, #ff2d78, #e8a33d, #22b04a), Schriftzug im Verlauf Gold-Pink-Violett-Blau-Türkis, oben links nur der Schriftzug ohne «LC» (Housi 29.11.2026)
