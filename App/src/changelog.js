@@ -1,8 +1,12 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.4.1 · Build 40 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.4.1', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Nach Regelwerk: grosse Überschriften, glänzende Projektkarten, Klick-Rückmeldung auch auf Prüfbildern und Changelog-Zeilen' },
+    { type: 'intern', text: 'Regelwerk (Rev. 52) geprüft: Kopfzeilen in allen Dateien, RoadMap mit erledigten Phasen' }
+  ] },
   { version: '0.2.4.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'TapTool in der App: «TapTool öffnen» in der Projektansicht, mit allen Funktionen und den gleichen Sicherungen; neue Songs mit «Text anlegen und TapTool öffnen»' },
     { type: 'neu', text: 'Textspur rendern in der App: Prüfbilder zu frei gewählten Zeiten, ganze Textspur 4K60 und Vorschau 1080p mit Ton, Fortschritt mit Restzeit, Abbrechen, Warteschlange' },

@@ -1,5 +1,14 @@
-Lyricster · Changelog
+Lyricster · Changelog · v0.2.4.1 · Build 40 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.4.1 · Build 40 · 29.11.2026 01:31
+- Regelwerk geprüft (RulesRegelwerk.md, Rev. 52, Punkt für Punkt). Eingehalten: P15, E2, E3/P26, O5, P1, P14, P23, P2, P3, P12, E14, E12, E13, P19, P29, P25, E1, E5, E8, E9, P30, O2. Bewusste, von Housi freigegebene Abweichungen: P18 (HUD-Grösse statt Mausrad-Zoom) und E15 (nur neueste Version behalten)
+- P9: Kopfzeile mit Version, Build und Datum neu in Changelog.txt, TapTool starten.bat, den beiden Rechtstexten und SongsLIESMICH.txt (Inhalt auf frei wählbare Songordner nachgeführt); Textspur rendern.bat nachgeführt. Housis Grafiken (Logo, Icon, Schriftzug) bleiben ohne Kopfzeile
+- P4: RoadMap mit erledigten Phasen unter Erledigt (Gross, Mittel), Daten einheitlich TT.MM.JJJJ, keine Zwischenmarke [~] mehr
+- P8: grosse Überschriften 44 px/700 (Projekte, Songname, TapTool)
+- P20/P28: Projektkarten als glänzende Display-Knöpfe (dunkle Glasfläche mit gemeinsamem Lichtstreifen). P21: Klick-Rückmeldung auch auf Prüfbildern und Changelog-Zeilen
+- Offen zur Klärung mit Housi: P10 (Funktionen.txt, weil das Repo öffentlich ist?), O4 (eigene Akzentfarbe für Lyricster), E14 (beim Start nur die neueste Version zeigen?), P21 (Klick-Rückmeldung: Rand und Text in Knopffarbe laut Regel, Knöpfe wie Kreuzung mit weissem Rand), F7 (Regelwerk-Vorschlag Lyricvideos noch nicht im Regelwerk)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.4.1-Build40.exe (180 MB, SHA-256 63e3f2db…b70c60); Build 39 automatisch in den Papierkorb
 
 v0.2.4.0 · Build 39 · 29.11.2026 01:27
 - Phase C1: TapTool und Renderer in der App (Konzept.md Phase C). Version v0.2.4.0, weil grössere Änderung
