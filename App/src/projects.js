@@ -1,4 +1,4 @@
-// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
+// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -279,6 +279,12 @@ function setFx(id, patch, APP) {
       out[k] = { an: !!o.an, staerke: n(o.staerke, d.staerke), lage: ['hinten', 'mitte', 'vorne'].includes(o.lage) ? o.lage : d.lage, teile: list(o.teile) };
     }
     next.atmo = out;
+  }
+  // Schnitt (Housi 29.11.2026): {auto, start, ende, ein, aus} in Sekunden; leer = nicht gesetzt
+  if ('schnitt' in p) {
+    const c = p.schnitt && typeof p.schnitt === 'object' ? p.schnitt : {};
+    const n = v => { if (v === null || v === undefined || String(v).trim() === '') return null; const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? Math.round(Math.max(0, x) * 100) / 100 : null; };
+    next.schnitt = { auto: !!c.auto, start: n(c.start), ende: n(c.ende), ein: Math.min(10, n(c.ein) || 0), aus: Math.min(10, n(c.aus) || 0) };
   }
   // Tiefe (Phase E): false = aus, sonst {von, bis} in Prozent der Helligkeit der Tiefenkarte
   if ('tiefe' in p) {

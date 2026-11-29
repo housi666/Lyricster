@@ -1,4 +1,4 @@
-Lyricster · v0.3.6.0 · Build 63 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.3.7.0 · Build 64 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -51,7 +51,7 @@ FAHRPLAN
 [ ] Housi prüft PDF und DOCX gegen sein Textblatt (Schrift, Abstände) und importiert alte Notizen zum Testen
 [x] Version des Songtexts (Build 62, Housi 29.11.2026): @version X.Y, X bestimmt Housi, Y zählt bei jeder Änderung (Schreibwerkzeug, TapTool, Claude)
 [x] Projektansicht in Kategorien (Build 63, Housi 29.11.2026): Kacheln mit Stand, jede öffnet ihren Bereich als eigene Seite
-[ ] Video zuschneiden: Stille am Anfang und Ende automatisch weg, Start und Ende von Hand, Ausblenden am Schluss (Housi 29.11.2026, als Nächstes)
+[x] Video zuschneiden (Build 64): Stille automatisch weg, Start und Ende von Hand, Ein- und Ausblenden; Timing unverändert
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
 EIGENE EINTRÄGE
