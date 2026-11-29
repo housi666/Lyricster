@@ -1,8 +1,12 @@
-// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.5.1', date: '2026-11-29', items: [
+    { type: 'fix', text: 'Die Zeilendatei darf jetzt beliebig heissen (z. B. «Housi - Scheissegal.txt»): Lyricster erkennt jede TXT mit @audio oder Songteilen im Hauptordner; bei mehreren wählst du eine aus' },
+    { type: 'fix', text: 'Das TapTool spielt in der App immer den Master, auch wenn im Text noch ein alter Audio-Name steht' }
+  ] },
   { version: '0.2.5.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Ein Song aus mehreren Ordnern: Hauptordner (Lyricster speichert hier) und beliebig viele weitere Ordner zum Lesen, z. B. Tracks und Artwork an anderen Orten' },
     { type: 'neu', text: 'Songname frei wählbar (Klick auf den Namen); bei Ordnern wie «Lyric Video» schlägt Lyricster den übergeordneten Ordner vor' },

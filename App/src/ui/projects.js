@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -137,7 +137,15 @@ window.addEventListener('lyr-ready', () => {
     // Text und Timing
     const t = $('pv-text'); t.replaceChildren();
     if (s.text) {
-      t.append(el('div', 'big', s.text.lines + ' Zeilen in ' + s.text.sections + ' Songteilen'), el('div', 'dim small', s.text.file));
+      t.append(el('div', 'big', s.text.lines + ' Zeilen in ' + s.text.sections + ' Songteilen'));
+      if (s.lineFiles.length > 1) {
+        const sel = el('select', 'sel');
+        for (const c of s.lineFiles) { const o = el('option', null, c.file + ' · ' + c.lines + ' Zeilen' + (c.template ? ' (leere Vorlage)' : '')); o.value = c.file; o.selected = c.file === s.text.file; sel.append(o); }
+        sel.onchange = async () => refresh(await call(api.textFile(s.id, sel.value)));
+        t.append(el('div', 'lbl', 'Zeilendatei (' + s.lineFiles.length + ' im Hauptordner)'), sel);
+      } else t.append(el('div', 'dim small', s.text.file));
+      if (s.text.audio && s.audio && s.text.audio.toLowerCase() !== s.audio.file.split('/').pop().toLowerCase())
+        t.append(el('p', 'dim small', 'Im Text steht @audio ' + s.text.audio + '. Das TapTool spielt trotzdem deinen Master (' + label(s.audio.file) + ').'));
       if (s.timing) {
         const bar = el('div', 'bar ok'), fill = el('i'); fill.style.width = (s.timing.done / s.timing.total * 100).toFixed(1) + '%'; bar.append(fill);
         t.append(el('div', 'lbl', 'Timing: ' + s.timing.done + ' von ' + s.timing.total + ' Zeilen getippt'), bar);

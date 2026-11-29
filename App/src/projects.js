@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -59,7 +59,7 @@ function resolveRel(e, rel) {
 function readJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return null; } }
 function parseText(file) {
   let raw; try { raw = fs.readFileSync(file, 'utf8'); } catch (_) { return null; }
-  let audio = null, bpm = null, lines = 0, sections = 0;
+  let audio = null, bpm = null, lines = 0, sections = 0, template = /^erste Zeile$/m.test(raw);
   for (const r of raw.split(/\r?\n/)) {
     const l = r.trim();
     if (!l || l.startsWith('//')) continue;
@@ -68,7 +68,22 @@ function parseText(file) {
     if (l.startsWith('#')) { sections++; continue; }
     lines++;
   }
-  return { audio, bpm, lines, sections };
+  return { audio, bpm, lines, sections, template: template && lines <= 1 };
+}
+// Zeilendateien im Hauptordner: jede TXT mit @audio oder #-Songteilen (nicht nur <Song>.txt)
+function lineFiles(dir) {
+  let names = []; try { names = fs.readdirSync(dir).filter(f => /\.txt$/i.test(f)); } catch (_) {}
+  return names.map(f => ({ file: f, t: parseText(path.join(dir, f)) })).filter(x => x.t && (x.t.audio || x.t.sections));
+}
+// Gewählte Zeilendatei: in der Projektdatei gespeichert, sonst <Song>.txt, sonst die mit den meisten Zeilen;
+// eine unberührte Vorlage («erste Zeile») verliert gegen eine Datei mit Text
+function pickLineFile(cands, name, saved) {
+  if (saved && cands.some(c => c.file === saved)) return saved;
+  const real = cands.filter(c => !c.t.template);
+  const own = cands.find(c => c.file.toLowerCase() === (name + '.txt').toLowerCase());
+  if (own && (!own.t.template || !real.length)) return own.file;
+  const best = (real.length ? real : cands).slice().sort((a, b) => b.t.lines - a.t.lines)[0];
+  return best ? best.file : null;
 }
 // Dateien in einem Ordner und seinen Unterordnern (bis 3 Ebenen, ohne Sicherung, Gespeichert, Render)
 function scan(dir, limit) {
@@ -143,10 +158,11 @@ function status(id) {
   const files = scanAll(e);
   const of = k => files.filter(f => kindOf(f) === k);
   const audios = of('audio'), images = of('image'), videos = of('video');
-  const lineFile = name + '.txt';
-  const text = parseText(path.join(dir, lineFile));
-  const timing = readJson(path.join(dir, name + '_Timing.json'));
   const project = readJson(path.join(dir, name + '_Projekt.json'));
+  const cands = lineFiles(dir);
+  const lineFile = pickLineFile(cands, name, project && project.textFile);
+  const text = lineFile ? parseText(path.join(dir, lineFile)) : null;
+  const timing = readJson(path.join(dir, name + '_Timing.json'));
   const pa = project && project.audio && project.audio.file && audios.includes(project.audio.file) ? project.audio : null;
   // @audio aus der Zeilendatei: genauer Pfad, sonst gleicher Dateiname in einem Unter- oder weiteren Ordner
   const fromText = text && text.audio ? (audios.includes(text.audio) ? text.audio : audios.find(f => path.basename(f).toLowerCase() === text.audio.toLowerCase())) : null;
@@ -159,8 +175,9 @@ function status(id) {
   const video = newest(path.join(dir, 'Render'), /_Video_.*\.mp4$/i);
   return {
     id, dir, name, nameSuggested: !e.name, hasProject: !!project, folders,
-    text: text ? { file: lineFile, lines: text.lines, sections: text.sections, bpm: text.bpm } : null,
-    texts: of('text').filter(f => f !== lineFile),
+    text: text ? { file: lineFile, lines: text.lines, sections: text.sections, bpm: text.bpm, audio: text.audio, template: text.template } : null,
+    lineFiles: cands.map(c => ({ file: c.file, lines: c.t.lines, template: c.t.template })),
+    texts: of('text').filter(f => f !== lineFile && !cands.some(c => c.file === f)),
     timing: tl.length ? { done: tl.filter(l => l.start != null && l.end != null).length, total: tl.length } : null,
     audio: audioFile ? { file: audioFile, ...(pa && pa.file === audioFile ? pa : {}) } : null,
     audios, roles, images, videos,
@@ -229,6 +246,14 @@ function setName(id, newName, APP) {
   if (pairs.some(([a]) => a.endsWith('_Projekt.json'))) writeProject(id, {}, APP);
   return status(id);
 }
+// Zeilendatei wählen (bei mehreren TXT im Hauptordner)
+function setTextFile(id, file, APP) {
+  const e = need(id);
+  if (!lineFiles(e.dir).some(c => c.file === file)) throw new Error('Keine Zeilendatei im Hauptordner: ' + file);
+  writeProject(id, { textFile: file }, APP);
+  return status(id);
+}
+function textPath(id) { const s = status(id); return s && s.text ? path.join(s.dir, s.text.file) : null; }
 // Weitere Ordner (nur lesen)
 function addFolder(id, dir) {
   const e = need(id), d = checkDir(dir);
@@ -387,5 +412,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { setup, list, status, add, remove, relink, migrate, fixNames, setName, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

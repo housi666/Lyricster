@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
 // Lokaler Server für das TapTool
 // Start allein: node Tools/server.js  (oder «TapTool starten.bat» doppelklicken), Songs unter Songs/<Song>/
 // In der App (Phase C): require('./server.js').createTapServer({...}) mit frei gewählten Songordnern
@@ -83,7 +83,7 @@ function createTapServer(opts) {
   const ROOT = path.resolve(opts.root);
   const song = key => { const s = opts.resolve(String(key || '')); return s && fs.existsSync(s.dir) ? s : null; };
   const timingFile = key => { const s = song(key); return s && path.join(s.dir, s.name + '_Timing.json'); };
-  const textFile = key => { const s = song(key); return s && path.join(s.dir, s.name + '.txt'); };
+  const textFile = key => { const s = song(key); return s && (s.textFile || path.join(s.dir, s.name + '.txt')); };
   let port = 0;
 
   return http.createServer((req, res) => {
@@ -221,8 +221,12 @@ function createTapServer(opts) {
       const s = song(sm[1]);
       // zuerst das Haupt-Audio des Projekts (gleicher Dateiname), dann Hauptordner, dann weitere Ordner (App)
       const want = path.basename(sm[2]).toLowerCase();
-      const file = s && ((s.audio && path.basename(s.audio).toLowerCase() === want && fs.existsSync(s.audio) ? s.audio : null) ||
+      // die Zeilendatei des Projekts, auch wenn sie anders heisst als <Song>.txt (App)
+      if (s && s.textFile && want === (s.name + '.txt').toLowerCase() && fs.existsSync(s.textFile)) return serveFile(req, res, s.textFile);
+      let file = s && ((s.audio && path.basename(s.audio).toLowerCase() === want && fs.existsSync(s.audio) ? s.audio : null) ||
         findInSong(s.dir, sm[2]) || (s.extra || []).filter(d => fs.existsSync(d)).map(d => findInSong(d, sm[2])).find(Boolean));
+      // Audio, das im Text steht, aber nicht mehr da ist (z. B. alter Master): in der App spielt das TapTool den Master
+      if (!file && s && s.audio && AUDIO_EXT.test(want) && fs.existsSync(s.audio)) file = s.audio;
       if (!file) { res.writeHead(404); return res.end('nicht gefunden'); }
       return serveFile(req, res, file);
     }

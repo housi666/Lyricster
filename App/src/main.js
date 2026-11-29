@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -205,6 +205,7 @@ ipcMain.handle('prj:addDialog', safe(async () => {
 ipcMain.handle('prj:add', safe(dirs => (dirs || []).filter(d => typeof d === 'string').map(d => prj.add(d))));
 ipcMain.handle('prj:remove', safe(id => prj.remove(id)));
 ipcMain.handle('prj:setName', safe((id, name) => prj.setName(id, name, APP)));
+ipcMain.handle('prj:textFile', safe((id, file) => prj.setTextFile(id, file, APP)));
 ipcMain.handle('prj:audioRole', safe((id, rel, role) => prj.setAudioRole(id, rel, role, APP)));
 ipcMain.handle('prj:removeFolder', safe((id, key) => prj.removeFolder(id, key)));
 ipcMain.handle('prj:addFolderDialog', safe(async id => {
@@ -261,7 +262,7 @@ function startTapServer() {
   const { createTapServer } = require(path.join(TOOLS_ROOT, 'Tools', 'server.js'));
   const srv = createTapServer({
     root: TOOLS_ROOT, appMode: true,
-    resolve: id => { const d = prj.dirOf(id); return d ? { dir: d, name: prj.nameOf(id), audio: prj.audioPath(id), extra: prj.extraDirs(id) } : null; },
+    resolve: id => { const d = prj.dirOf(id); return d ? { dir: d, name: prj.nameOf(id), audio: prj.audioPath(id), extra: prj.extraDirs(id), textFile: prj.textPath(id) } : null; },
     list: () => [],
     audioOf: id => { const s = prj.status(id); return s && s.audio ? path.basename(s.audio.file) : null; }
   });

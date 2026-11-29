@@ -1,5 +1,13 @@
-Lyricster · Changelog · v0.2.5.0 · Build 42 · 2026-11-29
+Lyricster · Changelog · v0.2.5.1 · Build 43 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.5.1 · Build 43 · 29.11.2026 16:26
+- Fix (Meldung Housi, Bildschirmfoto): Im neuen Songordner F:\Wilercloud\Musik\Selfmade\Scheissegal\Lyric Video heisst die Zeilendatei «Housi - Scheissegal.txt». Lyricster suchte nur «Scheissegal.txt», zeigte deshalb keinen Text, und «Text anlegen» legte eine leere Vorlage Scheissegal.txt daneben
+- Lyricster erkennt jetzt jede TXT im Hauptordner mit @audio oder #-Songteilen als Zeilendatei. Bei mehreren gibt es eine Auswahl im Bereich Text und Timing (gespeichert in der Projektdatei); eine unberührte leere Vorlage verliert gegen eine Datei mit Text. TapTool liest und speichert die gewählte Datei (mit Sicherung)
+- Im TapTool der App spielt immer der Master (bei Housi der Cut vom 29.11.), auch wenn im Text noch ein alter Audio-Name steht (hier @audio Scheissegal 1-0.wav); die Projektansicht weist darauf hin
+- Getestet an einem Nachbau (Housi - Scheissegal.txt, leere Vorlage, Cut als Master in Tracks): richtige Zeilendatei, TapTool mit 76 Zeilen und dem Cut, Speichern in Housi - Scheissegal.txt mit Sicherung. Housis Ordner wurde nur gelesen
+- Hinweis: Die leere Vorlage Scheissegal.txt in Housis Ordner stört nicht mehr; Housi kann sie löschen
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.5.1-Build43.exe (180 MB, SHA-256 663e3c30…f92c00); Build 42 automatisch in den Papierkorb
 
 v0.2.5.0 · Build 42 · 29.11.2026 16:09
 - Wunsch Housi: ein Song aus mehreren Ordnern, Songname frei (Bildschirmfoto: Projekt hiess «Lyric Video», Haupt-Audio war der Click). Version v0.2.5.0, weil grössere Änderung
