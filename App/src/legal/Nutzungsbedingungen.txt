@@ -1,12 +1,14 @@
-Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+Lyricster · v0.3.8.1 · Build 69 · 2026-11-30
 Lyricster – Nutzungsbedingungen
-FASSUNG VOM 29. NOVEMBER 2026
+FASSUNG VOM 30. NOVEMBER 2026
 1. Worum es geht
 Lyricster ist eine kostenlose Software zur Erstellung von Lyricvideos für eigene Songs.
 
 Das Programm wird von Housi Guntern als privates, nicht kommerzielles Projekt entwickelt und zur Verfügung gestellt.
 
 Lyricster wurde mit Unterstützung von Claude, einer künstlichen Intelligenz (KI) von Anthropic, programmiert.
+
+Lyricster funktioniert vollständig ohne KI und ohne Internetverbindung. Alle Kernfunktionen (Projekte, Texte, Timing, Effekte, Videos, Textblätter) laufen lokal auf deinem Rechner. Die Funktion «Claude» und die Prüfung auf Updates sind freiwillige Zusätze, die eine Internetverbindung brauchen.
 2. Entwicklungsstand
 Lyricster befindet sich derzeit in einer frühen Entwicklungsphase (Pre-Alpha).
 

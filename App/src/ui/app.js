@@ -1,4 +1,4 @@
-// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
+// Lyricster · v0.3.8.1 · Build 69 · 2026-11-30
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -59,9 +59,9 @@
   const TIPS = {
     'Allgemein': [
       '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text schreiben, Timing tippen, Effekte einstellen, fertiges Video mit Hintergrund, ganz ohne Magix.',
+      '<b>Ohne KI und ohne Internet:</b> Lyricster läuft selbstverständlich ganz ohne KI und ohne Internetverbindung: Projekte, Text, TapTool, Effekte, Prüfbilder, Video, PDF und DOCX entstehen alle auf deinem Rechner. Claude, Update suchen und die Links unter Support sind freiwillige Zusätze, die das Netz brauchen.',
       '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. In der App hilft Claude auf Wunsch mit (Knopf «Claude»).',
-      '<b>Deine Songs</b> bleiben, wo sie sind. Lyricster merkt sich nur die Ordner. Deinstallieren oder Updaten löscht nichts davon; vor jedem Speichern legt Lyricster eine Sicherung in <b>Sicherung/</b> an.',
-      '<b>Ohne Internet</b> läuft alles ausser Claude, Update suchen und den Links unter Support.'
+      '<b>Deine Songs</b> bleiben, wo sie sind. Lyricster merkt sich nur die Ordner. Deinstallieren oder Updaten löscht nichts davon; vor jedem Speichern legt Lyricster eine Sicherung in <b>Sicherung/</b> an.'
     ],
     'Projekt': [
       '<b>Dateien holen:</b> «Kopieren …» oder Dateien ins Fenster ziehen, dann den Zielordner wählen (automatisch, Hauptordner, Unterordner oder ein Ordner nach Wahl). Doppeltes wird nicht kopiert.',
