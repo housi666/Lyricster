@@ -1,4 +1,4 @@
-Lyricster · v0.2.4.1 · Build 40 · 2026-11-29
+Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
 Lyricster – Datenschutzerklärung
 FASSUNG VOM 29. NOVEMBER 2026
 1. Verantwortlicher
@@ -18,6 +18,7 @@ Dazu gehören:
 - Fenstergrösse und Fensterposition
 - Einstellung für automatische Updates
 - Liste deiner Songordner (Speicherorte deiner Songs)
+- Gesprächsverläufe mit Claude, je Song eine Datei im Ordner %APPDATA%\Lyricster\Chats
 Die Speicherung erfolgt in folgender Datei:
 
 %APPDATA%\Lyricster\Einstellungen.json
@@ -26,7 +27,7 @@ Zusätzlich legt Lyricster in jedem Songordner eine Projektdatei an (<Song>_Proj
 
 Diese Einstellungen und Projektdateien werden nicht an den Entwickler oder andere Dritte übermittelt.
 
-Lyricster benötigt kein Benutzerkonto und keine Anmeldung. Es werden keine Nutzungsstatistiken erstellt und keine Werbung eingeblendet.
+Lyricster selbst benötigt kein Benutzerkonto und keine Anmeldung (zur Funktion «Claude» siehe Abschnitt 4). Es werden keine Nutzungsstatistiken erstellt und keine Werbung eingeblendet.
 3. Prüfung auf Updates
 Wenn du manuell die Funktion «Update suchen» verwendest oder die automatischen Updates aktivierst (standardmässig deaktiviert), stellt Lyricster eine Verbindung zur GitHub-API (api.github.com) her.
 
@@ -41,13 +42,21 @@ GitHub kann die übermittelten Daten gemäss den eigenen Datenschutzbestimmungen
 Weitere Informationen findest du in der Datenschutzerklärung von GitHub.
 
 Es erfolgt kein automatischer Download und keine automatische Installation von Updates.
-4. Kontaktaufnahme über soziale Netzwerke
+4. Claude in der App
+Die Funktion «Claude» ist freiwillig und startet nur, wenn du ihr eine Nachricht schickst. Lyricster nutzt dafür das auf deinem Rechner installierte Programm Claude Code von Anthropic mit deinem eigenen Claude-Konto und Abo. Die Anmeldung erfolgt in Claude Code selbst; Lyricster liest und speichert keine Zugangsdaten.
+
+Wenn du die Funktion verwendest, übermittelt Claude Code deine Nachrichten sowie die Inhalte, die Claude dafür liest, an Anthropic. Dazu können gehören: dein Songtext, das Timing, das Effekt-Drehbuch, Angaben zu den Audiodateien und Prüfbilder aus der Textspur. Claude darf nur in den Ordnern des jeweiligen Songs lesen und nur das Effekt-Drehbuch und die Zeilendatei ändern (vorher legt Lyricster eine Sicherung an).
+
+Anthropic bearbeitet diese Daten gemäss den eigenen Bedingungen und Datenschutzbestimmungen, die für dein Claude-Konto gelten. Dabei kann eine Bearbeitung in den USA oder anderen Ländern erfolgen. Der Entwickler von Lyricster erhält diese Daten nicht.
+
+Den Gesprächsverlauf eines Songs löschst du mit «Neue Unterhaltung» oder indem du die Datei im Ordner %APPDATA%\Lyricster\Chats löschst.
+5. Kontaktaufnahme über soziale Netzwerke
 Wenn du den Entwickler über Instagram oder TikTok kontaktierst, werden die dabei übermittelten Informationen durch den jeweiligen Plattformbetreiber bearbeitet.
 
 Es gelten die Datenschutzbestimmungen des jeweiligen Anbieters.
 
 Der Entwickler erhält nur diejenigen Informationen, die du ihm im Rahmen der Kontaktaufnahme selbst zur Verfügung stellst.
-5. Löschung und deine Rechte
+6. Löschung und deine Rechte
 Du kannst die lokal gespeicherte Einstellungsdatei jederzeit selbst löschen.
 
 Mit der Deinstallation von Lyricster werden die Programmdateien entfernt. Deine eigenen Songs, Medien und Projekte bleiben davon unberührt.
@@ -57,9 +66,9 @@ Die Einstellungsdatei kann nach der Deinstallation auf deinem Rechner verbleiben
 Im Rahmen des Schweizer Datenschutzgesetzes (DSG) hast du insbesondere das Recht, Auskunft über die Bearbeitung deiner Personendaten zu verlangen sowie gegebenenfalls die Berichtigung oder Löschung deiner Daten zu beantragen.
 
 Für entsprechende Anliegen kannst du dich über die oben genannten Kontaktmöglichkeiten an den Entwickler wenden.
-6. Änderungen dieser Datenschutzerklärung
+7. Änderungen dieser Datenschutzerklärung
 Der Entwickler behält sich vor, diese Datenschutzerklärung bei Änderungen an Lyricster oder an den rechtlichen Rahmenbedingungen anzupassen.
 
 Es gilt jeweils die aktuell veröffentlichte Fassung.
-7. Anwendbares Recht
+8. Anwendbares Recht
 Es gilt das Schweizer Datenschutzgesetz (DSG) sowie das übrige anwendbare Schweizer Recht.

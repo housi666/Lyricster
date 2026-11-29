@@ -1,4 +1,4 @@
-Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.8.0 · Build 50 · 2026-11-29
+Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.9.0 · Build 51 · 2026-11-29
 Zum Übernehmen ins Regelwerk (Tabelle «My Working Standards v1.2.xlsx», Blatt «Rules»). Stand 29.11.2026, ersetzt die Fassung vom 28.11.2026.
 Alles andere (Kopfzeile, Changelog, RoadMap, Inter, Knöpfe, Update) gilt wie für jedes Projekt.
 
@@ -47,7 +47,7 @@ Gestaltung (Standard, pro Song anpassbar)
 Werkzeuge
 - Desktop-App Lyricster (Electron) mit Installer, Update über GitHub housi666/Lyricster; ffmpeg ist mitgeliefert, nichts zusätzlich installieren
 - Die Textspur entsteht als ASS-Effektdatei, gezeichnet mit libass (ffmpeg)
-- Claude in der App (geplant, Phase D): über Housis installiertes Claude Code mit Abo; wählt nur aus den eingebauten Effekten aus und stellt sie ein; neue Effektarten kommen über Claude Code und ein App-Update
+- Claude in der App (ab Build 51): über Housis installiertes Claude Code mit Abo; wählt nur aus den eingebauten Effekten aus und stellt sie im Drehbuch ein; liest nur in den Songordnern, schreibt nur Drehbuch und Zeilendatei (mit Sicherung), nie das Timing; ganze Renders nur nach Freigabe im Chat; neue Effektarten kommen über Claude Code und ein App-Update
 - Keine zusätzlichen Installationen ohne Rückfrage
 
 Abweichungen und Einzelentscheide Lyricster (vom Regelwerk, von Housi freigegeben)
