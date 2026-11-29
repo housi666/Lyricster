@@ -1,7 +1,7 @@
 {
   "name": "lyricster",
   "productName": "Lyricster",
-  "version": "0.2.10",
+  "version": "0.3.0",
   "private": true,
   "description": "Lyricster - Lyricvideos zu eigenen Songs",
   "author": "Housi Guntern (@housi_666)",
@@ -70,6 +70,6 @@
       "uninstallDisplayName": "Lyricster v${env.LYR_VER} (Build ${env.LYR_BUILD})",
       "artifactName": "Lyricster-Setup-v${env.LYR_VER}-Build${env.LYR_BUILD}.${ext}"
     },
-    "buildVersion": "0.2.10.1"
+    "buildVersion": "0.3.0.0"
   }
 }

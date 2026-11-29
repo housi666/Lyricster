@@ -1,8 +1,14 @@
-// Lyricster · v0.2.10.1 · Build 55 · 2026-11-29
+// Lyricster · v0.3.0.0 · Build 56 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.0.0', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Lyricster ist bunt wie StageMate: Jeder Bereich der Projektansicht hat seine Farbe (Ordner grau, Audio türkis, Text und Timing blau, Effekte violett, Video und Textspur pink, Bilder gold, Videos grün), die Kacheln sind darin getönt und leuchten leicht' },
+    { type: 'besser', text: 'Der Schriftzug LYRICSTER verläuft bunt von Gold über Pink und Violett zu Blau und Türkis, oben und auf dem Startbildschirm' },
+    { type: 'besser', text: 'Oben links steht nur noch der Schriftzug, ohne «LC»' },
+    { type: 'besser', text: 'Projektkarten in wechselnden Farben, Claude-Leiste violett, Kopfleiste mit goldenem Verlauf' }
+  ] },
   { version: '0.2.10.1', date: '2026-11-29', items: [
     { type: 'fix', text: '«ohni dini Seel» erschien kleiner und blasser als alle anderen Zeilen. Das war eine fest eingebaute Sonderregel aus der ersten Textspur; jetzt sind alle Zeilen im Clean-Teil gleich gross' }
   ] },

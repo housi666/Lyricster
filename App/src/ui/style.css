@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
+/* Lyricster · v0.3.0.0 · Build 56 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -246,3 +246,22 @@ header .vol { flex-shrink:0; }
 #vol { width:110px; }
 @media (max-width:1050px) { #vol-val { display:none; } #vol { width:80px; } }
 header { flex-wrap:wrap; row-gap:6px; }
+
+/* Bunt wie StageMate (Housi 29.11.2026): jeder Bereich hat seine Farbe (--sec), Kacheln darin getönt, Logo im Verlauf */
+:root { --logo-grad:linear-gradient(90deg, #e8a33d 0%, #ff2d78 30%, #9040f0 55%, #2a6bff 80%, #1ba3a8 100%); }
+.logo.word, .logo.icon { background:var(--logo-grad); }
+header { background:linear-gradient(90deg, color-mix(in srgb, #e8a33d 16%, var(--panel)), var(--panel) 75%); }
+.panel, .pcard, #chat, .box {
+  background:color-mix(in srgb, var(--sec, #e8a33d) 7%, var(--panel));
+  border-color:color-mix(in srgb, var(--sec, #e8a33d) 24%, var(--line)); }
+html:not(.light) .panel, html:not(.light) .pcard, html:not(.light) #chat, html:not(.light) .box {
+  background:linear-gradient(180deg, color-mix(in srgb, var(--sec, #e8a33d) 15%, var(--panel)), color-mix(in srgb, var(--sec, #e8a33d) 4%, var(--panel)) 70%);
+  border-color:color-mix(in srgb, var(--sec, #e8a33d) 32%, var(--line));
+  box-shadow:0 10px 28px -18px color-mix(in srgb, var(--sec, #e8a33d) 60%, transparent); }
+.pcard:hover { border-color:var(--sec, var(--acc)); }
+.panel h3.sh, #chat .ch-head b { color:color-mix(in srgb, var(--sec, #e8a33d) 60%, var(--fg)); }
+.panel h3.sh::before { content:''; display:inline-block; width:4px; height:12px; border-radius:2px; margin-right:8px; vertical-align:-1px;
+  background:var(--sec, #e8a33d); box-shadow:0 0 8px color-mix(in srgb, var(--sec, #e8a33d) 70%, transparent); }
+.pcard .pname { color:color-mix(in srgb, var(--sec, #e8a33d) 35%, var(--fg)); }
+[data-sec="slate"] { --sec:#7d8296; } [data-sec="teal"] { --sec:#1ba3a8; } [data-sec="blue"] { --sec:#2a6bff; } [data-sec="violet"] { --sec:#9040f0; }
+[data-sec="pink"] { --sec:#ff2d78; } [data-sec="amber"] { --sec:#e8a33d; } [data-sec="green"] { --sec:#22b04a; }
