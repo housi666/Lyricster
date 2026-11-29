@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
+// Lyricster · v0.2.5.2 · Build 44 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -198,7 +198,8 @@ window.addEventListener('lyr-ready', () => {
   function paintRender() {
     const s = current, box = $('pv-render'); if (!s || !box) return;
     box.replaceChildren();
-    if (!s.timing) { box.append(el('p', 'dim', 'Zum Rendern braucht es zuerst ein Timing (TapTool).')); return; }
+    if (!s.timing || !s.timing.done) { box.append(el('p', 'dim', 'Zum Rendern braucht es mindestens eine getippte Zeile (TapTool).')); return; }
+    if (s.timing.done < s.timing.total) box.append(el('p', 'warn', 'Erst ' + s.timing.done + ' von ' + s.timing.total + ' Zeilen getippt: gerendert werden nur die getippten Zeilen. Gut für einen Test, zum Beispiel mit «Entwurf 720p».'));
     const mine = RS.jobs.filter(j => j.projectId === s.id);
     const run = mine.find(j => j.state === 'läuft' || j.state === 'wartet');
     const grid = el('div', 'rgrid'), left = el('div'), right = el('div');

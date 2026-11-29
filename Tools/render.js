@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · Renderer · v0.2.5.2 · Build 44 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -33,7 +33,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // ---------- ffmpeg finden ----------
 function findFfmpeg() {
-  if (process.env.LYR_FFMPEG && fs.existsSync(process.env.LYR_FFMPEG)) return process.env.LYR_FFMPEG;
+  if (process.env.LYR_FFMPEG && fs.existsSync(process.env.LYR_FFMPEG)) return path.resolve(process.env.LYR_FFMPEG);   // absolut, weil ffmpeg im Render-Ordner läuft
   const r = spawnSync('ffmpeg', ['-version']); if (!r.error) return 'ffmpeg';
   const base = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Packages');
   const stack = [base];
@@ -73,7 +73,11 @@ const font = loadFont(FONT_FILE);
 
 // ---------- Song laden ----------
 const timing = JSON.parse(fs.readFileSync(path.join(SONG_DIR, song + '_Timing.json'), 'utf8'));
-const LINES = timing.lines.map((l, i) => ({ ...l, i }));
+// Nur getippte Zeilen (Anfang und Ende gesetzt): so lässt sich auch ein halb getippter Song zum Testen rendern.
+// Die Nummer i bleibt die aus dem ganzen Text, damit die Effekte gleich bleiben, wenn später alles getippt ist.
+const LINES = timing.lines.map((l, i) => ({ ...l, i })).filter(l => l.start != null && l.end != null && l.end > l.start);
+if (!LINES.length) { console.error('Noch keine getippte Zeile: bitte im TapTool zuerst Zeilen tippen'); process.exit(1); }
+if (LINES.length < timing.lines.length) console.log(`Hinweis: ${LINES.length} von ${timing.lines.length} Zeilen getippt, nur diese werden gerendert`);
 // Audio: wie im Timing angegeben, sonst gleicher Dateiname in einem Unterordner (Musikprojekt mit Mixdown/ usw.)
 function findAudio(name) {
   const direct = path.join(SONG_DIR, name);

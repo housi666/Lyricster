@@ -70,6 +70,6 @@
       "uninstallDisplayName": "Lyricster v${env.LYR_VER} (Build ${env.LYR_BUILD})",
       "artifactName": "Lyricster-Setup-v${env.LYR_VER}-Build${env.LYR_BUILD}.${ext}"
     },
-    "buildVersion": "0.2.5.1"
+    "buildVersion": "0.2.5.2"
   }
 }
