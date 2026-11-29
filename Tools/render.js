@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.6.0 · Build 48 · 2026-11-29
+// Lyricster · Renderer · v0.2.7.0 · Build 49 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -10,6 +10,7 @@
 //   --name <Song>        Songname, wenn der Ordner anders heisst (Dateien <Song>_Timing.json usw.)
 //   --audio <Datei>      Haupt-Audio mit vollem Pfad (auch aus einem anderen Ordner)
 //   --click <Datei>      Click-Spur: jeder Klick ein Schlag (Tempowechsel), lautere Klicks = Takt-Eins
+//   --stems <JSON>       Stems als {"drums":[…],"snare":[…],"effekt":[…],"gesang":[…]} (Kick, Snare, Becken, Drops, Gesang)
 //   --effekte <Datei>    Effekt-Drehbuch (Standard: <Songordner>/<Song>_Effekte.json, sonst Standardwerte)
 //   --build B39          Build im Dateinamen (Standard B22); gibt es die Datei schon, kommt -2, -3 … dazu
 //   Umgebung: LYR_FFMPEG = Pfad zu ffmpeg (App), LYR_PROGRESS=1 = Fortschritt als Zeilen «@@progress …» (App)
@@ -26,7 +27,7 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems'].map(n => opt(n)).filter(v => typeof v === 'string'));
 const DIR_ARG = typeof opt('dir') === 'string' ? path.resolve(opt('dir')) : null;
 const song = typeof opt('name') === 'string' ? opt('name') : DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
 const SONG_DIR = DIR_ARG || path.join(ROOT, 'Songs', song);
@@ -180,6 +181,76 @@ if (CLICK) {
   console.log(`Beat-Raster aus der Click-Spur: ${CLICK.beats.length} Schläge, Tempo ` + BEAT.tempo.map(s => `${s.bpm} bpm ab ${s.t.toFixed(1)} s`).join(', '));
 }
 
+// ---------- Ereignisse aus den Stems (Phase C2b, Housi 29.11.2026) ----------
+// --stems '{"drums":[…],"snare":[…],"effekt":[…],"gesang":[…]}': Kick, Snare, Becken aus den Drums, Snare-Spur,
+// Effekt-Spur (Drops), Gesang als Hüllkurve. Stärken sind auf das 90. Perzentil normiert (1 = kräftiger Schlag).
+function bandEnv(file, lowHz, highHz) {
+  // Hüllkurve eines Frequenzbands in 10-ms-Schritten (einfache Hoch-/Tiefpässe), Mono
+  const pcm = readPcm(file), b = pcm.b, ch = pcm.ch, sr = pcm.sr, N = Math.floor(pcm.n / (2 * ch));
+  const hop = Math.round(sr / 100), Hn = Math.floor(N / hop), env = new Float32Array(Hn);
+  const aL = highHz ? 1 - Math.exp(-2 * Math.PI * highHz / sr) : 1, aH = lowHz ? Math.exp(-2 * Math.PI * lowHz / sr) : 0;
+  let l1 = 0, l2 = 0, hp = 0, prev = 0;
+  for (let h = 0; h < Hn; h++) {
+    let e = 0;
+    for (let k = 0; k < hop; k++) {
+      const o = pcm.o + (h * hop + k) * 2 * ch;
+      let s = (b.readInt16LE(o) + (ch > 1 ? b.readInt16LE(o + 2) : b.readInt16LE(o))) / 65536;
+      if (lowHz) { hp = aH * (hp + s - prev); prev = s; s = hp; }
+      if (highHz) { l1 += aL * (s - l1); l2 += aL * (l1 - l2); s = l2; }
+      e += s * s;
+    }
+    env[h] = Math.sqrt(e / hop);
+  }
+  return env;
+}
+function onsets(env, minGap, rel) {
+  // Einsätze: Anstieg der log-Hüllkurve, Spitzen über einer Schwelle relativ zum 90. Perzentil, Mindestabstand
+  const Hn = env.length, d = new Float32Array(Hn);
+  for (let h = 1; h < Hn; h++) d[h] = Math.max(0, Math.log(1e-5 + env[h]) - Math.log(1e-5 + env[h - 1]));
+  const loud = [...env].sort((x, y) => x - y)[Math.floor(Hn * 0.95)] || 1e-5;
+  const cand = [];
+  for (let h = 1; h < Hn - 1; h++) if (d[h] > 0.35 && d[h] >= d[h - 1] && d[h] >= d[h + 1] && env[Math.min(Hn - 1, h + 2)] > loud * 0.12) cand.push({ h, s: d[h] * Math.sqrt(env[Math.min(Hn - 1, h + 2)] / loud) });
+  const ref = [...cand].map(c => c.s).sort((x, y) => x - y)[Math.floor(cand.length * 0.9)] || 1;
+  const out = [];
+  for (const c of cand) { const v = c.s / ref; if (v < rel) continue; const last = out[out.length - 1]; if (last && c.h - last.h < minGap) { if (v > last.s) { last.h = c.h; last.s = v; } continue; } out.push({ h: c.h, s: v }); }
+  return out.map(o => ({ t: o.h / 100, s: Math.min(1.5, o.s) }));
+}
+function mergeEv(list) { return list.flat().sort((a, b) => a.t - b.t); }
+const STEMS = (() => { const v = opt('stems'); if (typeof v !== 'string') return null; try { return JSON.parse(v); } catch (_) { return null; } })();
+const EV = (() => {
+  if (!STEMS) return null;
+  const files = k => (STEMS[k] || []).filter(f => fs.existsSync(f));
+  const ev = { kick: [], snare: [], crash: [], drop: [], voc: null };
+  for (const f of files('drums')) {
+    ev.kick.push(onsets(bandEnv(f, 0, 110), 7, 0.25));          // Kick: unter 110 Hz, mind. 70 ms Abstand
+    if (!files('snare').length) ev.snare.push(onsets(bandEnv(f, 180, 2500), 9, 0.45));
+    ev.crash.push(onsets(bandEnv(f, 7000, 0), 60, 0.8));       // Becken: über 7 kHz, nur kräftige, mind. 0,6 s Abstand
+  }
+  for (const f of files('snare')) ev.snare.push(onsets(bandEnv(f, 80, 0), 9, 0.3));
+  for (const f of files('effekt')) ev.drop.push(onsets(bandEnv(f, 0, 0), 150, 0.6));   // Drops: mind. 1,5 s Abstand
+  ev.kick = mergeEv(ev.kick); ev.snare = mergeEv(ev.snare); ev.crash = mergeEv(ev.crash); ev.drop = mergeEv(ev.drop);
+  const vf = files('gesang');
+  if (vf.length) {
+    // Gesang: Lautheit in 10-ms-Schritten, schnell an, langsam ab, normiert
+    const envs = vf.map(f => bandEnv(f, 150, 6000)), Hn = Math.max(...envs.map(e => e.length)), v = new Float32Array(Hn);
+    for (const e of envs) for (let h = 0; h < e.length; h++) v[h] += e[h];
+    const ref = [...v].sort((x, y) => x - y)[Math.floor(Hn * 0.97)] || 1;
+    let sm = 0; for (let h = 0; h < Hn; h++) { const x = Math.min(1.3, v[h] / ref); sm += (x > sm ? 0.5 : 0.07) * (x - sm); v[h] = sm; }
+    ev.voc = v;
+  }
+  console.log(`Ereignisse aus den Stems: ${ev.kick.length} Kicks, ${ev.snare.length} Snares, ${ev.crash.length} Becken, ${ev.drop.length} Drops` + (ev.voc ? ', Gesang' : ''));
+  return ev;
+})();
+// Summe abklingender Impulse der Ereignisse vor t (sortiert, Suche von hinten)
+function evPulse(list, t, tau, cap) {
+  let lo = 0, hi = list.length - 1, k = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (list[m].t <= t) { k = m; lo = m + 1; } else hi = m - 1; }
+  let s = 0; for (let j = k; j >= 0 && t - list[j].t < tau * 5; j--) s += list[j].s * Math.exp(-(t - list[j].t) / tau);
+  return Math.min(cap, s);
+}
+const EVON = () => !!EV && FX.ereignisse !== false;   // Drehbuch: "ereignisse": false schaltet die Stems ab
+const vocAt = t => EVON() && EV.voc ? (EV.voc[Math.max(0, Math.min(EV.voc.length - 1, Math.round(t * 100)))] || 0) : 0;
+
 // ---------- Hilfen ----------
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -196,6 +267,7 @@ function beatAt(t) {
   return { k, dt: t - BEAT.beats[k] };
 }
 function pump(t, tau = 0.12) {           // Ausschlag auf Kicks, klingt ab
+  if (EVON() && EV.kick.length) return evPulse(EV.kick, t, tau, 1.4);   // echte Kicks aus der Drum-Spur (Phase C2b)
   let s = 0; const { k } = beatAt(t);
   for (let j = k; j > k - 3 && j >= 0; j--) { const dt = t - BEAT.beats[j]; if (dt >= 0) s += (BEAT.kick[j] || 0) * Math.exp(-dt / tau); }
   return s;
@@ -412,6 +484,23 @@ function itemsAt(t, f) {
     if (kk > 0.75 && dt < 0.4) {
       out.push({ edge: Math.min(1, (act.I - 0.55) * 1.3 * kk * Math.exp(-dt / 0.08)) });
       if (act.I >= 0.95 && kk > 0.95) out.push({ ring: 1 - dt / 0.4, r: 250 + 2900 * eo(dt / 0.4) });
+    }
+  }
+  // Ereignisse aus den Stems (Phase C2b): Snare = Ruck, Becken = Blitz am Rand, Drop = Druckwelle, Gesang = Glow atmet mit
+  if (EVON()) {
+    const I = act ? act.I : 0.4, calm = act && (act.calm || act.kind === 'clean');
+    const sn = calm ? 0 : evPulse(EV.snare, t, 0.07, 1.3), cr = calm ? 0 : evPulse(EV.crash, t, 0.16, 1.2), dr = evPulse(EV.drop, t, 0.3, 1.2);
+    const vo = vocAt(t);
+    for (const it of out) {
+      if (!it.segs) continue;
+      if (sn > 0.02) { const j = (6 + 26 * I) * sn; it.x += sh(f, (it.salt || 0) + 71) * j; it.y += sh(f, (it.salt || 0) + 72) * j * 0.6; it.rot = (it.rot || 0) + sh(f, (it.salt || 0) + 73) * j * 0.05; }
+      if (vo > 0.05 && it.glow != null) { it.glow *= 1 + 0.55 * vo; it.sx *= 1 + 0.025 * vo * (calm ? 0.4 : 1); it.sy *= 1 + 0.025 * vo * (calm ? 0.4 : 1); }
+    }
+    if (cr > 0.25 && I >= 0.5) out.push({ edge: Math.min(1, 0.55 * I * cr) });
+    if (dr > 0.05 && act) {   // Instrumentalteile bleiben leer (Regelwerk-Vorschlag Lyricvideos)
+      out.push({ edge: Math.min(1, 0.8 * dr) });
+      const k = EV.drop.filter(x => x.t <= t).pop();
+      if (k && t - k.t < 0.6) out.push({ ring: 1 - (t - k.t) / 0.6, r: 300 + 3200 * eo((t - k.t) / 0.6) });
     }
   }
   return out;
