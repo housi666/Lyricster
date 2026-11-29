@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.2 · Build 41 · 2026-11-29
+// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -45,6 +45,7 @@ function setupProjects() {
     prj.migrate(path.join(app.getPath('desktop'), 'Claude', 'Lyricster', 'Songs'));
     delete settings.projectsDir; saveSettings();
   }
+  prj.fixNames();   // ältere Einträge bekommen einen Songnamen (z. B. «Scheissegal» statt «Lyric Video»)
 }
 
 // ---------- ffmpeg (mitgeliefert) ----------
@@ -139,6 +140,7 @@ const LINKS = {
 };
 // Regelwerk E14: nach einem Update zeigt Lyricster beim ersten Start einmal die Neuheiten der neuesten Version
 let newsChecked = false, showNews = false;
+ipcMain.handle('app:roles', () => prj.ROLES);
 ipcMain.handle('app:info', async () => {
   if (!newsChecked) {
     newsChecked = true;
@@ -202,6 +204,25 @@ ipcMain.handle('prj:addDialog', safe(async () => {
 }));
 ipcMain.handle('prj:add', safe(dirs => (dirs || []).filter(d => typeof d === 'string').map(d => prj.add(d))));
 ipcMain.handle('prj:remove', safe(id => prj.remove(id)));
+ipcMain.handle('prj:setName', safe((id, name) => prj.setName(id, name, APP)));
+ipcMain.handle('prj:audioRole', safe((id, rel, role) => prj.setAudioRole(id, rel, role, APP)));
+ipcMain.handle('prj:removeFolder', safe((id, key) => prj.removeFolder(id, key)));
+ipcMain.handle('prj:addFolderDialog', safe(async id => {
+  const r = await dialog.showOpenDialog(win, { title: 'Weitere Ordner für diesen Song wählen (nur lesen)', defaultPath: prj.dirOf(id) || undefined, properties: ['openDirectory', 'multiSelections'] });
+  if (r.canceled || !r.filePaths.length) return null;
+  let s = null; for (const d of r.filePaths) s = prj.addFolder(id, d);
+  return s;
+}));
+// In die Projektansicht gezogen: Ordner werden weitere Ordner, Dateien werden in den Hauptordner kopiert
+ipcMain.handle('prj:drop', safe(async (id, paths) => {
+  const list = (paths || []).filter(p => typeof p === 'string');
+  const dirs = list.filter(p => { try { return fs.statSync(p).isDirectory(); } catch (_) { return false; } });
+  const files = list.filter(p => !dirs.includes(p));
+  const errors = [];
+  for (const d of dirs) { try { prj.addFolder(id, d); } catch (e) { errors.push(path.basename(d) + ': ' + e.message); } }
+  const imp = files.length ? await prj.importFiles(id, files, APP, sendProgress) : { results: [], status: prj.status(id) };
+  return { results: imp.results, status: prj.status(id), folders: dirs.length - errors.length, errors };
+}));
 ipcMain.handle('prj:relink', safe(async id => {
   const r = await dialog.showOpenDialog(win, { title: 'Neuen Ort des Songordners wählen', properties: ['openDirectory'] });
   if (r.canceled || !r.filePaths.length) return null;
@@ -240,7 +261,7 @@ function startTapServer() {
   const { createTapServer } = require(path.join(TOOLS_ROOT, 'Tools', 'server.js'));
   const srv = createTapServer({
     root: TOOLS_ROOT, appMode: true,
-    resolve: id => { const d = prj.dirOf(id); return d ? { dir: d, name: path.basename(d) } : null; },
+    resolve: id => { const d = prj.dirOf(id); return d ? { dir: d, name: prj.nameOf(id), audio: prj.audioPath(id), extra: prj.extraDirs(id) } : null; },
     list: () => [],
     audioOf: id => { const s = prj.status(id); return s && s.audio ? path.basename(s.audio.file) : null; }
   });
@@ -268,11 +289,11 @@ ipcMain.handle('rnd:frames', safe((id, times) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing) throw new Error('Für Prüfbilder braucht es ein Timing');
   const t = (Array.isArray(times) ? times : []).map(Number).filter(x => x >= 0 && x < 3600).slice(0, 12);
   if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben, z. B. 13.5, 20');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, kind: 'frames', times: t });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), kind: 'frames', times: t });
 }));
 ipcMain.handle('rnd:full', safe((id, format) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing) throw new Error('Zum Rendern braucht es ein Timing');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
 }));
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
 ipcMain.handle('prj:openFile', safe((id, rel) => { const f = prj.mediaPath(id, rel); if (f && fs.existsSync(f)) shell.openPath(f); }));

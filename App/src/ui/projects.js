@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -64,28 +64,61 @@ window.addEventListener('lyr-ready', () => {
     if (current.audio && !current.audio.measured) measure(true);
   }
   function refresh(st) { current = st || current; paint(); }
+  // Anzeige eines Pfads: «@Schlüssel/…» aus einem weiteren Ordner zeigt den Ordnernamen
+  function label(rel) {
+    const m = /^@([0-9a-f]{6})\/(.+)$/.exec(rel || '');
+    if (!m || !current) return rel;
+    const f = (current.folders || []).find(x => x.key === m[1]);
+    return (f ? f.dir.split(/[\\/]/).pop() : 'Ordner') + ' › ' + m[2];
+  }
+  const ROLES = ['master', 'click', 'drums', 'snare', 'bass', 'gitarre', 'gesang', 'effekt', 'ignore'];
+  const ROLE_NAMES = { master: 'Master', click: 'Click', drums: 'Drums', snare: 'Snare', bass: 'Bass', gitarre: 'Gitarre', gesang: 'Gesang', effekt: 'Effekt', ignore: 'nicht verwenden' };
+  // Songnamen ändern (Klick auf den Titel)
+  $('pv-name').onclick = () => {
+    if (!current) return;
+    const s = current, b = openModal('Songname');
+    b.append(el('p', null, 'Der Songname bestimmt die Dateien von Lyricster im Hauptordner (' + s.name + '.txt, ' + s.name + '_Timing.json, ' + s.name + '_Projekt.json). Gibt es sie schon, werden sie mit umbenannt.'));
+    const inp = el('input', 'inp'); inp.value = s.name; inp.maxLength = 60;
+    const msg = el('div', 'msg err'), row = el('div', 'row end');
+    const go = async () => { const r = await api.setName(s.id, inp.value.trim()); if (!r.ok) { msg.textContent = r.error; return; } closeModal(); refresh(r.data); toast('Songname: ' + r.data.name); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    row.append(btn('Abbrechen', 'close', closeModal), btn('Übernehmen', 'pl-create', go));
+    b.append(inp, msg, row); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  };
 
   function paint() {
     const s = current; if (!s) return;
     $('pv-name').textContent = s.name;
+    $('pv-name').title = 'Klick: Songnamen ändern';
     $('pv-dir').textContent = s.dir;
-    // Audio
+    // Ordner: Hauptordner (Lyricster schreibt hier) und weitere Ordner (nur lesen)
+    const fo = $('pv-folders'); fo.replaceChildren();
+    const ful = el('ul', 'rlist');
+    for (const f of s.folders) {
+      const li = el('li');
+      li.append(el('span', 'grow', f.dir + (f.missing ? '  (nicht gefunden)' : '')), el('span', 'dim small', f.main ? 'Hauptordner · Lyricster speichert hier' : 'nur lesen'));
+      if (!f.main) li.append(btn('Entfernen', 'f-remove', async () => refresh(await call(api.removeFolder(s.id, f.key)))));
+      ful.append(li);
+    }
+    const frow = el('div', 'row'); frow.append(btn('Weitere Ordner hinzufügen …', 'f-add', async () => { const n = await call(api.addFolderDialog(s.id)); if (n) { refresh(n); measure(true); } }));
+    fo.append(ful, frow, el('div', 'dim small', 'Weitere Ordner (z. B. Tracks oder Artwork an einem anderen Ort) liest Lyricster nur. Du kannst Ordner auch in dieses Fenster ziehen.'));
+    // Audio: Liste mit Rollen; der Master ist das Haupt-Audio (TapTool, Renderer, Vorschau)
     const a = $('pv-audio'); a.replaceChildren();
-    if (!s.audio) a.append(el('p', 'dim', 'Noch kein Audio im Ordner. Leg eine WAV, MP3 oder FLAC hinein oder zieh sie ins Fenster.'));
+    if (!s.audio) a.append(el('p', 'dim', 'Noch kein Audio. Leg eine WAV, MP3 oder FLAC in einen Ordner des Songs oder zieh sie ins Fenster.'));
     else {
+      a.append(el('div', 'lbl', 'Master (Haupt-Audio)'), el('div', 'big', label(s.audio.file)));
       if (s.audios.length > 1) {
-        a.append(el('div', 'lbl', 'Haupt-Audio (' + s.audios.length + ' Audiodateien im Ordner)'));
-        if (s.audios.length <= 3) {
-          const seg = el('div', 'seg wrap');
-          for (const f of s.audios) { const x = btn(f, 'a-file', async () => refresh(await call(api.role(s.id, 'audio', f)))); x.classList.toggle('on', f === s.audio.file); seg.append(x); }
-          a.append(seg);
-        } else {
-          const sel = el('select', 'sel');
-          for (const f of s.audios) { const o = el('option', null, f); o.value = f; o.selected = f === s.audio.file; sel.append(o); }
-          sel.onchange = async () => { refresh(await call(api.role(s.id, 'audio', sel.value))); measure(true); };
-          a.append(sel);
+        const tbl = el('ul', 'rlist roles-list');
+        for (const f of s.audios) {
+          const li = el('li'), sel = el('select', 'sel small-sel');
+          for (const r of ROLES) { const o = el('option', null, ROLE_NAMES[r]); o.value = r; o.selected = s.roles[f] === r; sel.append(o); }
+          sel.onchange = async () => { const was = s.audio.file; refresh(await call(api.audioRole(s.id, f, sel.value))); if (current.audio && current.audio.file !== was) measure(true); };
+          li.classList.toggle('master', s.roles[f] === 'master');
+          li.append(el('span', 'grow', label(f)), sel);
+          tbl.append(li);
         }
-      } else a.append(el('div', 'big', s.audio.file));
+        a.append(el('div', 'lbl', 'Alle Audiodateien (' + s.audios.length + ') · Rolle erraten aus dem Namen, änderbar · die Spuren nutzt Lyricster ab Phase C2 für die Effekte'), tbl);
+      }
       const facts = el('div', 'facts');
       const fact = (k, v) => { const d = el('div'); d.append(el('span', 'k', k), el('span', 'v', v)); facts.append(d); };
       if (s.audio.measured) {
@@ -127,13 +160,13 @@ window.addEventListener('lyr-ready', () => {
       const dm = btn('Tiefenkarte', 'tog r-dm', async () => refresh(await call(api.role(s.id, 'depthMap', s.depthMap === rel ? null : rel))));
       bg.classList.toggle('on', s.background === rel); dm.classList.toggle('on', s.depthMap === rel);
       roles.append(bg, dm);
-      card.append(img, el('div', 'tname', rel), roles);
+      card.append(img, el('div', 'tname', label(rel)), roles);
       im.append(card);
     }
     // Videos
     const v = $('pv-videos'); v.replaceChildren();
     if (!s.videos.length) v.append(el('p', 'dim', 'Noch keine Videos.'));
-    else { const ul = el('ul', 'flist'); for (const f of s.videos) ul.append(el('li', null, f)); v.append(ul); }
+    else { const ul = el('ul', 'flist'); for (const f of s.videos) ul.append(el('li', null, label(f))); v.append(ul); }
     if (s.truncated) v.append(el('p', 'warn', 'Sehr viele Dateien im Ordner: Lyricster zeigt nur die ersten 4000.'));
   }
 
@@ -295,7 +328,7 @@ window.addEventListener('lyr-ready', () => {
   window.addEventListener('dragenter', e => {
     const w = where(); if (!w) return; e.preventDefault(); dragDepth++;
     $('drop-text').textContent = w === 'project' ? 'Dateien hier ablegen' : 'Songordner hier ablegen';
-    $('drop-sub').textContent = w === 'project' ? 'Audio, Bilder, Videos und Text werden in den Songordner kopiert' : 'Der Ordner kommt in die Liste, es wird nichts kopiert';
+    $('drop-sub').textContent = w === 'project' ? 'Dateien werden in den Hauptordner kopiert, Ordner kommen als weitere Ordner dazu' : 'Der Ordner kommt in die Liste, es wird nichts kopiert';
     $('drop').classList.add('on');
   });
   window.addEventListener('dragover', e => { e.preventDefault(); });
@@ -305,7 +338,16 @@ window.addEventListener('lyr-ready', () => {
     const w = where(); if (!w) return;
     const paths = [...(e.dataTransfer.files || [])].map(f => api.pathFor(f)).filter(Boolean);
     if (!paths.length) return;
-    if (w === 'project') doImport(api.import(current.id, paths));
+    if (w === 'project') {
+      // Ordner werden weitere Ordner des Songs, Dateien werden in den Hauptordner kopiert
+      api.drop(current.id, paths).then(r => {
+        if (!r.ok) { toast(r.error); return; }
+        if (r.data.results.length) doImport(Promise.resolve(r));
+        else refresh(r.data.status);
+        if (r.data.errors.length) toast(r.data.errors.join(' · '));
+        else if (r.data.folders) { toast(r.data.folders === 1 ? 'Ordner hinzugefügt' : r.data.folders + ' Ordner hinzugefügt'); measure(true); }
+      });
+    }
     else addFolders(api.add(paths));
   });
 });

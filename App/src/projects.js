@@ -1,9 +1,12 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
-// Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3). Housi wählt für jeden Song einen eigenen Ordner, egal wo
-// (Entscheid 2026-11-29, F10): Lyricster merkt sich nur die Liste der Ordner und findet Audio, Bilder, Videos und
-// Textdateien auch in Unterordnern. Renders kommen später in den Unterordner Render.
-// Grundsatz: Lyricster schreibt nur <Song>_Projekt.json und kopiert importierte Dateien hinein. Alles andere wird nur
-// gelesen. Nichts wird verschoben oder gelöscht; «Aus Liste entfernen» vergisst nur den Ordner.
+// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
+// - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
+//   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
+// - Dazu kommen beliebig viele weitere Ordner, aus denen Lyricster nur liest (Tracks, Artwork …). Ihre Dateien heissen
+//   intern «@<Schlüssel>/<Pfad>» (Housi 2026-11-29: «Ein Song aus mehreren Ordnern»).
+// - Der Songname ist frei (Housi 2026-11-29); Vorschlag ist der Ordnername, bei «Lyric Video» u. ä. der übergeordnete.
+// - Jede Audiodatei hat eine Rolle (Master, Click, Drums …), erraten aus dem Namen und änderbar. Master = Haupt-Audio.
+// Grundsatz: Nichts wird verschoben oder gelöscht; «Aus Liste entfernen» vergisst nur die Ordner.
 'use strict';
 const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 
@@ -17,23 +20,40 @@ const kindOf = f => Object.keys(EXT).find(k => EXT[k].includes(path.extname(f).t
 const MEDIA = 'Medien';
 const SKIP_DIRS = new Set(['sicherung', 'gespeichert', 'render', 'pruefbilder', 'node_modules', '.git']);
 const MAX_DEPTH = 3, MAX_FILES = 4000;
+const ROLES = ['master', 'click', 'drums', 'snare', 'bass', 'gitarre', 'gesang', 'effekt', 'ignore'];
+const GENERIC = /^(lyric ?videos?|lyricster|videos?|lyrics?|render|projekt|project|app)$/i;
 
-let FFMPEG = null, REG = null;   // REG: { get: () => [{ id, dir }], save: list => void }
+let FFMPEG = null, REG = null;   // REG: { get: () => [{ id, dir, name, extra: [{ key, dir }] }], save: list => void }
 function setup(opts) { FFMPEG = opts.ffmpeg; REG = opts.registry; }
 
 const norm = d => path.resolve(String(d || ''));
 const idFor = d => crypto.createHash('sha1').update(norm(d).toLowerCase()).digest('hex').slice(0, 12);
+const keyFor = d => crypto.createHash('sha1').update('x' + norm(d).toLowerCase()).digest('hex').slice(0, 6);
 function entries() { return (REG && REG.get()) || []; }
-function dirOf(id) { const e = entries().find(x => x.id === id); return e ? e.dir : null; }
+function entry(id) { return entries().find(x => x.id === id) || null; }
+function saveEntry(id, patch) { REG.save(entries().map(e => e.id === id ? { ...e, ...patch } : e)); return entry(id); }
+function dirOf(id) { const e = entry(id); return e ? e.dir : null; }
 function need(id) {
-  const d = dirOf(id);
-  if (!d) throw new Error('Projekt nicht in der Liste');
-  if (!fs.existsSync(d)) throw new Error('Ordner nicht gefunden: ' + d);
-  return d;
+  const e = entry(id);
+  if (!e) throw new Error('Projekt nicht in der Liste');
+  if (!fs.existsSync(e.dir)) throw new Error('Ordner nicht gefunden: ' + e.dir);
+  return e;
 }
-const nameOf = d => path.basename(d);
-// Pfad im Song sicher auflösen (kein Ausbrechen aus dem Songordner)
+function suggestName(dir) {
+  const b = path.basename(dir).trim(), up = path.basename(path.dirname(dir)).trim();
+  return GENERIC.test(b) && up ? up : b;
+}
+const nameOf = e => e.name || suggestName(e.dir);
+function cleanName(n) { return String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} _'().&-]/gu, '').replace(/\s+/g, ' ').trim(); }
+// Pfad sicher auflösen: «Pfad» im Hauptordner, «@<Schlüssel>/Pfad» in einem weiteren Ordner
 function inside(dir, rel) { const p = path.resolve(dir, rel); return p.startsWith(dir + path.sep) ? p : null; }
+function resolveRel(e, rel) {
+  rel = String(rel || '');
+  const m = /^@([0-9a-f]{6})\/(.+)$/.exec(rel);
+  if (!m) return inside(e.dir, rel);
+  const x = (e.extra || []).find(y => y.key === m[1]);
+  return x ? inside(x.dir, m[2]) : null;
+}
 
 // ---------- Lesen ----------
 function readJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return null; } }
@@ -50,10 +70,10 @@ function parseText(file) {
   }
   return { audio, bpm, lines, sections };
 }
-// Dateien im Songordner und in Unterordnern (bis 3 Ebenen, ohne Sicherung, Gespeichert, Render)
-function scan(dir) {
+// Dateien in einem Ordner und seinen Unterordnern (bis 3 Ebenen, ohne Sicherung, Gespeichert, Render)
+function scan(dir, limit) {
   const out = []; const stack = [[dir, '', 0]];
-  while (stack.length && out.length < MAX_FILES) {
+  while (stack.length && out.length < limit) {
     const [abs, rel, depth] = stack.pop();
     let ents = []; try { ents = fs.readdirSync(abs, { withFileTypes: true }); } catch (_) { continue; }
     for (const e of ents) {
@@ -64,13 +84,17 @@ function scan(dir) {
   }
   return out.sort((a, b) => (a.split('/').length - b.split('/').length) || a.localeCompare(b, 'de'));
 }
+function scanAll(e) {
+  let files = scan(e.dir, MAX_FILES);
+  for (const x of e.extra || []) if (fs.existsSync(x.dir)) files = files.concat(scan(x.dir, MAX_FILES - files.length).map(r => '@' + x.key + '/' + r));
+  return files;
+}
 function newest(dir, re) {
   let best = null, ents = [];
   try { ents = fs.readdirSync(dir); } catch (_) { return null; }
   for (const f of ents) if (re.test(f)) { const st = fs.statSync(path.join(dir, f)); if (!best || st.mtimeMs > best.t) best = { file: f, t: st.mtimeMs }; }
   return best;
 }
-
 // Render/: fertige Videos (neueste zuerst) und Prüfbilder
 function listRender(dir) {
   const rd = path.join(dir, 'Render'), pd = path.join(rd, 'Pruefbilder');
@@ -81,12 +105,42 @@ function listRender(dir) {
   return { videos, checks };
 }
 
+// Rolle einer Audiodatei aus dem Namen erraten
+function guessRole(rel) {
+  const b = path.basename(rel).toLowerCase();
+  if (/(^|[\s_-])cut([\s_-]|$)/.test(b)) return 'ignore';
+  if (/click|metronom/.test(b)) return 'click';
+  if (/vocal|vox|gesang|voice|stimme/.test(b)) return 'gesang';
+  if (/snare/.test(b)) return 'snare';
+  if (/drum|schlagzeug/.test(b)) return 'drums';
+  if (/drop|fx|effekt|riser|impact|sweep/.test(b)) return 'effekt';
+  if (/bass/.test(b)) return 'bass';
+  if (/guitar|gitarre|gtr/.test(b)) return 'gitarre';
+  if (/stem/.test(b)) return 'ignore';
+  return 'master';
+}
+// Haupt-Audio vorschlagen: Rolle Master, WAV, Songname im Dateinamen, möglichst weit oben
+function bestMaster(audios, name) {
+  const n = name.toLowerCase();
+  let best = null, bs = -1e9;
+  for (const f of audios) {
+    let s = guessRole(f) === 'master' ? 10 : 0;
+    if (/\.wav$/i.test(f)) s += 2;
+    if (path.basename(f).toLowerCase().includes(n)) s += 3;
+    if (/master|mix/i.test(path.basename(f))) s += 2;
+    s -= f.split('/').length * 0.1;
+    if (s > bs) { bs = s; best = f; }
+  }
+  return best;
+}
+
 function status(id) {
-  const dir = dirOf(id);
-  if (!dir) return null;
-  const name = nameOf(dir);
-  if (!fs.existsSync(dir)) return { id, dir, name, missing: true };
-  const files = scan(dir);
+  const e = entry(id);
+  if (!e) return null;
+  const name = nameOf(e), dir = e.dir;
+  const folders = [{ key: '', dir, main: true, missing: !fs.existsSync(dir) }, ...(e.extra || []).map(x => ({ key: x.key, dir: x.dir, missing: !fs.existsSync(x.dir) }))];
+  if (!fs.existsSync(dir)) return { id, dir, name, missing: true, folders };
+  const files = scanAll(e);
   const of = k => files.filter(f => kindOf(f) === k);
   const audios = of('audio'), images = of('image'), videos = of('video');
   const lineFile = name + '.txt';
@@ -94,19 +148,22 @@ function status(id) {
   const timing = readJson(path.join(dir, name + '_Timing.json'));
   const project = readJson(path.join(dir, name + '_Projekt.json'));
   const pa = project && project.audio && project.audio.file && audios.includes(project.audio.file) ? project.audio : null;
-  // @audio aus der Zeilendatei: genauer Pfad, sonst gleicher Dateiname in einem Unterordner
+  // @audio aus der Zeilendatei: genauer Pfad, sonst gleicher Dateiname in einem Unter- oder weiteren Ordner
   const fromText = text && text.audio ? (audios.includes(text.audio) ? text.audio : audios.find(f => path.basename(f).toLowerCase() === text.audio.toLowerCase())) : null;
-  const audioFile = pa ? pa.file : fromText || audios[0] || null;
+  const audioFile = pa ? pa.file : fromText || bestMaster(audios, name) || null;
+  const saved = (project && project.roles) || {};
+  const roles = {};
+  for (const f of audios) roles[f] = f === audioFile ? 'master' : (ROLES.includes(saved[f]) && saved[f] !== 'master' ? saved[f] : (g => g === 'master' ? 'ignore' : g)(guessRole(f)));
   const tl = timing && Array.isArray(timing.lines) ? timing.lines : [];
   const track = newest(path.join(dir, 'Render'), /_Textspur_.*\.mp4$/i);
   const video = newest(path.join(dir, 'Render'), /_Video_.*\.mp4$/i);
   return {
-    id, dir, name, hasProject: !!project,
+    id, dir, name, nameSuggested: !e.name, hasProject: !!project, folders,
     text: text ? { file: lineFile, lines: text.lines, sections: text.sections, bpm: text.bpm } : null,
     texts: of('text').filter(f => f !== lineFile),
     timing: tl.length ? { done: tl.filter(l => l.start != null && l.end != null).length, total: tl.length } : null,
     audio: audioFile ? { file: audioFile, ...(pa && pa.file === audioFile ? pa : {}) } : null,
-    audios, images, videos,
+    audios, roles, images, videos,
     background: project && project.background && images.includes(project.background) ? project.background : null,
     depthMap: project && project.depthMap && images.includes(project.depthMap) ? project.depthMap : null,
     track: track && track.file, video: video && video.file, ...(r => ({ renders: r.videos, checks: r.checks }))(listRender(dir)),
@@ -116,22 +173,24 @@ function status(id) {
 
 function list() { return entries().map(e => status(e.id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de')); }
 
-// ---------- Liste der Projektordner ----------
-function add(dir) {
+// ---------- Liste der Projekte ----------
+function checkDir(dir) {
   const d = norm(dir);
   let st; try { st = fs.statSync(d); } catch (_) { throw new Error('Ordner nicht gefunden'); }
   if (!st.isDirectory()) throw new Error('Bitte einen Ordner wählen, keine Datei');
   if (path.parse(d).root === d) throw new Error('Bitte einen Ordner wählen, nicht ein ganzes Laufwerk');
+  return d;
+}
+function add(dir) {
+  const d = checkDir(dir);
   const id = idFor(d), cur = entries();
-  if (!cur.some(e => e.id === id)) REG.save([...cur, { id, dir: d }]);
+  if (!cur.some(e => e.id === id)) REG.save([...cur, { id, dir: d, name: suggestName(d), extra: [] }]);
   return status(id);
 }
 function remove(id) { REG.save(entries().filter(e => e.id !== id)); return true; }
 function relink(id, dir) {
-  const d = norm(dir);
-  if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) throw new Error('Ordner nicht gefunden');
-  const nid = idFor(d);
-  REG.save(entries().filter(e => e.id !== nid).map(e => e.id === id ? { id: nid, dir: d } : e));
+  const d = checkDir(dir), nid = idFor(d), e = entry(id);
+  REG.save(entries().filter(x => x.id !== nid).map(x => x.id === id ? { ...x, id: nid, dir: d, name: e && e.name } : x));
   return status(nid);
 }
 // Einmalig: bisherige Songordner (Desktop\Claude\Lyricster\Songs\*) in die Liste übernehmen
@@ -143,10 +202,51 @@ function migrate(oldRoot) {
   }
   return n;
 }
+// Ältere Einträge ohne Songnamen: Namen festlegen; eine Projektdatei unter dem Ordnernamen bekommt den Songnamen
+function fixNames() {
+  for (const e of entries()) {
+    if (e.name) continue;
+    const name = suggestName(e.dir), old = path.basename(e.dir);
+    if (name !== old && fs.existsSync(e.dir)) {
+      const a = path.join(e.dir, old + '_Projekt.json'), b = path.join(e.dir, name + '_Projekt.json');
+      if (fs.existsSync(a) && !fs.existsSync(b)) { try { fs.renameSync(a, b); } catch (_) {} }
+    }
+    saveEntry(e.id, { name, extra: e.extra || [] });
+  }
+}
+
+// Songname ändern: die drei Dateien von Lyricster im Hauptordner werden mit umbenannt
+function setName(id, newName, APP) {
+  const e = need(id), name = cleanName(newName), old = nameOf(e);
+  if (!name) throw new Error('Bitte einen Namen mit Buchstaben oder Zahlen eingeben');
+  if (name !== String(newName).normalize('NFC').trim()) throw new Error('Erlaubt sind Buchstaben, Zahlen, Leerzeichen und - _ \' ( ) . &');
+  if (name === old) return status(id);
+  const pairs = ['.txt', '_Timing.json', '_Projekt.json'].map(s => [path.join(e.dir, old + s), path.join(e.dir, name + s)]).filter(([a]) => fs.existsSync(a));
+  const clash = pairs.find(([, b]) => fs.existsSync(b));
+  if (clash) throw new Error('Im Hauptordner gibt es schon ' + path.basename(clash[1]));
+  for (const [a, b] of pairs) fs.renameSync(a, b);
+  saveEntry(id, { name });
+  if (pairs.some(([a]) => a.endsWith('_Projekt.json'))) writeProject(id, {}, APP);
+  return status(id);
+}
+// Weitere Ordner (nur lesen)
+function addFolder(id, dir) {
+  const e = need(id), d = checkDir(dir);
+  if (d.toLowerCase() === e.dir.toLowerCase()) throw new Error('Das ist schon der Hauptordner');
+  if ((d + path.sep).toLowerCase().startsWith((e.dir + path.sep).toLowerCase())) throw new Error('Dieser Ordner liegt im Hauptordner und wird schon mitgelesen');
+  if ((e.extra || []).some(x => x.dir.toLowerCase() === d.toLowerCase())) return status(id);
+  saveEntry(id, { extra: [...(e.extra || []), { key: keyFor(d), dir: d }] });
+  return status(id);
+}
+function removeFolder(id, key) {
+  const e = need(id);
+  saveEntry(id, { extra: (e.extra || []).filter(x => x.key !== key) });
+  return status(id);
+}
 
 // ---------- Projektdatei (nur diese Datei schreibt Lyricster) ----------
 function writeProject(id, patch, APP) {
-  const dir = need(id), name = nameOf(dir), f = path.join(dir, name + '_Projekt.json');
+  const e = need(id), name = nameOf(e), f = path.join(e.dir, name + '_Projekt.json');
   const cur = readJson(f) || { format: 1, song: name, created: new Date().toISOString() };
   const next = { ...cur, ...patch, song: name, updated: new Date().toISOString(), app: `${APP.name} v${APP.version} · Build ${APP.build}` };
   const tmp = f + '.tmp';
@@ -154,7 +254,7 @@ function writeProject(id, patch, APP) {
   fs.renameSync(tmp, f);
   return next;
 }
-function readProject(id) { const d = dirOf(id); return d ? readJson(path.join(d, nameOf(d) + '_Projekt.json')) || {} : {}; }
+function readProject(id) { const e = entry(id); return e ? readJson(path.join(e.dir, nameOf(e) + '_Projekt.json')) || {} : {}; }
 // Beim ersten Öffnen: Projektdatei anlegen, bestehende Dateien bleiben, wie sie sind
 function open(id, APP) {
   need(id);
@@ -173,17 +273,34 @@ function setRole(id, role, rel, APP) {
   }
   return status(id);
 }
+// Rolle einer Audiodatei: «master» macht sie zum Haupt-Audio (die alte bekommt wieder ihre erratene Rolle)
+function setAudioRole(id, rel, role, APP) {
+  const st = status(id); if (!st || st.missing) throw new Error('Projekt nicht gefunden');
+  if (!st.audios.includes(rel)) throw new Error('Audio nicht im Projekt');
+  if (!ROLES.includes(role)) throw new Error('Unbekannte Rolle');
+  const roles = { ...(readProject(id).roles || {}) };
+  if (role === 'master') {
+    if (st.audio && st.audio.file !== rel) roles[st.audio.file] = (g => g === 'master' ? 'ignore' : g)(guessRole(st.audio.file));
+    delete roles[rel];
+    writeProject(id, { audio: { file: rel }, roles }, APP);
+  } else {
+    if (st.audio && st.audio.file === rel) throw new Error('Das ist der Master. Wähl zuerst eine andere Datei als Master.');
+    roles[rel] = role;
+    writeProject(id, { roles }, APP);
+  }
+  return status(id);
+}
 
-// ---------- Import: kopieren, nie überschreiben ----------
+// ---------- Import: kopieren, nie überschreiben (immer in den Hauptordner) ----------
 async function sameFile(a, b) { try { const [x, y] = await Promise.all([fsp.stat(a), fsp.stat(b)]); return x.size === y.size; } catch (_) { return false; } }
 async function importFiles(id, sources, APP, progress) {
-  const dir = need(id);
+  const e = need(id), dir = e.dir;
   const out = [];
   for (const src of sources) {
-    const kind = kindOf(src), base = path.basename(src);
+    const kind = kindOf(src), base = path.basename(src), abs = path.resolve(src);
     if (!kind) { out.push({ file: base, ok: false, msg: 'Dateityp wird nicht unterstützt' }); continue; }
-    if (path.resolve(src).startsWith(dir + path.sep)) { out.push({ file: path.relative(dir, src).split(path.sep).join('/'), ok: true, kind, msg: 'liegt schon im Projekt' }); continue; }
-    // Audio und Text in den Songordner, Bilder und Videos nach Medien/
+    if ([dir, ...(e.extra || []).map(x => x.dir)].some(d => abs.toLowerCase().startsWith((d + path.sep).toLowerCase()))) { out.push({ file: base, ok: true, kind, msg: 'liegt schon im Projekt' }); continue; }
+    // Audio und Text in den Hauptordner, Bilder und Videos nach Medien/
     const targetDir = kind === 'audio' || kind === 'text' ? dir : path.join(dir, MEDIA);
     await fsp.mkdir(targetDir, { recursive: true });
     let target = path.join(targetDir, base);
@@ -194,13 +311,11 @@ async function importFiles(id, sources, APP, progress) {
     }
     progress && progress({ file: base });
     try { await fsp.copyFile(src, target, fs.constants.COPYFILE_EXCL); }
-    catch (e) { out.push({ file: base, ok: false, msg: e.code === 'ENOENT' ? 'Datei nicht gefunden' : 'Kopieren ging nicht (' + (e.code || e.message) + ')' }); continue; }
+    catch (err) { out.push({ file: base, ok: false, msg: err.code === 'ENOENT' ? 'Datei nicht gefunden' : 'Kopieren ging nicht (' + (err.code || err.message) + ')' }); continue; }
     out.push({ file: path.relative(dir, target).split(path.sep).join('/'), ok: true, kind, msg: 'kopiert' });
   }
-  // Erstes Audio wird Haupt-Audio, wenn noch keins gesetzt ist; Bild mit «depth»/«tiefe» im Namen wird Tiefenkarte
+  // Bild mit «depth»/«tiefe» im Namen wird Tiefenkarte, das erste andere Bild Hintergrund (wenn noch keins gesetzt)
   const st = status(id), proj = readProject(id), patch = {};
-  const newAudio = out.find(r => r.ok && r.kind === 'audio');
-  if (newAudio && !(proj.audio && proj.audio.file)) patch.audio = { file: newAudio.file };
   for (const r of out.filter(r => r.ok && r.kind === 'image')) {
     if (/depth|tiefe/i.test(r.file)) { if (!proj.depthMap) patch.depthMap = r.file; }
     else if (!proj.background && !patch.background) patch.background = r.file;
@@ -250,7 +365,7 @@ function analyseBuffer(b, sr) {
 }
 async function analyse(id, APP) {
   const st = status(id); if (!st || st.missing || !st.audio) throw new Error('Kein Audio im Projekt');
-  const file = inside(st.dir, st.audio.file); if (!file) throw new Error('Audio nicht gefunden');
+  const file = resolveRel(entry(id), st.audio.file); if (!file) throw new Error('Audio nicht gefunden');
   const sr = 22050;
   const r = analyseBuffer(await decode(file, sr), sr);
   const stat = fs.statSync(file);
@@ -267,7 +382,10 @@ function setBpm(id, bpm, APP) {
   return status(id);
 }
 
-// Medien-Datei sicher auflösen (für Vorschaubilder)
-function mediaPath(id, rel) { const d = dirOf(id); return d && inside(d, rel); }
+// Datei sicher auflösen (Vorschaubilder, Videos, Öffnen); Haupt-Audio als absoluter Pfad (TapTool, Renderer)
+function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel); }
+function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
+function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { setup, list, status, add, remove, relink, migrate, open, setRole, setBpm, importFiles, analyse, mediaPath, dirOf, EXT, kindOf };
+module.exports = { setup, list, status, add, remove, relink, migrate, fixNames, setName, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+  importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

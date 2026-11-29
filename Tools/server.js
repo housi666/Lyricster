@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
 // Lokaler Server für das TapTool
 // Start allein: node Tools/server.js  (oder «TapTool starten.bat» doppelklicken), Songs unter Songs/<Song>/
 // In der App (Phase C): require('./server.js').createTapServer({...}) mit frei gewählten Songordnern
@@ -219,7 +219,10 @@ function createTapServer(opts) {
     const sm = /^\/Songs\/([^/]+)\/(.+)$/.exec(rel);
     if (sm) {
       const s = song(sm[1]);
-      const file = s && findInSong(s.dir, sm[2]);
+      // zuerst das Haupt-Audio des Projekts (gleicher Dateiname), dann Hauptordner, dann weitere Ordner (App)
+      const want = path.basename(sm[2]).toLowerCase();
+      const file = s && ((s.audio && path.basename(s.audio).toLowerCase() === want && fs.existsSync(s.audio) ? s.audio : null) ||
+        findInSong(s.dir, sm[2]) || (s.extra || []).filter(d => fs.existsSync(d)).map(d => findInSong(d, sm[2])).find(Boolean));
       if (!file) { res.writeHead(404); return res.end('nicht gefunden'); }
       return serveFile(req, res, file);
     }

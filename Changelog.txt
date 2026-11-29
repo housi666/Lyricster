@@ -1,5 +1,15 @@
-Lyricster · Changelog · v0.2.4.2 · Build 41 · 2026-11-29
+Lyricster · Changelog · v0.2.5.0 · Build 42 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.5.0 · Build 42 · 29.11.2026 16:09
+- Wunsch Housi: ein Song aus mehreren Ordnern, Songname frei (Bildschirmfoto: Projekt hiess «Lyric Video», Haupt-Audio war der Click). Version v0.2.5.0, weil grössere Änderung
+- Neu: Bereich «Ordner» in der Projektansicht. Hauptordner (Lyricster speichert dort Text, Timing, Projektdatei und Render) und beliebig viele weitere Ordner, aus denen Lyricster nur liest. «Weitere Ordner hinzufügen …» oder Ordner ins Projektfenster ziehen (Dateien werden weiterhin in den Hauptordner kopiert). Ordner im Hauptordner werden schon mitgelesen und lassen sich nicht doppelt hinzufügen
+- Neu: Songname frei wählbar (Klick auf den Namen). Die Dateien von Lyricster im Hauptordner (<Song>.txt, _Timing.json, _Projekt.json) werden dabei mit umbenannt. Vorschlag beim Hinzufügen: Ordnername, bei «Lyric Video», «Video», «Lyricster» u. ä. der übergeordnete Ordner. Ältere Einträge bekommen beim Start einmal einen Namen; eine Projektdatei unter dem alten Ordnernamen wird dabei auf den Songnamen umbenannt (bei Housi: «Lyric Video_Projekt.json» wird «Scheissegal_Projekt.json»)
+- Neu: Rollen für alle Audiodateien (Master, Click, Drums, Snare, Bass, Gitarre, Gesang, Effekt, nicht verwenden), erraten aus dem Namen (Cut → nicht verwenden, CLICK → Click, VOCALS → Gesang, SNARE BOMB → Snare, BassDrop → Effekt usw.) und pro Datei änderbar. Master = Haupt-Audio; ein anderer Master wird neu gemessen
+- Besser: Haupt-Audio wird besser vorgeschlagen (WAV mit dem Songnamen, nicht Stems, Cuts oder Click)
+- TapTool-Server und Renderer finden das Haupt-Audio auch in einem weiteren Ordner (Tools/server.js, Tools/render.js mit --name und --audio)
+- Getestet mit einem Nachbau von Housis Aufbau (Scheissegal\Lyric Video als Hauptordner, Tracks mit Master und 8 Stems und Artwork als weitere Ordner): Rollen richtig erraten, Master aus Tracks, TapTool lädt das Audio aus dem weiteren Ordner, Prüfbild gerendert, Umbenennen mit Text und Timing, Schutz gegen Master entfernen
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.5.0-Build42.exe (180 MB, SHA-256 317c5ad1…c96363); Build 41 automatisch in den Papierkorb
 
 v0.2.4.2 · Build 41 · 29.11.2026 01:39
 - F12 entschieden (Housi): P10 keine Funktionen.txt, weil Lyricster noch nicht veröffentlicht ist; O4 Akzentfarbe Gold; E14 Neuheiten nach Update; P21 Knöpfe bleiben wie Kreuzung

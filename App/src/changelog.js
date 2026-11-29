@@ -1,8 +1,15 @@
-// Lyricster · v0.2.4.2 · Build 41 · 2026-11-29
+// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.5.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Ein Song aus mehreren Ordnern: Hauptordner (Lyricster speichert hier) und beliebig viele weitere Ordner zum Lesen, z. B. Tracks und Artwork an anderen Orten' },
+    { type: 'neu', text: 'Songname frei wählbar (Klick auf den Namen); bei Ordnern wie «Lyric Video» schlägt Lyricster den übergeordneten Ordner vor' },
+    { type: 'neu', text: 'Rollen für alle Audiodateien (Master, Click, Drums, Snare, Bass, Gitarre, Gesang, Effekt, nicht verwenden), erraten aus dem Namen und änderbar; der Master ist das Haupt-Audio' },
+    { type: 'besser', text: 'Haupt-Audio wird besser erraten: WAV mit dem Songnamen statt Stems, Cuts oder Click' },
+    { type: 'besser', text: 'TapTool und Renderer finden das Haupt-Audio auch in einem weiteren Ordner' }
+  ] },
   { version: '0.2.4.2', date: '2026-11-29', items: [
     { type: 'neu', text: 'Nach einem Update zeigt Lyricster beim ersten Start, was neu ist' },
     { type: 'besser', text: 'Akzentfarbe von Lyricster ist Gold (Name in der Kopfzeile, Hervorhebungen, Rahmen beim Überfahren)' }
