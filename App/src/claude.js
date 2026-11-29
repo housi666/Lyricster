@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.2 · Build 53 · 2026-11-29
+// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
 // Claude in der App (Phase D, Konzept.md Abschnitt 5 und 6, F8.1 Variante 1): Lyricster startet Housis installiertes,
 // unverändertes Claude Code im Hintergrund (claude -p, stream-json) im Hauptordner des Songs. Angemeldet wird in
 // Claude Code selbst («claude auth login»); Lyricster liest keine Zugangsdaten.
@@ -81,11 +81,11 @@ function systemPrompt(s) {
     'Du arbeitest in Lyricster, Housis App für Lyricvideos zu seinen eigenen Songs. Antworte auf Deutsch mit Schweizer Rechtschreibung (ss statt ß), kurz und konkret.',
     `Song: «${s.name}». Hauptordner (Arbeitsordner): ${s.dir}. Weitere Ordner (nur lesen): ${(s.folders || []).filter(f => !f.main).map(f => f.dir).join(', ') || 'keine'}.`,
     `Zeilendatei: ${s.text ? s.text.file : 'noch keine'} (eine Zeile = eine Einblendung, # = Songteil, @audio, @bpm). Timing: ${s.name}_Timing.json (${s.timing ? s.timing.done + ' von ' + s.timing.total + ' Zeilen getippt' : 'noch keins'}).`,
-    `Effekt-Drehbuch: ${s.name}_Effekte.json. Felder: titel (Intro-Text), logo (true/false), hook (Wort der Hook-Zeilen), rot (Liste roter Akzentwörter), silben (Zeilen im Schluss Silbe für Silbe, Bindestrich trennt Silben), teile (Songteil-Name → Art: chorus, verse, break, clean, 2step, breakdown, schluss), stufen (Intensität je Art, z. B. {"chorus":[0.45,0.68,0.97]}, 0 bis 1.1), ereignisse (Effekte aus Stems an/aus), mittig (aktuelle Zeile in der Mitte), wortfuerwort ("auto", "aus" oder Liste von Songteilen). Aktuell: ${JSON.stringify({ titel: fx.titel, hook: fx.hook, rot: fx.rot, silben: fx.silben, teile: fx.teile, stufen: fx.stufen, ereignisse: fx.ereignisse, mittig: fx.mittig, wortfuerwort: fx.wortfuerwort })}.`,
+    `Effekt-Drehbuch: ${s.name}_Effekte.json. Felder: titel (Intro-Text), logo (true/false), hook (Wort der Hook-Zeilen), rot (Liste roter Akzentwörter), silben (Zeilen im Schluss Silbe für Silbe, Bindestrich trennt Silben), teile (Songteil-Name → Art: chorus, verse, break, clean, 2step, breakdown, schluss), stufen (Intensität je Art, z. B. {"chorus":[0.45,0.68,0.97]}, 0 bis 1.1), ereignisse (Effekte aus Stems an/aus), mittig (aktuelle Zeile in der Mitte), wortfuerwort ("auto", "aus" oder Liste von Songteilen), tiefe ({von, bis} oder false). Aktuell: ${JSON.stringify({ titel: fx.titel, hook: fx.hook, rot: fx.rot, silben: fx.silben, teile: fx.teile, stufen: fx.stufen, ereignisse: fx.ereignisse, mittig: fx.mittig, wortfuerwort: fx.wortfuerwort, tiefe: fx.tiefe, hintergrund: s.background, tiefenkarte: s.depthMap })}.`,
     'Die Effekte selbst (Pulsieren auf Kicks, Ruck auf Snares, Blitze, Glitch, Wort für Wort usw.) macht die Engine von Lyricster. Du wählst nur aus und stellst ein, und zwar ausschliesslich über das Drehbuch. Programmcode schreibst du nicht (Housi, F8.7).',
     'Du darfst: Dateien in den Ordnern des Songs lesen, das Drehbuch und die Zeilendatei ändern (Lyricster sichert vorher automatisch). Du darfst nicht: das Timing ändern (das macht Housi im TapTool; schlag Änderungen im Chat vor), andere Dateien schreiben, Befehle ausführen, ins Internet.',
     'Werkzeuge: mcp__lyricster__status (Stand des Songs), mcp__lyricster__pruefbilder (Standbilder zu Zeiten in Sekunden; danach mit Read anschauen, bevor du etwas über das Aussehen sagst), mcp__lyricster__render (Entwurf oder Final anfragen; Housi gibt im Chat frei).',
-    'Stand der App: Lyricster rendert bisher nur die Textspur (Text auf Schwarz; Entwurf 720p mit Ton, Final 4K60). Den Hintergrund legt Housi noch in Magix darunter (Chroma Key). Das fertige Video mit Hintergrund und Tiefenkarte direkt aus Lyricster kommt erst mit Phase E. Hintergrundbilder kannst du ansehen, aber noch nicht ins Video einbauen.',
+    'Stand der App (Phase E): Ist unter Bilder ein Hintergrund gewählt, rendert Lyricster das fertige Video: Hintergrund, darauf der Text mit echter Transparenz, darüber der Vordergrund aus der Tiefenkarte (Text hinter Strasse, Bäumen, Figur). Prüfbilder und Entwurf zeigen das auch. Die Textspur auf Schwarz für Magix gibt es nur noch als Notausgang. Hintergrund und Tiefenkarte wählt Housi selbst; die Tiefe stellst du im Drehbuch ein: tiefe {"von": 60, "bis": 76} (Prozent der Helligkeit der Tiefenkarte, höher = weniger verdeckt, nah beieinander = harte Kante) oder false. Regel: Zeilen höchstens anschneiden, nie ganz verdecken, ausser Nachbilder und Effekte. Prüf das mit Prüfbildern.',
     'Ablauf: Erst verstehen, was Housi will, dann das Drehbuch ändern, dann mit Prüfbildern kontrollieren, dann knapp berichten, was du geändert hast. Einen ganzen Render fragst du nur an, wenn Housi es will oder es zum Prüfen nötig ist, und sagst im Grund, was sich geändert hat.'
   ].join('\n');
 }
@@ -188,7 +188,7 @@ async function tool(name, b) {
     const t = (Array.isArray(b.zeiten) ? b.zeiten : []).map(Number).filter(x => x >= 0 && x < 3600).slice(0, 8);
     if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben');
     if (!s.timing || !s.timing.done) throw new Error('Noch keine getippte Zeile');
-    const job = C.rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: C.prj.audioPath(id), click: C.prj.clickPath(id), stems: C.prj.stemPaths(id), kind: 'frames', times: t });
+    const job = C.rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: C.prj.audioPath(id), click: C.prj.clickPath(id), stems: C.prj.stemPaths(id), kind: 'frames', times: t, ...C.prj.layerPaths(id) });
     const done = await new Promise(resolve => { const iv = setInterval(() => { const j = C.rnd.state().jobs.find(x => x.id === job.id); if (j && j.state !== 'läuft' && j.state !== 'wartet') { clearInterval(iv); resolve(j); } }, 500); });
     if (done.state !== 'fertig') throw new Error('Prüfbilder: ' + done.message);
     const files = t.map(x => path.join(s.dir, 'Render', 'Pruefbilder', `bild_${x.toFixed(2).padStart(7, '0')}.png`)).filter(f => fs.existsSync(f));
@@ -210,7 +210,7 @@ function decide(id, req, ok) {
   const h = history(id); const it = h.items.find(x => x.role === 'approval' && x.req === req); if (it) it.state = ok ? 'freigegeben' : 'abgelehnt'; saveHistory(id, h);
   if (ok) {
     const s = C.prj.status(id);
-    C.rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: C.prj.audioPath(id), click: C.prj.clickPath(id), stems: C.prj.stemPaths(id), kind: 'full', format: a.format });
+    C.rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: C.prj.audioPath(id), click: C.prj.clickPath(id), stems: C.prj.stemPaths(id), kind: 'full', format: a.format, ...C.prj.layerPaths(id) });
     push(id, { role: 'info', text: (a.format === 'final' ? 'Final 4K60' : 'Entwurf 720p') + ' freigegeben, Render läuft' });
   } else push(id, { role: 'info', text: 'Render abgelehnt' });
   return history(id);

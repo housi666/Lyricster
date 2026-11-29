@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -250,7 +250,7 @@ function setName(id, newName, APP) {
 }
 // ---------- Effekt-Drehbuch <Song>_Effekte.json (Phase C2; liest Tools/render.js) ----------
 const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
-function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true, mittig: true, wortfuerwort: 'auto' }; }
+function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true, mittig: true, wortfuerwort: 'auto', tiefe: { von: 60, bis: 76 } }; }
 function readFx(dir, name) {
   const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);
   return { ...fxDefaults(name), ...(j || {}), exists: !!j, file: name + '_Effekte.json' };
@@ -265,6 +265,12 @@ function setFx(id, patch, APP) {
   if ('logo' in p) next.logo = !!p.logo;
   if ('ereignisse' in p) next.ereignisse = !!p.ereignisse;
   if ('mittig' in p) next.mittig = !!p.mittig;
+  // Tiefe (Phase E): false = aus, sonst {von, bis} in Prozent der Helligkeit der Tiefenkarte
+  if ('tiefe' in p) {
+    const t = p.tiefe;
+    if (t === false) next.tiefe = false;
+    else { const n = (v, d) => Number.isFinite(Number(v)) && String(v).trim() !== '' ? Math.round(Math.min(100, Math.max(0, Number(v)))) : d; const von = Math.min(99, n(t && t.von, 60)); next.tiefe = { von, bis: Math.max(von + 1, n(t && t.bis, 76)) }; }
+  }
   if ('wortfuerwort' in p) { const v = String(p.wortfuerwort || '').trim(); next.wortfuerwort = !v || /^auto/i.test(v) ? 'auto' : /^aus$/i.test(v) ? 'aus' : list(v); delete next.screams; }
   if ('rot' in p) next.rot = list(p.rot);
   if ('silben' in p) next.silben = list(p.silben);
@@ -457,6 +463,8 @@ function stemPaths(id) {
   return Object.keys(out).length ? out : null;
 }
 function clickRel(st) { return st.audios.find(f => st.roles[f] === 'click') || null; }
+// Phase E: Hintergrund und Tiefenkarte mit vollem Pfad (für den Renderer)
+function layerPaths(id) { const st = status(id); if (!st || st.missing || !st.background) return {}; return { bg: mediaPath(id, st.background), depth: st.depthMap ? mediaPath(id, st.depthMap) : null }; }
 function clickPath(id) { const st = status(id); const c = st && !st.missing ? clickRel(st) : null; return c ? mediaPath(id, c) : null; }
 function setBpm(id, bpm, APP) {
   const st = status(id), v = Math.round(Number(bpm));
@@ -471,5 +479,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

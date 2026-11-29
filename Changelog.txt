@@ -1,5 +1,14 @@
-Lyricster · Changelog · v0.2.9.2 · Build 53 · 2026-11-29
+Lyricster · Changelog · v0.2.10.0 · Build 54 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.10.0 · Build 54 · 29.11.2026 20:02
+- Phase E (Teil 1): fertiges Video ohne Magix. Renderer mit --bg und --depth: Hintergrund und Vordergrund werden einmal als Ebenen vorbereitet (Render/Ebenen: Bild auf Zielgrösse skaliert und zugeschnitten; Vordergrund = Bild mit der Tiefenkarte als Alphakanal, weicher Übergang zwischen «von» und «bis»). Pro Bild: Hintergrund, Text mit libass direkt darauf (echte Transparenz, Glow läuft ins Bild aus), Vordergrund darüber
+- Drehbuch «tiefe»: {"von": 60, "bis": 76} in Prozent der Helligkeit der Tiefenkarte (wie Schwellwert Video 1/2 in Housis Magix-Test), false = aus. Felder «Tiefe von», «Tiefe bis» und Schalter «Text hinter dem Vordergrund» in der App
+- Formate: Prüfbilder und Entwurf 720p30 mit Hintergrund; «Video 4K60» = <Song>_Video_4K60_B54.mp4 mit Ton (AAC 320k) und <Song>_Video_1080p_B54.mp4; «Textspur für Magix» (--format textspur) wie bisher. Ohne Hintergrund bleibt alles wie vorher. Prüfung nach dem Render: Bildanzahl und Länge, bei Videos ohne Schwarz-Prüfung
+- Claude kennt Hintergrund, Tiefenkarte, das Feld «tiefe» und die Regel «Zeilen höchstens anschneiden»
+- Getestet an einer Kopie von Scheissegal mit Housis Hintergrund und Tiefenkarte: Prüfbild 3:09 («GSEH» taucht zur Hälfte hinter der Strasse ab wie in Magix mit 60/76), 0:15,5 (Ast rechts läuft vor «WOSCH»), ganzer Entwurf 720p mit Hintergrund; Tiefe speichern mit Unsinn-Eingaben ergibt Standardwerte. Housis echte Dateien unverändert (SHA-256)
+- Version nach P26 als 0.2.10.0 (nur Z erhöht)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.10.0-Build54.exe (SHA-256 2a46cef1…37a116); Build 53 automatisch in den Papierkorb
 
 v0.2.9.2 · Build 53 · 29.11.2026 19:23
 - Fix (Bildschirmfoto Housi, erster echter Lauf mit Claude 2.1.330, angemeldet): Claude Code lädt MCP-Werkzeuge erst über ToolSearch nach; der Rechte-Hook hat ToolSearch gesperrt, deshalb kam Claude nicht an status, pruefbilder und render. ToolSearch ist jetzt erlaubt (lädt nur Beschreibungen) und steht in --allowedTools; Bash bleibt gesperrt (getestet)

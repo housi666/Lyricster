@@ -1,4 +1,4 @@
-Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.9.0 · Build 51 · 2026-11-29
+Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.2.10.0 · Build 54 · 2026-11-29
 Zum Übernehmen ins Regelwerk (Tabelle «My Working Standards v1.2.xlsx», Blatt «Rules»). Stand 29.11.2026, ersetzt die Fassung vom 28.11.2026.
 Alles andere (Kopfzeile, Changelog, RoadMap, Inter, Knöpfe, Update) gilt wie für jedes Projekt.
 
@@ -7,7 +7,7 @@ LYRICVIDEOS (LYRICSTER) · Projektstandard Lyricster
 Grundsatz
 - Housi liefert Song, Text und Hintergrund und tippt das Timing. Claude macht Effekte und Textspur und hat dabei freie Hand (Wackeln, Pulsieren, Glitch, Blitze, alles, was zum Song passt). Die Referenzvideos zeigen nur das Grundprinzip
 - Neue Werkzeuge und Effekte werden direkt mit dem echten Song gebaut, keine Platzhalter-Testläufe
-- Ziel ist das fertige Lyricvideo ganz aus Lyricster, ohne Magix (Housi, 28.11.2026). Bis das gebaut ist, wird die Textspur in Magix Video deluxe 2024 Plus über den Hintergrund gelegt
+- Ziel ist das fertige Lyricvideo ganz aus Lyricster, ohne Magix (Housi, 28.11.2026). Ab Build 54 macht Lyricster das Video mit Standbild-Hintergrund selbst (echte Transparenz, Tiefenkarte); die Textspur auf Schwarz für Magix bleibt als Notausgang
 
 Songordner
 - Jeder Song ist ein Ordner, den Housi selbst wählt, egal wo (zum Beispiel direkt im Musikprojekt). Grund: Housi komponiert alles selbst und hält alle Dateien eines Songs zusammen
@@ -16,7 +16,8 @@ Songordner
 
 Renderformate und Lieferung
 - Entwurf zum Anschauen: 720p, 30 Bilder pro Sekunde, mit Ton, wenige Minuten. Für Entwürfe braucht es kein 4K (Housi, 29.11.2026)
-- Final: Textspur MP4, H.264, BT.709, 3840x2160, 60 fps, Text auf reinem Schwarz, dazu immer eine Vorschau 1080p mit Ton
+- Final: fertiges Video MP4, H.264, BT.709, 3840x2160, 60 fps, mit Ton, dazu dasselbe in 1080p. Notausgang Textspur: Text auf reinem Schwarz, dazu eine Vorschau 1080p mit Ton
+- Tiefenkarte (hell = nah): nahe Teile des Bildes liegen vor dem Text; Standard Tiefe 60 bis 76 (Housis Magix-Test 29.11.2026). Zeilen höchstens anschneiden, nie ganz verdecken (ausser Nachbilder und Effekte)
 - Solange Magix im Spiel ist: freistellen mit Chroma Key, Farbbereich «Black Box», Schwellwert 90, Überblendbereich 80. Keine Formate mit Transparenz (MOV, AVI, PNG-Folge funktionieren in Magix nicht). Blitze nie als volle weisse Fläche, nur als Leuchten um Text und Bildkanten
 - Dateinamen mit Build-Nummer (z. B. Scheissegal_Textspur_4K60_B39.mp4). Eine bestehende Datei wird nie überschrieben; gibt es den Namen schon, kommt -2, -3 … dazu
 

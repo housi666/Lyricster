@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
+// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -293,11 +293,11 @@ ipcMain.handle('rnd:frames', safe((id, times) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Für Prüfbilder braucht es mindestens eine getippte Zeile');
   const t = (Array.isArray(times) ? times : []).map(Number).filter(x => x >= 0 && x < 3600).slice(0, 12);
   if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben, z. B. 13.5, 20');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'frames', times: t });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'frames', times: t, ...prj.layerPaths(id) });
 }));
 ipcMain.handle('rnd:full', safe((id, format) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Zum Rendern braucht es mindestens eine getippte Zeile');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full', format: ['entwurf', 'textspur'].includes(format) ? format : 'final', ...prj.layerPaths(id) });
 }));
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
 // ---------- Claude in der App (Phase D) ----------

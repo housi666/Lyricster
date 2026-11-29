@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -211,7 +211,16 @@ window.addEventListener('lyr-ready', () => {
     const mid = btn('', 'tog fx-mid', () => { mid.classList.toggle('on'); mid.firstChild.textContent = midText(mid.classList.contains('on')); });
     const midText = on => 'Aktuelle Zeile in der Mitte: ' + (on ? 'ein' : 'aus');
     mid.textContent = midText(fx.mittig !== false); mid.classList.toggle('on', fx.mittig !== false);
-    const rowB = el('div', 'row'); rowB.append(logo, ev, mid);
+    // Tiefe (Phase E): ab welcher Helligkeit der Tiefenkarte das Bild vor dem Text liegt (wie Schwellwert Video 1/2 in Magix)
+    const tf = fx.tiefe === false ? null : (fx.tiefe || { von: 60, bis: 76 });
+    const dep = btn('', 'tog fx-dep', () => { dep.classList.toggle('on'); dep.firstChild.textContent = depText(dep.classList.contains('on')); });
+    const depText = on => 'Text hinter dem Vordergrund: ' + (on ? 'ein' : 'aus');
+    dep.textContent = depText(!!tf); dep.classList.toggle('on', !!tf); dep.disabled = !s.depthMap;
+    if (!s.depthMap) dep.title = 'Braucht eine Tiefenkarte (unter Bilder)';
+    const tVon = field('Tiefe von (%)', tf ? tf.von : 60, 'darunter steht der Text vorne; höher = weniger verdeckt (wie Schwellwert Video 1 in Magix)');
+    const tBis = field('Tiefe bis (%)', tf ? tf.bis : 76, 'ab hier liegt das Bild ganz vor dem Text; nah an «von» = harte Kante (wie Schwellwert Video 2)');
+    tVon.type = tBis.type = 'number'; tVon.min = tBis.min = 0; tVon.max = tBis.max = 100;
+    const rowB = el('div', 'row'); rowB.append(logo, ev, mid, dep);
     box.append(grid, rowB, el('p', 'dim small', used.length
       ? 'Benutzt werden die Spuren mit der Rolle ' + used.map(r => ({ drums: 'Drums (Kick, Snare, Becken)', snare: 'Snare', effekt: 'Effekt (Drops)', gesang: 'Gesang (Glow, Wort für Wort)', bass: 'Bass (Chugs)', gitarre: 'Gitarre (Chugs, Vibration)' })[r]).join(', ') + '. Rollen stellst du unter Audio ein.'
       : 'Keine Stems mit den Rollen Drums, Snare, Effekt, Gesang, Bass oder Gitarre: die Effekte folgen dem Beat aus dem Master.'));
@@ -234,7 +243,7 @@ window.addEventListener('lyr-ready', () => {
     const row = el('div', 'row');
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
-      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t })));
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false })));
       toast('Drehbuch gespeichert');
     }));
     box.append(row);
@@ -286,19 +295,26 @@ window.addEventListener('lyr-ready', () => {
       left.append(g);
     }
     // Rendern und fertige Dateien
-    right.append(el('div', 'lbl', 'Ganzer Song: Entwurf zum schnellen Anschauen (720p, rund 2 bis 3 Minuten, Glow etwas weicher) oder Final in 4K60'));
+    const bgName = s.background ? s.background.split('/').pop() : null;
+    const depthOn = !!s.depthMap && (s.fx || {}).tiefe !== false;
+    right.append(el('div', 'lbl', bgName
+      ? 'Ganzer Song mit Hintergrund «' + bgName + '»' + (depthOn ? ' und Tiefenkarte' : '') + ': Entwurf zum Anschauen (720p) oder das fertige Video in 4K60 mit Ton'
+      : 'Ganzer Song: Entwurf zum schnellen Anschauen (720p, rund 2 bis 3 Minuten) oder die Textspur in 4K60. Mit einem Hintergrund (unter Bilder) entsteht das fertige Video'));
     const r2 = el('div', 'row');
     const draft = btn('Entwurf 720p', 'r-draft', async () => { await call(R.full(s.id, 'entwurf')); toast('Entwurf gestartet'); });
-    const full = btn('Final 4K60 …', 'r-full', () => confirmFull(s));
-    draft.disabled = full.disabled = !!run; r2.append(draft, full);
+    const full = btn(bgName ? 'Video 4K60 …' : 'Textspur 4K60 …', 'r-full', () => confirmFull(s, bgName ? 'final' : 'textspur'));
+    const btns = [draft, full];
+    if (bgName) btns.push(btn('Textspur für Magix …', 'r-track', () => confirmFull(s, 'textspur')));
+    for (const b of btns) b.disabled = !!run;
+    r2.append(...btns);
     if (run) r2.append(btn('Abbrechen', 'r-cancel', () => R.cancel(run.id)));
     right.append(r2);
     if (run) right.append(el('div', 'dim small', run.message + (run.eta ? ' · noch etwa ' + fmtTime(run.eta) : '')));
     const last = mine.filter(j => j.kind === 'full' && j.check).pop();
-    if (last) right.append(el('div', 'dim small', 'Zuletzt: ' + (last.format === 'entwurf' ? 'Entwurf 720p30' : 'Final 4K60')));
+    if (last) right.append(el('div', 'dim small', 'Zuletzt: ' + (last.format === 'entwurf' ? 'Entwurf 720p30' : last.check && last.check.video ? 'Video 4K60' : 'Textspur 4K60')));
     if (last) {
       const c = last.check;
-      right.append(el('div', c.ok ? 'okline' : 'badline', (c.ok ? '✓ Geprüft: ' : 'Prüfung: ') + c.frames + ' Bilder (erwartet ' + c.expectFrames + '), ' + fmtTime(c.duration) + ', Schwarz Y=' + c.ymin + (c.ymin === c.ymax ? '' : '–' + c.ymax) + (c.ymin === 16 && c.ymax === 16 ? ' (sauber)' : ' (sollte 16 sein)') + ', ' + MB(c.size)));
+      right.append(el('div', c.ok ? 'okline' : 'badline', (c.ok ? '✓ Geprüft: ' : 'Prüfung: ') + c.frames + ' Bilder (erwartet ' + c.expectFrames + '), ' + fmtTime(c.duration) + (c.video ? ', mit Hintergrund' : ', Schwarz Y=' + c.ymin + (c.ymin === c.ymax ? '' : '–' + c.ymax) + (c.ymin === 16 && c.ymax === 16 ? ' (sauber)' : ' (sollte 16 sein)')) + ', ' + MB(c.size)));
     }
     if (s.renders.length) {
       right.append(el('div', 'lbl', 'Fertige Dateien im Ordner Render'));
@@ -317,12 +333,16 @@ window.addEventListener('lyr-ready', () => {
     const d = s.audio && s.audio.duration ? s.audio.duration : 0;
     return d ? [0.15, 0.5, 0.85].map(f => (Math.round(d * f * 2) / 2).toFixed(1)).join(', ') : '';
   }
-  function confirmFull(s) {
-    const b = openModal('Textspur rendern');
-    b.append(el('p', null, 'Lyricster rendert die ganze Textspur von «' + s.name + '» in 4K mit 60 Bildern pro Sekunde und danach eine Vorschau 1080p mit Ton. Das dauert auf deinem Rechner rund 12 bis 25 Minuten. Du kannst dabei weiterarbeiten. Zum schnellen Anschauen reicht «Entwurf 720p».'),
-      el('p', null, 'Die Dateien kommen in den Ordner Render, mit der Build-Nummer im Namen. Bestehende Dateien werden nie überschrieben. Am Schluss prüft Lyricster Bildanzahl, Länge und das Schwarz.'));
+  function confirmFull(s, format) {
+    const video = format === 'final';
+    const depthOn = !!s.depthMap && (s.fx || {}).tiefe !== false;
+    const b = openModal(video ? 'Video rendern' : 'Textspur rendern');
+    b.append(el('p', null, video
+        ? 'Lyricster rendert das fertige Video von «' + s.name + '»: Hintergrund, Text' + (depthOn ? ', Vordergrund aus der Tiefenkarte' : '') + ' und Ton, in 4K mit 60 Bildern pro Sekunde, danach dasselbe in 1080p. Das dauert auf deinem Rechner etwa 20 bis 40 Minuten. Du kannst dabei weiterarbeiten. Zum schnellen Anschauen reicht «Entwurf 720p».'
+        : 'Lyricster rendert die Textspur von «' + s.name + '» (Text auf Schwarz, für Chroma Key in Magix) in 4K mit 60 Bildern pro Sekunde und danach eine Vorschau 1080p mit Ton. Das dauert auf deinem Rechner rund 12 bis 25 Minuten.'),
+      el('p', null, 'Die Dateien kommen in den Ordner Render, mit der Build-Nummer im Namen. Bestehende Dateien werden nie überschrieben. Am Schluss prüft Lyricster Bildanzahl und Länge' + (video ? '.' : ' und das Schwarz.')));
     const row = el('div', 'row end');
-    row.append(btn('Abbrechen', 'close', closeModal), btn('Rendern starten', 'r-full', async () => { closeModal(); await call(R.full(s.id, 'final')); toast('Render gestartet'); }));
+    row.append(btn('Abbrechen', 'close', closeModal), btn('Rendern starten', 'r-full', async () => { closeModal(); await call(R.full(s.id, format)); toast('Render gestartet'); }));
     b.append(row);
   }
   function play(s, rel) {
@@ -337,7 +357,7 @@ window.addEventListener('lyr-ready', () => {
     $('rbar').hidden = !run; document.body.classList.toggle('rbar-on', !!run);
     if (!run) return;
     const waiting = RS.jobs.filter(j => j.state === 'wartet').length - (run.state === 'wartet' ? 1 : 0);
-    $('rb-name').textContent = run.name + ' · ' + (run.kind === 'full' ? (run.format === 'entwurf' ? 'Entwurf' : 'Final 4K60') : 'Prüfbilder');
+    $('rb-name').textContent = run.name + ' · ' + (run.kind === 'full' ? (run.format === 'entwurf' ? 'Entwurf' : run.format === 'textspur' ? 'Textspur 4K60' : 'Video 4K60') : 'Prüfbilder');
     $('rb-msg').textContent = run.message + (waiting > 0 ? ' · ' + waiting + ' wartet' : '');
     $('rb-fill').style.width = Math.round((run.frac || 0) * 100) + '%';
     $('rb-eta').textContent = run.eta ? 'noch etwa ' + fmtTime(run.eta) : '';
