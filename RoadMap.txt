@@ -33,7 +33,7 @@ FAHRPLAN
 [x] App Phase B: Projekte und Import gebaut (Build 35): Projektliste mit Stand, neues Projekt, Import per Ziehen oder Knopf, Audio-Messung mit Tempo-Auswahl, Hintergrund und Tiefenkarte, Projektordner in den Einstellungen (2026-11-29)
 [x] App Phase B: Projekte als frei gewählte Songordner umgebaut (Build 38)
 [x] App Phase C1: TapTool und Renderer in der App (Build 39): TapTool als Ansicht für jeden Songordner, Prüfbilder, Entwurf 720p und Final 4K60 mit Fortschritt, Abbrechen und Prüfung. Textspur Scheissegal aus der App Byte für Byte identisch mit B22 (2026-11-29)
-[ ] App Phase C2: Renderer aufteilen in Engine und Effekt-Drehbuch pro Song (Voraussetzung für Claude in der App, Phase D); dazu Tempowechsel (F13): Beat-Raster pro Abschnitt statt einem festen Tempo
+[ ] App Phase C2: Renderer aufteilen in Engine und Effekt-Drehbuch pro Song (Voraussetzung für Claude in der App, Phase D); dazu Tempowechsel (F13): Beat-Raster pro Abschnitt statt einem festen Tempo, und Ereignisse aus MIDI und Stems (F14)
 [ ] App Phase D: Claude in der App
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
@@ -64,6 +64,7 @@ F1 Reicht der Glow nach dem Chroma Key auf Schwarz? Dunkle, auslaufende Teile de
 F6 Text hinter der Figur (über die Tiefenkarte): soll Claude dafür das Hintergrundbild in 16:9 4K mitliefern, damit die Position in Magix fix ist? Welches Bild: Scheissegal (mit Tiefenkarte) oder Scheissegal 2?
 F3 Englische Fassung (wie bei Misse EN) standardmässig mitliefern?
 F7 Regelwerk: «Regelwerk-Vorschlag Lyricvideos.txt» auf Stand 29.11.2026 gebracht und Housi als Prompt für Claude gegeben (zum Übernehmen in «My Working Standards v1.2.xlsx»)
+F14 Spuren vom Song (29.11.2026): Housi liefert alles Relevante vom Song (MIDI mit Tempospur und Drums, Stems wie Gesang, Bass, Gitarre). Er muss die Spuren zuerst auf die Masterversion anpassen, weil sie anders geschnitten sind (morgen). Claude baut in Phase C2 eine Ebene mit Ereignissen (Kick, Snare, Crash, Fills, Blasts, Pausen, Stimme), das Effekt-Drehbuch legt fest, welches Ereignis welchen Effekt auslöst
 F13 Tempowechsel (29.11.2026): Scheissegal wechselt zweimal: Start 160 bpm, dann langsamer (wie viel, weiss Housi nicht mehr genau), dann wieder 160. Housi klärt, ob er aus FL Studio oder REAPER eine MIDI-Datei mit der Tempospur exportieren kann. Vorschlag Claude: 1. Tempo-Map aus der DAW einlesen (genau), 2. von Hand pro Songteil im TapTool (# Breakdown @bpm 90) als Notlösung, 3. später automatische Schlag-Verfolgung mit Tempokurve zum Korrigieren. Die Messung in 10-s-Abschnitten war bei beiden Songs zu unruhig (Double-Bass, Halftime), um Wechsel sicher zu erkennen
 F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und Claude als Assistent drin? (Idee Housi, 28.11.2026) → Konzept steht in Konzept.md (Electron, NSIS-Installer, Update über GitHub housi666/Lyricster, Varianten für Claude, fertiges Video ohne Chroma Key, Phasen A bis F). Entschieden (Housi, 28.11.2026): Claude über das Abo, Ziel ganz ohne Magix, Claude vor dem fertigen Video, Repo housi666/Lyricster öffentlich und Ordner als Git-Repo, Claude wählt Effekte nur aus (neue per Update). Offen: F8.5, F8.6, F8.8, F8.9
 
