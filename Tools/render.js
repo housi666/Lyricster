@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.7.0 · Build 49 · 2026-11-29
+// Lyricster · Renderer · v0.2.8.0 · Build 50 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -10,7 +10,7 @@
 //   --name <Song>        Songname, wenn der Ordner anders heisst (Dateien <Song>_Timing.json usw.)
 //   --audio <Datei>      Haupt-Audio mit vollem Pfad (auch aus einem anderen Ordner)
 //   --click <Datei>      Click-Spur: jeder Klick ein Schlag (Tempowechsel), lautere Klicks = Takt-Eins
-//   --stems <JSON>       Stems als {"drums":[…],"snare":[…],"effekt":[…],"gesang":[…]} (Kick, Snare, Becken, Drops, Gesang)
+//   --stems <JSON>       Stems als {"drums":[…],"snare":[…],"effekt":[…],"gesang":[…],"bass":[…],"gitarre":[…]}
 //   --effekte <Datei>    Effekt-Drehbuch (Standard: <Songordner>/<Song>_Effekte.json, sonst Standardwerte)
 //   --build B39          Build im Dateinamen (Standard B22); gibt es die Datei schon, kommt -2, -3 … dazu
 //   Umgebung: LYR_FFMPEG = Pfad zu ffmpeg (App), LYR_PROGRESS=1 = Fortschritt als Zeilen «@@progress …» (App)
@@ -220,7 +220,7 @@ const STEMS = (() => { const v = opt('stems'); if (typeof v !== 'string') return
 const EV = (() => {
   if (!STEMS) return null;
   const files = k => (STEMS[k] || []).filter(f => fs.existsSync(f));
-  const ev = { kick: [], snare: [], crash: [], drop: [], voc: null };
+  const ev = { kick: [], snare: [], crash: [], drop: [], voc: null, vocOn: [], chug: [], git: null };
   for (const f of files('drums')) {
     ev.kick.push(onsets(bandEnv(f, 0, 110), 7, 0.25));          // Kick: unter 110 Hz, mind. 70 ms Abstand
     if (!files('snare').length) ev.snare.push(onsets(bandEnv(f, 180, 2500), 9, 0.45));
@@ -237,8 +237,23 @@ const EV = (() => {
     const ref = [...v].sort((x, y) => x - y)[Math.floor(Hn * 0.97)] || 1;
     let sm = 0; for (let h = 0; h < Hn; h++) { const x = Math.min(1.3, v[h] / ref); sm += (x > sm ? 0.5 : 0.07) * (x - sm); v[h] = sm; }
     ev.voc = v;
+    // Einsätze im Gesang (für Wort für Wort bei Screams)
+    const raw = new Float32Array(Hn); for (const e of envs) for (let h = 0; h < e.length; h++) raw[h] += e[h];
+    ev.vocOn = onsets(raw, 8, 0.15);
   }
-  console.log(`Ereignisse aus den Stems: ${ev.kick.length} Kicks, ${ev.snare.length} Snares, ${ev.crash.length} Becken, ${ev.drop.length} Drops` + (ev.voc ? ', Gesang' : ''));
+  // Bass und Gitarre: Chugs (gedämpfte Anschläge, 60 bis 350 Hz) und Energie der Gitarre
+  const chugs = [];
+  for (const f of [...files('bass'), ...files('gitarre')]) chugs.push(onsets(bandEnv(f, 60, 350), 9, 0.35));
+  ev.chug = mergeEv(chugs).filter((x, i, a) => !i || x.t - a[i - 1].t > 0.08);
+  const gf = files('gitarre');
+  if (gf.length) {
+    const envs = gf.map(f => bandEnv(f, 100, 5000)), Hn = Math.max(...envs.map(e => e.length)), g = new Float32Array(Hn);
+    for (const e of envs) for (let h = 0; h < e.length; h++) g[h] += e[h];
+    const ref = [...g].sort((x, y) => x - y)[Math.floor(Hn * 0.95)] || 1;
+    let sm = 0; for (let h = 0; h < Hn; h++) { const x = Math.min(1.3, g[h] / ref); sm += (x > sm ? 0.3 : 0.05) * (x - sm); g[h] = sm; }
+    ev.git = g;
+  }
+  console.log(`Ereignisse aus den Stems: ${ev.kick.length} Kicks, ${ev.snare.length} Snares, ${ev.crash.length} Becken, ${ev.drop.length} Drops, ${ev.chug.length} Chugs` + (ev.voc ? ', Gesang' : '') + (ev.git ? ', Gitarre' : ''));
   return ev;
 })();
 // Summe abklingender Impulse der Ereignisse vor t (sortiert, Suche von hinten)
@@ -249,6 +264,7 @@ function evPulse(list, t, tau, cap) {
   return Math.min(cap, s);
 }
 const EVON = () => !!EV && FX.ereignisse !== false;   // Drehbuch: "ereignisse": false schaltet die Stems ab
+const gitAt = t => EVON() && EV.git ? (EV.git[Math.max(0, Math.min(EV.git.length - 1, Math.round(t * 100)))] || 0) : 0;
 const vocAt = t => EVON() && EV.voc ? (EV.voc[Math.max(0, Math.min(EV.voc.length - 1, Math.round(t * 100)))] || 0) : 0;
 
 // ---------- Hilfen ----------
@@ -291,6 +307,7 @@ const FX_FILE = typeof opt('effekte') === 'string' ? opt('effekte') : path.join(
 const FX = (() => { let f = {}; try { f = JSON.parse(fs.readFileSync(FX_FILE, 'utf8').replace(/^\uFEFF/, '')); console.log('Effekt-Drehbuch: ' + path.basename(FX_FILE)); } catch (_) {}
   return { titel: song, logo: true, hook: song, rot: [], silben: [], teile: {}, stufen: {}, ...f }; })();
 const normTxt = x => String(x || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-zäöüéèàß' -]/g, '').replace(/\s+/g, ' ').trim();
+const MITTIG = FX.mittig !== false;   // aktuelle Zeile in der Mitte (Standard); "mittig": false = Verhalten bis Build 49
 const RED = (FX.rot || []).map(w => String(w).toLowerCase().replace(/[^a-zäöü]/g, ''));
 const isRed = w => RED.includes(w.toLowerCase().replace(/[^a-zäöü]/g, ''));
 const words = text => text.split(/\s+/).filter(Boolean);
@@ -313,6 +330,25 @@ LINES.forEach(l => {
   const n = parseInt(l.section.replace(/\D/g, ''), 10) || 1, v = LEVEL[l.kind] || [0.5];
   l.num = n; l.I = Math.min(1.1, v[Math.min(n, v.length) - 1] + 0.1 * l.start / DUR);
 });
+// ---------- Screams Wort für Wort (Phase C2, Housi-RoadMap) ----------
+// Laut gesungene Zeilen (Gesangsspur) bekommen pro Wort den Einsatz aus dem Gesang. Findet Lyricster nicht genug Einsätze,
+// bleibt die Zeile wie sie ist. Drehbuch "wortfuerwort": "auto" (Standard: laute Zeilen), Liste von Songteilen, oder "aus"
+const WFW = FX.screams === false ? 'aus' : (FX.wortfuerwort == null || FX.wortfuerwort === '' ? 'auto' : FX.wortfuerwort);
+if (EVON() && EV.voc && EV.vocOn.length && WFW !== 'aus' && WFW !== false) {
+  const parts = Array.isArray(WFW) ? WFW.map(x => String(x).toLowerCase().trim()).filter(Boolean) : null;
+  let n = 0;
+  for (const l of LINES) {
+    if (parts ? !parts.some(p => l.section.toLowerCase().startsWith(p)) : l.kind === 'clean') continue;
+    const ws = words(l.text).length; if (ws < 2 || ws > 10) continue;
+    let sum = 0, c = 0; for (let t = l.start; t < l.end; t += 0.02) { sum += vocAt(t); c++; }
+    if (!c || (!parts && sum / c < 0.42)) continue;               // automatisch: nur laute Zeilen (Screams, Shouts)
+    const cand = EV.vocOn.filter(o => o.t > l.start + 0.08 && o.t < l.end - 0.05);
+    if (cand.length < ws - 1) continue;
+    const pick = cand.slice().sort((a, b) => b.s - a.s).slice(0, ws - 1).sort((a, b) => a.t - b.t);
+    l.wordT = [l.start, ...pick.map(o => o.t)]; n++;
+  }
+  if (n) console.log('Screams Wort für Wort: ' + n + ' Zeilen');
+}
 const pumpAmt = I => 0.02 + 0.2 * I * I;          // Pulsieren auf Kicks: bis +22 %
 const shakeAmt = I => 3 + 34 * I * I;             // Wackeln in Pixel
 
@@ -447,7 +483,9 @@ function lineItems(l, t, f, out, o) {
     if (t < rStart) return;
     let y = o.y;
     if (two) {
-      if (L.split) { const m = eo((t - L.split + 0.03) / 0.12); y += r === 0 ? -gap / 2 * m : gap / 2; }
+      // Doppelzeile: der zweite (aktuelle) Teil kommt in die Mitte, der erste rückt um eine Zeile nach oben (MITTIG);
+      // bisher rückte das Paar um die Mitte
+      if (L.split) { const m = eo((t - L.split + 0.03) / 0.12); y += MITTIG ? (r === 0 ? -gap * m : 0) : (r === 0 ? -gap / 2 * m : gap / 2); }
       else y += (r - 0.5) * gap;
     }
     const s = entry(two && L.split && r === 1 ? l.ent2 : l.ent, t - rStart, l.dir * (r ? -1 : 1));
@@ -456,7 +494,11 @@ function lineItems(l, t, f, out, o) {
     if (o.drift) { const uu = clamp((t - inT) / (l.end + exd - inT)); s.dy += lerp(28, -28, uu); s.sx *= lerp(1, 1.05, uu); s.sy *= lerp(1, 1.05, uu); }
     const shk = calm ? 0 : shakeAmt(I) * (0.25 + 0.75 * Math.min(1.2, p)) + s.burst * shakeAmt(I) * 1.2 * Math.exp(-(t - rStart) / 0.2);
     const ps = calm ? 1 : 1 + pumpAmt(I) * p;
-    const segs = s.mode === 'c' ? charSegs(row, s.reveal) : wordSegs(row, s.mode === 'w' ? s.reveal : 1);
+    let segs = s.mode === 'c' ? charSegs(row, s.reveal) : wordSegs(row, s.mode === 'w' ? s.reveal : 1);
+    if (l.wordT) {   // Scream: jedes Wort erscheint mit seinem Einsatz im Gesang und knallt kurz rein
+      const off = r ? words(L.rows[0]).length : 0;
+      segs = wordSegs(row, 1).map((sg, j) => { const wt = l.wordT[off + j]; return wt == null ? sg : { ...sg, a: clamp((t - wt + 0.02) / 0.05) }; });
+    }
     const salt = o.salt + r * 3;
     out.push({
       segs, x: CX + s.dx + sh(f, salt) * shk, y: y + s.dy + sh(f, salt + 1) * shk, sx: s.sx * ps, sy: s.sy * ps, fs: L.fs,
@@ -490,10 +532,12 @@ function itemsAt(t, f) {
   if (EVON()) {
     const I = act ? act.I : 0.4, calm = act && (act.calm || act.kind === 'clean');
     const sn = calm ? 0 : evPulse(EV.snare, t, 0.07, 1.3), cr = calm ? 0 : evPulse(EV.crash, t, 0.16, 1.2), dr = evPulse(EV.drop, t, 0.3, 1.2);
-    const vo = vocAt(t);
+    const vo = vocAt(t), ch = calm ? 0 : evPulse(EV.chug, t, 0.05, 1.2), gi = calm ? 0 : gitAt(t);
     for (const it of out) {
       if (!it.segs) continue;
       if (sn > 0.02) { const j = (6 + 26 * I) * sn; it.x += sh(f, (it.salt || 0) + 71) * j; it.y += sh(f, (it.salt || 0) + 72) * j * 0.6; it.rot = (it.rot || 0) + sh(f, (it.salt || 0) + 73) * j * 0.05; }
+      if (ch > 0.03) { const j = (4 + 16 * I) * ch; it.x += sh(f, (it.salt || 0) + 81) * j; it.sy *= 1 - 0.02 * ch; }
+      if (gi > 0.15) { const j = (0.5 + 5 * I) * gi; it.x += sh(f, (it.salt || 0) + 83) * j; it.y += sh(f, (it.salt || 0) + 84) * j; }
       if (vo > 0.05 && it.glow != null) { it.glow *= 1 + 0.55 * vo; it.sx *= 1 + 0.025 * vo * (calm ? 0.4 : 1); it.sy *= 1 + 0.025 * vo * (calm ? 0.4 : 1); }
     }
     if (cr > 0.25 && I >= 0.5) out.push({ edge: Math.min(1, 0.55 * I * cr) });
@@ -567,7 +611,7 @@ function chorusLine(l, t, f, out) {
     const hEnd = nextHook && nextHook.start - fol[fol.length - 1].end < 1.2 ? nextHook.start : fol[fol.length - 1].end + 0.1;
     if (t >= l.end) {
       const u = eo((t - l.end) / 0.18), p = pump(t);
-      it.y = lerp(it.y, CY - 600, u); it.x = lerp(it.x, CX + sh(f, 9) * 4 * l.I, u);
+      it.y = lerp(it.y, MITTIG ? CY - 760 : CY - 600, u); it.x = lerp(it.x, CX + sh(f, 9) * 4 * l.I, u);
       it.sx = it.sy = lerp(it.sx, 0.5 * (1 + 0.05 * l.I * p), u); it.rot *= 1 - u; it.fry *= 1 - u; it.fsp *= 1 - u;
       it.a = lerp(1, 0.45, u) * (1 - clamp((t - hEnd) / 0.12));
       it.glow = lerp(it.glow, 0.7, u); it.glitch = 0; it.red *= 1 - u;
@@ -576,7 +620,8 @@ function chorusLine(l, t, f, out) {
     return;
   }
   let hasHook = false; for (let p = l.prev; p && p.section === l.section; p = p.prev) if (p.hook) { hasHook = true; break; }
-  lineItems(l, t, f, out, { y: hasHook ? CY + 260 : CY, fsWant: 400, salt: 200 + l.i * 5 });
+  // Housi 29.11.2026: Sind zwei Zeilen zu sehen, steht die aktuelle in der Mitte (vorher Mitte + 260); die Hook liegt darüber
+  lineItems(l, t, f, out, { y: hasHook && !MITTIG ? CY + 260 : CY, fsWant: 400, salt: 200 + l.i * 5 });
 }
 
 // Verse: Zeile für Zeile, wechselnde Auftritte

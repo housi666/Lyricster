@@ -1,8 +1,14 @@
-// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
+// Lyricster · v0.2.8.0 · Build 50 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.8.0', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Sind zwei Zeilen zu sehen (Hook oben, Doppelzeile), steht die aktuelle Zeile jetzt in der Mitte; was vorher kam, rückt nach oben (Wunsch Housi)' },
+    { type: 'neu', text: 'Bass und Gitarre: Chugs geben einen seitlichen Ruck, die Gitarre lässt den Text in harten Teilen leicht vibrieren' },
+    { type: 'neu', text: 'Screams Wort für Wort: Laute Zeilen (oder die im Drehbuch genannten Songteile) zeigen jedes Wort mit seinem Einsatz aus der Gesangsspur' },
+    { type: 'neu', text: 'Drehbuch: «Wort für Wort (Screams)» und «Aktuelle Zeile in der Mitte»' }
+  ] },
   { version: '0.2.7.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Effekte aus den Stems: Der Text pumpt auf jeden echten Kick aus der Drum-Spur, ruckt auf Snares, Becken blitzen am Bildrand, Drops aus der Effekt-Spur geben eine Druckwelle, und der Glow atmet mit dem Gesang' },
     { type: 'neu', text: 'Benutzt werden automatisch die Audiodateien mit den Rollen Drums, Snare, Effekt und Gesang; im Drehbuch lässt sich das ein- und ausschalten' },
