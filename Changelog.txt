@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.2.5.4 · Build 46 · 2026-11-29
+Lyricster · Changelog · v0.2.5.5 · Build 47 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.5.5 · Build 47 · 29.11.2026 17:07
+- Korrektur (Housi): Desktop\Claude\Icons\Lyricster.svg enthält zwei Teile, «LC» ist das neue Icon und «LYRICSTER» der neue Schriftzug, nicht ein Markenzeichen «LYRICSTER LC» wie in Build 46 eingebaut
+- Die beiden Teile sind getrennt (gleicher Pfad, nur zugeschnitten): Icon.svg und Schriftzug.svg im Projektordner und in der App ersetzt (die alten Fassungen liegen in der Git-Historie), Marke.svg entfernt. Housis Originaldatei in Icons bleibt unverändert
+- Kopfzeile: Icon LC in Gold, daneben der Schriftzug klein; Startbildschirm: neuer Schriftzug gross; TapTool: neues Icon und neuer Schriftzug; App-Symbol aus dem neuen LC neu erzeugt (Installer, Taskleiste, Startmenü)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.5.5-Build47.exe (180 MB, SHA-256 3df2a5d8…e489a7); Build 46 automatisch in den Papierkorb
 
 v0.2.5.4 · Build 46 · 29.11.2026 16:59
 - Neues Markenzeichen von Housi: Desktop\Claude\Icons\Lyricster.svg («LYRICSTER LC», Schrift Hypik). In der Kopfzeile ersetzt es das kleine LC-Icon und das Wort Lyricster, eingefärbt in der Akzentfarbe Gold (App/src/ui/assets/Marke.svg). Startbildschirm (Schriftzug) und App-Symbol bleiben
