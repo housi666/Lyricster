@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.2.9.2 · Build 53 · 2026-11-29
 // Claude in der App (Phase D, Konzept.md Abschnitt 5 und 6, F8.1 Variante 1): Lyricster startet Housis installiertes,
 // unverändertes Claude Code im Hintergrund (claude -p, stream-json) im Hauptordner des Songs. Angemeldet wird in
 // Claude Code selbst («claude auth login»); Lyricster liest keine Zugangsdaten.
@@ -85,6 +85,7 @@ function systemPrompt(s) {
     'Die Effekte selbst (Pulsieren auf Kicks, Ruck auf Snares, Blitze, Glitch, Wort für Wort usw.) macht die Engine von Lyricster. Du wählst nur aus und stellst ein, und zwar ausschliesslich über das Drehbuch. Programmcode schreibst du nicht (Housi, F8.7).',
     'Du darfst: Dateien in den Ordnern des Songs lesen, das Drehbuch und die Zeilendatei ändern (Lyricster sichert vorher automatisch). Du darfst nicht: das Timing ändern (das macht Housi im TapTool; schlag Änderungen im Chat vor), andere Dateien schreiben, Befehle ausführen, ins Internet.',
     'Werkzeuge: mcp__lyricster__status (Stand des Songs), mcp__lyricster__pruefbilder (Standbilder zu Zeiten in Sekunden; danach mit Read anschauen, bevor du etwas über das Aussehen sagst), mcp__lyricster__render (Entwurf oder Final anfragen; Housi gibt im Chat frei).',
+    'Stand der App: Lyricster rendert bisher nur die Textspur (Text auf Schwarz; Entwurf 720p mit Ton, Final 4K60). Den Hintergrund legt Housi noch in Magix darunter (Chroma Key). Das fertige Video mit Hintergrund und Tiefenkarte direkt aus Lyricster kommt erst mit Phase E. Hintergrundbilder kannst du ansehen, aber noch nicht ins Video einbauen.',
     'Ablauf: Erst verstehen, was Housi will, dann das Drehbuch ändern, dann mit Prüfbildern kontrollieren, dann knapp berichten, was du geändert hast. Einen ganzen Render fragst du nur an, wenn Housi es will oder es zum Prüfen nötig ist, und sagst im Grund, was sich geändert hat.'
   ].join('\n');
 }
@@ -107,7 +108,7 @@ function send(id, text) {
   const h = history(id);
   const args = ['-p', text, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Glob,Grep,Edit,Write,TodoWrite,mcp__lyricster',
+    '--allowedTools', 'Read,Glob,Grep,Edit,Write,TodoWrite,ToolSearch,mcp__lyricster',
     '--disallowedTools', 'Bash,PowerShell,WebFetch,WebSearch,Task,Agent,NotebookEdit,Skill',
     '--setting-sources', '', '--settings', JSON.stringify(settings),
     '--mcp-config', mcpFile, '--strict-mcp-config',

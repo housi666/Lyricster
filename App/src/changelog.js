@@ -1,8 +1,12 @@
-// Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
+// Lyricster · v0.2.9.2 · Build 53 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.9.2', date: '2026-11-29', items: [
+    { type: 'fix', text: 'Claude in der App: Claude durfte seine Lyricster-Werkzeuge (Status, Prüfbilder, Render) nicht nachladen und kam deshalb nicht an sie heran' },
+    { type: 'besser', text: 'Claude weiss jetzt, dass Lyricster bisher nur die Textspur auf Schwarz rendert und der Hintergrund erst mit Phase E dazukommt' }
+  ] },
   { version: '0.2.9.1', date: '2026-11-29', items: [
     { type: 'neu', text: 'Lautstärkeregler oben in der Kopfleiste: gilt für Videos und Entwürfe in der App und für Song und Klicks im TapTool, bleibt gespeichert. Doppelklick setzt auf 100 %' },
     { type: 'besser', text: 'Die Kopfleiste bricht in schmalen Fenstern in zwei Zeilen um, statt Knöpfe abzuschneiden' }
