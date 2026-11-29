@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+/* Lyricster · v0.2.5.4 · Build 46 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -55,6 +55,8 @@ h3.sh { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacin
 /* Logo und Schriftzug von Housi (Icon.svg, Schriftzug.svg), eingefärbt über eine Maske */
 .logo { display:inline-block; background:var(--fg); -webkit-mask:var(--src) center/contain no-repeat; mask:var(--src) center/contain no-repeat; }
 .logo.icon { --src:url('assets/Icon.svg'); width:40px; height:18px; }
+/* Markenzeichen in der Kopfzeile (Housi 29.11.2026, Desktop\Claude\Icons\Lyricster.svg, Schrift Hypik), in der Akzentfarbe Gold */
+.logo.mark { --src:url('assets/Marke.svg'); width:200px; aspect-ratio:119.2249/11.412727; background:var(--acc); margin-right:4px; }
 .logo.word { --src:url('assets/Schriftzug.svg'); width:min(520px, 70vw); aspect-ratio:117.86/22.65; display:block; margin:0 auto 14px; }
 
 /* Startbildschirm */

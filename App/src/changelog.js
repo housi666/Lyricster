@@ -1,8 +1,11 @@
-// Lyricster · v0.2.5.3 · Build 45 · 2026-11-29
+// Lyricster · v0.2.5.4 · Build 46 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.5.4', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Neues Markenzeichen «LYRICSTER LC» von Housi in der Kopfzeile, in Gold' }
+  ] },
   { version: '0.2.5.3', date: '2026-11-29', items: [
     { type: 'fix', text: 'Rendern mit einem MP3-Master (oder FLAC, 24-bit-WAV) brach mit «WAV muss 16 bit PCM sein» ab; der Renderer liest jetzt jedes Audioformat' },
     { type: 'besser', text: 'Bei einem Renderfehler zeigt Lyricster die eigentliche Meldung statt der letzten technischen Zeile' }
