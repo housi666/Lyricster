@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
+// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -111,6 +111,11 @@ function createWindow() {
   win.webContents.on('did-finish-load', applyHud);
   win.webContents.on('zoom-changed', (e) => e.preventDefault());   // kein Zoom über Strg + Mausrad
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});   // kein Zoom mit zwei Fingern
+  // Maus-Seitentasten Zurück/Vor (Housi 29.11.2026): Windows meldet sie als app-command, auch wenn die Maus über dem TapTool steht
+  win.on('app-command', (_e, cmd) => {
+    if (cmd === 'browser-backward') win.webContents.send('nav:go', 'back');
+    if (cmd === 'browser-forward') win.webContents.send('nav:go', 'forward');
+  });
   win.on('resize', rememberBounds);
   win.on('move', rememberBounds);
   win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);

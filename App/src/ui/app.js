@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.1 · Build 65 · 2026-11-29
+// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -94,6 +94,7 @@
     ],
     'Bedienung': [
       '<b>Lautstärke:</b> Regler oben in der Kopfleiste, gilt für Videos und das TapTool. Doppelklick setzt 100 %.',
+      '<b>Zurück und Vor:</b> Die Seitentasten der Maus führen eine Stufe zurück (Bereich, Übersicht, Projekte, Start; schliessen auch Fenster) und wieder vor.',
       '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift und Knöpfe sind (75 bis 200 %).',
       '<b>Fenster:</b> Ziehen an der Ecke ändert die Grösse frei, maximiert bleibt maximiert. Grösse und Lage bleiben beim nächsten Start erhalten.',
       '<b>Hell oder Dunkel:</b> oben rechts oder in den Einstellungen; «Wie Windows» folgt Windows.',
@@ -270,6 +271,35 @@
     $('b-home').hidden = view === 'start';
   }
   $('b-home').onclick = () => show('start');
+
+  // ---------- Zurück und Vor (Maus-Seitentasten, Browser-Tasten; Housi 29.11.2026) ----------
+  // Zurück geht eine Stufe zurück und merkt sich, wie es wieder vorwärts geht; Vor nimmt den letzten Schritt wieder auf.
+  const fwd = []; let lastNav = 0;
+  const visible = v => !$(v).hidden;
+  function navBack() {
+    if ($('modal').classList.contains('open')) { closeModal(); return; }
+    const P = window.LYR_PRJ || {};
+    if (visible('write')) { const cur = P.current && P.current(); $('wv-back').click(); if (cur && visible('project')) fwd.push(() => window.dispatchEvent(new CustomEvent('lyr-write', { detail: cur }))); return; }
+    if (visible('tap')) { $('tv-back').click(); fwd.push(() => P.openTap && P.openTap(false)); return; }
+    if (visible('project')) {
+      const c = P.cat && P.cat(), id = P.id && P.id();
+      $('pv-back').click();
+      fwd.push(c ? () => P.openCat(c) : () => P.openProject(id));
+      return;
+    }
+    if (visible('projects')) { show('start'); fwd.push(() => $('b-projects').click()); return; }
+  }
+  function navForward() { const f = fwd.pop(); if (f) f(); }
+  function nav(dir) {
+    const now = Date.now(); if (now - lastNav < 250) return; lastNav = now;   // gleiche Taste kann auf zwei Wegen kommen
+    dir === 'back' ? navBack() : navForward();
+  }
+  window.lyr.onNav(nav);
+  // Maustaste 4/5 auf der Seite (falls Windows kein app-command schickt) und Tasten «Browser zurück/vor»
+  window.addEventListener('mouseup', e => { if (e.button === 3 || e.button === 4) { e.preventDefault(); nav(e.button === 3 ? 'back' : 'forward'); } });
+  window.addEventListener('mousedown', e => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
+  window.addEventListener('keydown', e => { if (e.key === 'BrowserBack' || e.key === 'BrowserForward') { e.preventDefault(); nav(e.key === 'BrowserBack' ? 'back' : 'forward'); } });
+  window.LYR_NAV = { back: () => nav('back'), forward: () => nav('forward') };
 
   // ---------- Lautstärke (Housi 29.11.2026): ein Regler für alle Wiedergaben, bleibt gespeichert ----------
   // Videos in der App (auch später eingefügte) und das TapTool im Rahmen (per Nachricht)
