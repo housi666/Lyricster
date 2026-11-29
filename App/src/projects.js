@@ -1,4 +1,4 @@
-// Lyricster · v0.3.2.0 · Build 58 · 2026-11-29
+// Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -252,7 +252,8 @@ function setName(id, newName, APP) {
 const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
 // Atmosphäre-Arten mit Standardwerten (wie im Renderer)
 const ATMO_ARTEN = { nebel: { staerke: 50, lage: 'hinten' }, glut: { staerke: 50, lage: 'vorne' }, asche: { staerke: 40, lage: 'vorne' }, regen: { staerke: 50, lage: 'vorne' }, schnee: { staerke: 40, lage: 'vorne' },
-  kraehen: { staerke: 40, lage: 'mitte' }, fledermaeuse: { staerke: 40, lage: 'mitte' }, blaetter: { staerke: 40, lage: 'vorne' }, schatten: { staerke: 30, lage: 'vorne' } };
+  kraehen: { staerke: 40, lage: 'mitte' }, fledermaeuse: { staerke: 40, lage: 'mitte' }, blaetter: { staerke: 40, lage: 'vorne' }, schatten: { staerke: 30, lage: 'vorne' },
+  blitze: { staerke: 50, lage: 'hinten' }, laser: { staerke: 50, lage: 'hinten' } };
 function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true, mittig: true, wortfuerwort: 'auto', tiefe: { von: 60, bis: 76 } }; }
 function readFx(dir, name) {
   const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);

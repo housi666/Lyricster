@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.2.0 · Build 58 · 2026-11-29
+// Lyricster · Renderer · v0.3.3.0 · Build 59 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -355,7 +355,8 @@ const ATMO_ARTEN = {
   nebel: { staerke: 50, lage: 'hinten', farbe: '#c8b4b4' }, glut: { staerke: 50, lage: 'vorne', farbe: '#ff7a1a' }, asche: { staerke: 40, lage: 'vorne', farbe: '#a0a0a0' },
   regen: { staerke: 50, lage: 'vorne', farbe: '#aeb8c8' }, schnee: { staerke: 40, lage: 'vorne', farbe: '#ffffff' },
   kraehen: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' }, fledermaeuse: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' },
-  blaetter: { staerke: 40, lage: 'vorne', farbe: '#5a1a0e' }, schatten: { staerke: 30, lage: 'vorne', farbe: '#000000' }
+  blaetter: { staerke: 40, lage: 'vorne', farbe: '#5a1a0e' }, schatten: { staerke: 30, lage: 'vorne', farbe: '#000000' },
+  blitze: { staerke: 50, lage: 'hinten', farbe: '#e4ecff' }, laser: { staerke: 50, lage: 'hinten', farbe: '#22ff55' }
 };
 const LAGEN = ['hinten', 'mitte', 'vorne'];
 const ATMO = (() => {
@@ -373,7 +374,10 @@ const ATMO = (() => {
 function atmoSpans(teile) {
   if (!teile.length) return [[-10, DUR + 10]];
   const by = new Map();
-  for (const l of LINES) if (teile.some(p => l.section.toLowerCase().startsWith(p))) { const s = by.get(l.section) || [l.start, l.end]; by.set(l.section, [Math.min(s[0], l.start), Math.max(s[1], l.end)]); }
+  // genauer Name gilt nur für diesen Teil («Break» nicht für «Breakdown»); sonst Wortanfang (ältere Einträge wie «Chorus» = alle Chorus-Teile)
+  const names = new Set(LINES.map(l => l.section.toLowerCase()));
+  const hit = s => teile.some(p => s === p || (!names.has(p) && s.startsWith(p)));
+  for (const l of LINES) if (hit(l.section.toLowerCase())) { const s = by.get(l.section) || [l.start, l.end]; by.set(l.section, [Math.min(s[0], l.start), Math.max(s[1], l.end)]); }
   const out = [];
   for (const [a, b] of [...by.values()].map(([a, b]) => [a - 1.5, b + 1.5]).sort((x, y) => x[0] - y[0])) {
     const last = out[out.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]);
@@ -422,12 +426,12 @@ function buildAtmoAss(lage, file) {
     }
   };
   // Schwärme: in Abständen (every Sekunden) und bei Drops; mindestens 6 s auseinander
-  const flocks = (K, every) => {
+  const flocks = (K, every, gap = 6) => {
     const spans = atmoSpans(K.teile), times = [];
     for (let t = 2 + hash(Math.round(every * 10), 3) * every, i = 0; t < DUR - 2; t += every * (0.7 + 0.6 * hash(i, 5)), i++) times.push(t);
     if (EVON() && EV.drop.length) for (const d of EV.drop) times.push(d.t);
     times.sort((a, b) => a - b);
-    const out = []; for (const t of times) if (spanLevel(spans, t) > 0.3 && (!out.length || t - out[out.length - 1] >= 6)) out.push(t);
+    const out = []; for (const t of times) if (spanLevel(spans, t) > 0.3 && (!out.length || t - out[out.length - 1] >= gap)) out.push(t);
     return out;
   };
   // Flügelschlag: Drehung um die Querachse hin und zurück
@@ -515,6 +519,48 @@ function buildAtmoAss(lage, file) {
       const dir = hash(Math.round(ft * 10), 161) < 0.5 ? 1 : -1, life = 1.6 + 1.0 * hash(id, 162), a = hex2(0xFF - (0x60 + 0x70 * K.staerke));
       put(ft, ft + life, dir > 0 ? -W * 0.25 : W * 1.25, H * 0.6, dir > 0 ? W * 1.25 : -W * 0.25, H * 0.55, 1, col, a, `\\fscx${(W * 0.16).toFixed(0)}\\fscy${(H * 0.8).toFixed(0)}\\blur90\\fad(250,250)`, SHAPE.kreis);
       id++;
+    }
+  }
+  // Blitze: gezackter Blitz mit Ästen, flackert zweimal; der Himmel leuchtet kurz auf. In Abständen und bei Drops, manchmal ein Nachschlag
+  if (mine('blitze')) {
+    const K = A.blitze, col = assCol(K.farbe), glowCol = assCol('#7f9cff'); let id = 9000000;
+    const flick = `\\t(55,65,\\alpha&HFF&)\\t(105,115,\\alpha&H00&)\\t(170,340,\\alpha&HFF&)`;
+    // Zacken als Fläche: Mittellinie mit Versatz, links und rechts um die halbe Breite verschoben (oben breiter)
+    const bolt = (x0, y0, x1, y1, n, w0, seed) => {
+      const pts = []; for (let i = 0; i <= n; i++) { const u = i / n, j = i === 0 || i === n ? 0 : (hash(seed, i) - 0.5) * W * 0.05; pts.push([lerp(x0, x1, u) + j, lerp(y0, y1, u)]); }
+      const L = [], R = []; pts.forEach(([x, y], i) => { const w = w0 * (1 - 0.75 * i / n); L.push(`${(x - w).toFixed(0)} ${y.toFixed(0)}`); R.unshift(`${(x + w).toFixed(0)} ${y.toFixed(0)}`); });
+      return { d: 'm ' + L[0] + ' l ' + L.slice(1).concat(R).join(' '), pts };
+    };
+    const strike = (t, s, seed) => {
+      const x0 = W * (0.1 + 0.8 * hash(seed, 1)), x1 = x0 + (hash(seed, 2) - 0.5) * W * 0.25, y1 = H * (0.35 + 0.25 * hash(seed, 3));
+      const main = bolt(x0, -40, x1, y1, 14, 13 * s + 4, seed); let draw = main.d;
+      for (let b = 0; b < 2; b++) {   // Äste
+        const p = main.pts[3 + Math.floor(hash(seed, 10 + b) * 7)], dir = hash(seed, 12 + b) < 0.5 ? -1 : 1;
+        draw += ' ' + bolt(p[0], p[1], p[0] + dir * W * (0.05 + 0.08 * hash(seed, 14 + b)), p[1] + H * (0.08 + 0.12 * hash(seed, 16 + b)), 7, 3.5 * s + 1, seed * 7 + b).d;
+      }
+      const dur = 0.36;
+      ev.push(`Dialogue: 1,${cs(t * 1000)},${cs(Math.min(DUR, t + dur) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord${(7 * s + 3).toFixed(1)}\\3c${glowCol}\\3a&H50&\\blur${(6 * s + 3).toFixed(1)}\\1c${col}\\alpha&H00&${flick}\\p1}${draw}`);
+      const fa = hex2(255 - (18 + 55 * K.staerke) * s);   // Aufleuchten des ganzen Himmels
+      ev.push(`Dialogue: 0,${cs(t * 1000)},${cs(Math.min(DUR, t + dur) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord0\\1c${col}\\alpha&H${fa}&\\t(55,65,\\alpha&HFF&)\\t(105,115,\\alpha&H${fa}&)\\t(170,340,\\alpha&HFF&)\\p1}m 0 0 l ${W} 0 l ${W} ${H} l 0 ${H}`);
+    };
+    for (const ft of flocks(K, 18 - 13 * K.staerke, 2.5)) {
+      strike(ft, 1, id++);
+      if (hash(id, 171) < 0.35) strike(ft + 0.35 + 0.3 * hash(id, 172), 0.6, id++);
+    }
+  }
+  // Laser: zwei Fächer von unten, schwenken mit jedem Schlag weiter und leuchten auf der Kick auf
+  if (mine('laser')) {
+    const K = A.laser, col = assCol(K.farbe), spans = atmoSpans(K.teile), nB = 3 + Math.round(3 * K.staerke), origins = [[W * 0.18, H + 30], [W * 0.82, H + 30]];
+    const beam = 'm 0 -3 l 6000 -3 l 6000 3 l 0 3';
+    const ang = (o, i, t) => 90 + (o === 0 ? -1 : 1) * (14 + 52 * i / Math.max(1, nB - 1)) * (0.55 + 0.45 * Math.sin(t * 0.9 + o * 2.1)) + 9 * Math.sin(t * 2.3 + i);
+    const bs = BEAT.beats;
+    for (let k = 0; k < bs.length - 1; k++) {
+      const t0 = bs[k], t1 = bs[k + 1], lv = spanLevel(spans, t0); if (lv <= 0.05 || t0 >= DUR) continue;
+      const kick = Math.min(1, (BEAT.kick[k] || 0.5)), aOn = hex2(255 - lv * (110 + 145 * kick) * (0.5 + 0.5 * K.staerke)), aOff = hex2(255 - lv * 70 * (0.5 + 0.5 * K.staerke)), ms = Math.round((t1 - t0) * 1000);
+      origins.forEach(([ox, oy], o) => {
+        for (let i = 0; i < nB; i++)
+          ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(${ox.toFixed(0)},${oy.toFixed(0)})\\org(${ox.toFixed(0)},${oy.toFixed(0)})\\shad0\\frz${ang(o, i, t0).toFixed(1)}\\t(\\frz${ang(o, i, t1).toFixed(1)})\\bord5\\3c${col}\\3a&HA0&\\blur4\\1c${col}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${beam}`);
+      });
     }
   }
   if (!ev.length) return false;

@@ -1,4 +1,4 @@
-/* Lyricster · v0.3.2.0 · Build 58 · 2026-11-29
+/* Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -271,3 +271,7 @@ html:not(.light) .panel, html:not(.light) .pcard, html:not(.light) #chat, html:n
 .atrow { display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; } .atrow .inp:last-child { flex:1; min-width:220px; font-size:13.5px; padding:6px 10px; }
 .small-inp { width:74px; font-size:13.5px; padding:6px 8px; } .atrow .small-sel { width:auto; }
 .fx-at { --c:#ff7a1a; min-width:180px; }
+.atparts { display:flex; flex-wrap:wrap; gap:5px; margin:-2px 0 8px 188px; }
+.fx-part { --c:#ff7a1a; padding:3px 10px; font-size:11.5px; border-radius:999px; }
+.fx-part.all { --c:#9aa0b4; }
+@media (max-width:900px) { .atparts { margin-left:0; } }
