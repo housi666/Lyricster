@@ -1,8 +1,12 @@
-// Lyricster · v0.2.5.2 · Build 44 · 2026-11-29
+// Lyricster · v0.2.5.3 · Build 45 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.5.3', date: '2026-11-29', items: [
+    { type: 'fix', text: 'Rendern mit einem MP3-Master (oder FLAC, 24-bit-WAV) brach mit «WAV muss 16 bit PCM sein» ab; der Renderer liest jetzt jedes Audioformat' },
+    { type: 'besser', text: 'Bei einem Renderfehler zeigt Lyricster die eigentliche Meldung statt der letzten technischen Zeile' }
+  ] },
   { version: '0.2.5.2', date: '2026-11-29', items: [
     { type: 'besser', text: 'Testen mit halbem Timing: Prüfbilder, Entwurf und Final gehen schon ab der ersten getippten Zeile; gerendert werden nur die getippten Zeilen' }
   ] },

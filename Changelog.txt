@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.2.5.2 · Build 44 · 2026-11-29
+Lyricster · Changelog · v0.2.5.3 · Build 45 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.5.3 · Build 45 · 29.11.2026 16:52
+- Fix (Meldung Housi): Rendern im neuen Projekt brach ab («Fehler: at node:internal/main/run_main_module …»). Ursache: Der Renderer las die Beats nur aus 16-bit-WAV, Housis Master ist der Cut als MP3 («WAV muss 16 bit PCM sein»)
+- Tools/render.js liest jetzt jedes Audioformat: 16-bit-WAV direkt wie bisher, alles andere (MP3, FLAC, 24-bit-WAV …) über das mitgelieferte ffmpeg. Scheissegal mit dem alten 16-bit-WAV bleibt identisch mit B22 (Effektdatei verglichen)
+- Bei einem Renderfehler zeigt die App jetzt die eigentliche Meldung statt der letzten technischen Zeile
+- Nachgestellt mit dem installierten Lyricster auf einer Kopie von Housis Text und Timing (13 von 76 Zeilen) und seinem Cut-Master (nur gelesen): Fehler bestätigt, nach dem Fix Effektdatei und Prüfbilder bei 20 und 30 s; Länge 4:02,5
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.5.3-Build45.exe (180 MB, SHA-256 c3e0b63e…be7af); Build 44 automatisch in den Papierkorb
 
 v0.2.5.2 · Build 44 · 29.11.2026 16:40
 - Wunsch Housi: Testrender auch ohne alle Zeilen. Prüfbilder, Entwurf 720p und Final gehen jetzt ab der ersten getippten Zeile; der Renderer nimmt nur Zeilen mit Anfang und Ende, die übrigen bleiben leer. Die Nummer jeder Zeile bleibt die aus dem ganzen Text, damit die Effekte gleich aussehen wie später mit vollem Timing
