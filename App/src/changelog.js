@@ -1,8 +1,13 @@
-// Lyricster · v0.3.1.0 · Build 57 · 2026-11-29
+// Lyricster · v0.3.2.0 · Build 58 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.2.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Neue Atmosphäre: Regen, Schnee, Blätter, Krähen, Fledermäuse und Schatten. Krähen und Fledermäuse fliegen in Schwärmen mit Flügelschlag über das Bild, auch bei Drops; Blätter taumeln, Schatten huschen gross und weich vorbei' },
+    { type: 'neu', text: 'Dritte Lage «vor dem Text, hinter Bäumen und Figur»: zum Beispiel fliegt eine Krähe vor der Schrift durch, aber hinter den Ästen aus der Tiefenkarte' },
+    { type: 'fix', text: 'Glut und Asche hatten leicht verfälschte Farben (Schwarz wurde dunkelgrau)' }
+  ] },
   { version: '0.3.1.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Atmosphäre im Video: Nebel zieht in Schwaden durchs Bild (in der Ferne und am Boden dichter), Glut und Funken steigen auf und schiessen bei Drops hoch, Asche rieselt' },
     { type: 'neu', text: 'Im Drehbuch unter «Atmosphäre» pro Ebene: ein oder aus, Stärke, hinter oder vor dem Text, und in welchen Songteilen (leer = ganzer Song). Ein- und Ausblenden geschieht weich' },

@@ -1,5 +1,15 @@
-Lyricster · Changelog · v0.3.1.0 · Build 57 · 2026-11-29
+Lyricster · Changelog · v0.3.2.0 · Build 58 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.2.0 · Build 58 · 29.11.2026 21:20
+- Phase E2 Teil 2 (Housi: «also los»): neue Atmosphäre-Arten. Regen (schräge Striche, 2300 bis 3000 px/s), Schnee (weiche weisse Flocken, pendeln), Blätter (Linsenform, drehen und taumeln mit \frz/\frx, Farbe leicht verschieden), Krähen (Schwärme von 3 bis 9, ruhiger Flügelschlag als Drehung um die Querachse), Fledermäuse (Gruppen von 4 bis 12, schneller Flügelschlag, zickzack), Schatten (grosse weiche dunkle Form huscht vorbei)
+- Schwärme und Schatten kommen in Abständen je nach Stärke und bei jedem Drop der Effekt-Spur (mindestens 6 s auseinander)
+- Dritte Lage «mitte»: Effektdatei <Song>_Atmo_mitte.ass liegt über dem Text, aber unter dem Vordergrund der Tiefenkarte; Nebel geht auch in «mitte». Reihenfolge jetzt: Hintergrund, hinten, Text, mitte, Vordergrund, vorne
+- Atmosphäre-Teil im Renderer verallgemeinert (Arten mit Standardwerten, gemeinsame Weg-, Schwarm- und Flügelschlag-Funktionen)
+- Fix: Effektdateien der Atmosphäre ohne «YCbCr Matrix: None»: libass hat die Farben umgerechnet, Schwarz wurde dunkelgrau (gefunden an den Krähen)
+- App: alle neun Arten im Drehbuch, Lage mit drei Möglichkeiten; Claude kennt Arten und Lagen
+- Getestet an der Kopie von Scheissegal: Prüfbilder mit Regen, Krähen, Fledermäusen, Schatten (Fledermäuse vor dem Text, Ast der Tiefenkarte vor den Vögeln), Schnee, Blätter, Nebel in der Mitte; ganzer Entwurf mit Nebel, Glut und Krähen (7145 Bilder; Krähenschwarm zieht bei 0:36 vor der Hook durch). Unsinn bei der Lage ergibt den Standard
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.2.0-Build58.exe (SHA-256 deeabf11…699593); Build 57 automatisch in den Papierkorb
 
 v0.3.1.0 · Build 57 · 29.11.2026 21:04
 - Phase E2 Teil 1 (Idee Housi: vorgefertigte animierte Ebenen wie Nebel, Feuer, Wasser, fliegende Objekte statt Video): Atmosphäre-Ebenen Nebel, Glut/Funken, Asche. Nur im Video mit Hintergrund (Prüfbilder, Entwurf, Video 4K60); die Textspur für Magix bleibt ohne
