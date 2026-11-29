@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.5.3 · Build 45 · 2026-11-29
+// Lyricster · Renderer · v0.2.6.0 · Build 48 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -9,6 +9,8 @@
 //   --format entwurf     schneller Entwurf 720p30 mit Ton statt 4K60 und Vorschau
 //   --name <Song>        Songname, wenn der Ordner anders heisst (Dateien <Song>_Timing.json usw.)
 //   --audio <Datei>      Haupt-Audio mit vollem Pfad (auch aus einem anderen Ordner)
+//   --click <Datei>      Click-Spur: jeder Klick ein Schlag (Tempowechsel), lautere Klicks = Takt-Eins
+//   --effekte <Datei>    Effekt-Drehbuch (Standard: <Songordner>/<Song>_Effekte.json, sonst Standardwerte)
 //   --build B39          Build im Dateinamen (Standard B22); gibt es die Datei schon, kommt -2, -3 … dazu
 //   Umgebung: LYR_FFMPEG = Pfad zu ffmpeg (App), LYR_PROGRESS=1 = Fortschritt als Zeilen «@@progress …» (App)
 //
@@ -24,7 +26,7 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte'].map(n => opt(n)).filter(v => typeof v === 'string'));
 const DIR_ARG = typeof opt('dir') === 'string' ? path.resolve(opt('dir')) : null;
 const song = typeof opt('name') === 'string' ? opt('name') : DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
 const SONG_DIR = DIR_ARG || path.join(ROOT, 'Songs', song);
@@ -140,10 +142,43 @@ function analyse(file, bpm) {
   const beats = [], raw = [];
   for (let t = phase; t * 100 < Hn - 3; t += bp) { const h = Math.round(t * 100); beats.push(t); raw.push(on[h - 1] + on[h] + on[h + 1] + on[h + 2]); }
   const sorted = [...raw].sort((x, y) => x - y), ref = sorted[Math.floor(sorted.length * 0.9)] || 1;
-  return { beats, kick: raw.map(v => Math.min(1.5, v / ref)), bp, phase, duration: N / sr };
+  return { beats, kick: raw.map(v => Math.min(1.5, v / ref)), bp, phase, duration: N / sr, on };
+}
+// ---------- Beat-Raster aus einer Click-Spur (Phase C2, Housi 29.11.2026) ----------
+// Jeder Klick ist ein Schlag; so sitzen die Effekte auch nach Tempowechseln (Scheissegal: 160 → 100 → 160 bpm).
+// Lautere Klicks sind die Takt-Eins. Die Stärke der Kick pro Schlag kommt weiter aus dem Master.
+function clickBeats(file) {
+  const pcm = readPcm(file), b = pcm.b, ch = pcm.ch, sr = pcm.sr, N = Math.floor(pcm.n / (2 * ch));
+  const hop = Math.max(1, Math.round(sr / 1000)), M = Math.floor(N / hop), env = new Float32Array(M);
+  let peak = 0;
+  for (let m = 0; m < M; m++) {
+    let e = 0;
+    for (let k = 0; k < hop; k++) { const o = pcm.o + (m * hop + k) * 2 * ch; let s = Math.abs(b.readInt16LE(o)); if (ch > 1) s = Math.max(s, Math.abs(b.readInt16LE(o + 2))); if (s > e) e = s; }
+    env[m] = e / 32768; if (env[m] > peak) peak = env[m];
+  }
+  const thr = peak * 0.2, clicks = [];
+  for (let m = 1; m < M; m++) if (env[m] >= thr && env[m - 1] < thr && (!clicks.length || m - clicks[clicks.length - 1].ms > 60)) {
+    let pk = 0; for (let k = m; k < Math.min(M, m + 15); k++) pk = Math.max(pk, env[k]);
+    clicks.push({ ms: m, amp: pk });
+  }
+  if (clicks.length < 8) throw new Error('In der Click-Spur sind kaum Klicks zu finden: ' + path.basename(file));
+  const amps = clicks.map(c => c.amp).sort((x, y) => x - y), med = amps[Math.floor(amps.length / 2)];
+  return { beats: clicks.map(c => c.ms / 1000), down: clicks.map(c => c.amp > med * 1.15) };
 }
 const BEAT = analyse(wavPath, timing.bpm || 160);
 const DUR = BEAT.duration;
+const CLICK = typeof opt('click') === 'string' && fs.existsSync(opt('click')) ? clickBeats(opt('click')) : null;
+if (CLICK) {
+  // Kick-Stärke an den Click-Schlägen aus dem Master (gleiches Mass wie im festen Raster)
+  const on = BEAT.on, Hn = on.length;
+  const raw = CLICK.beats.map(t => { const h = Math.round(t * 100); return h >= 1 && h + 2 < Hn ? on[h - 1] + on[h] + on[h + 1] + on[h + 2] : 0; });
+  const sorted = [...raw].sort((x, y) => x - y), ref = sorted[Math.floor(sorted.length * 0.9)] || 1;
+  BEAT.beats = CLICK.beats; BEAT.kick = raw.map(v => Math.min(1.5, v / ref)); BEAT.down = CLICK.down;
+  BEAT.phase = CLICK.beats[0]; BEAT.variable = true;
+  const segs = []; for (let i = 1; i < CLICK.beats.length; i++) { const b = Math.round(60 / (CLICK.beats[i] - CLICK.beats[i - 1])); if (!segs.length || Math.abs(segs[segs.length - 1].bpm - b) > 2) segs.push({ t: CLICK.beats[i - 1], bpm: b }); }
+  BEAT.tempo = segs.filter((s, i) => i === 0 || CLICK.beats.filter(t => t >= s.t && t < (segs[i + 1] ? segs[i + 1].t : 1e9)).length > 2);
+  console.log(`Beat-Raster aus der Click-Spur: ${CLICK.beats.length} Schläge, Tempo ` + BEAT.tempo.map(s => `${s.bpm} bpm ab ${s.t.toFixed(1)} s`).join(', '));
+}
 
 // ---------- Hilfen ----------
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -152,21 +187,48 @@ const eo = u => 1 - Math.pow(1 - clamp(u), 3);
 const ei = u => Math.pow(clamp(u), 2);
 function hash(a, b = 0, c = 0) { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 const sh = (f, salt) => hash(f, salt) * 2 - 1;
-function beatAt(t) { const k = Math.floor((t - BEAT.phase) / BEAT.bp); return { k, dt: t - (BEAT.phase + k * BEAT.bp) }; }
+// Schlag zu einem Zeitpunkt: festes Raster (wie bisher) oder Click-Raster (Suche im sortierten Array)
+function beatIndex(t) { const a = BEAT.beats; let lo = 0, hi = a.length - 1; if (t < a[0]) return -1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= t) lo = m; else hi = m - 1; } return lo; }
+function beatAt(t) {
+  if (!BEAT.variable) { const k = Math.floor((t - BEAT.phase) / BEAT.bp); return { k, dt: t - (BEAT.phase + k * BEAT.bp) }; }
+  const k = beatIndex(t);
+  if (k < 0) { const bp0 = BEAT.beats[1] - BEAT.beats[0]; const kk = Math.floor((t - BEAT.beats[0]) / bp0); return { k: kk, dt: t - (BEAT.beats[0] + kk * bp0) }; }
+  return { k, dt: t - BEAT.beats[k] };
+}
 function pump(t, tau = 0.12) {           // Ausschlag auf Kicks, klingt ab
   let s = 0; const { k } = beatAt(t);
   for (let j = k; j > k - 3 && j >= 0; j--) { const dt = t - BEAT.beats[j]; if (dt >= 0) s += (BEAT.kick[j] || 0) * Math.exp(-dt / tau); }
   return s;
 }
-const snapBeat = t => BEAT.phase + Math.round((t - BEAT.phase) / (BEAT.bp / 2)) * (BEAT.bp / 2);
+const snapBeat = t => {
+  if (!BEAT.variable) return BEAT.phase + Math.round((t - BEAT.phase) / (BEAT.bp / 2)) * (BEAT.bp / 2);
+  // auf den nächsten halben Schlag im Click-Raster
+  const a = BEAT.beats, k = Math.max(0, Math.min(a.length - 2, beatIndex(t)));
+  const c = [a[k], (a[k] + a[k + 1]) / 2, a[k + 1]];
+  return c.reduce((best, x) => Math.abs(x - t) < Math.abs(best - t) ? x : best, c[0]);
+};
 const disp = s => s.toUpperCase().replace(/'/g, '’');
-const RED = ['mässer', 'bluet', 'wunde', 'weh', 'stäche', 'schniide'];
+// ---------- Effekt-Drehbuch pro Song (Phase C2) ----------
+// <Song>_Effekte.json im Songordner legt fest, was nur für diesen Song gilt; alles andere ist die Engine.
+//   titel   Text im Intro nach dem Logo (Standard: Songname)          logo   Housis Logo am Anfang (Standard: true)
+//   hook    Wort oder Satzteil der Hook-Zeilen (Standard: Songname)    rot    Wörter, die rot leuchten (Standard: keine)
+//   silben  Zeilen im Schluss, die Silbe für Silbe kommen («so scheiss e-gal»; Bindestrich trennt Silben)
+//   teile   Songteil-Name → Art (chorus, verse, break, clean, 2step, breakdown, schluss), z. B. { "Mimicore": "breakdown" }
+//   stufen  Intensität je Art und Nummer, z. B. { "chorus": [0.45, 0.68, 0.97] }
+const FX_FILE = typeof opt('effekte') === 'string' ? opt('effekte') : path.join(SONG_DIR, song + '_Effekte.json');
+const FX = (() => { let f = {}; try { f = JSON.parse(fs.readFileSync(FX_FILE, 'utf8').replace(/^\uFEFF/, '')); console.log('Effekt-Drehbuch: ' + path.basename(FX_FILE)); } catch (_) {}
+  return { titel: song, logo: true, hook: song, rot: [], silben: [], teile: {}, stufen: {}, ...f }; })();
+const normTxt = x => String(x || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-zäöüéèàß' -]/g, '').replace(/\s+/g, ' ').trim();
+const RED = (FX.rot || []).map(w => String(w).toLowerCase().replace(/[^a-zäöü]/g, ''));
 const isRed = w => RED.includes(w.toLowerCase().replace(/[^a-zäöü]/g, ''));
 const words = text => text.split(/\s+/).filter(Boolean);
 const segsOf = text => words(text).map((w, j, arr) => ({ t: disp(w) + (j < arr.length - 1 ? ' ' : ''), red: isRed(w) }));
 const fitFs = (str, fsz, maxw = MAXW) => Math.min(fsz, fsz * maxw / Math.max(1, font.width(str, fsz)));
-const kind = sec => { const s = sec.toLowerCase(); return s.startsWith('chorus') ? 'chorus' : s.startsWith('verse') ? 'verse' : s.startsWith('break') && !s.startsWith('breakdown') ? 'break' : s.startsWith('clean') ? 'clean' : s.startsWith('2step') ? '2step' : s.startsWith('breakdown') ? 'breakdown' : s.startsWith('schluss') ? 'schluss' : 'verse'; };
-const isHook = l => /scheissegal/i.test(l.text);
+const kindStd = sec => { const s = sec.toLowerCase(); return s.startsWith('chorus') ? 'chorus' : s.startsWith('verse') ? 'verse' : s.startsWith('break') && !s.startsWith('breakdown') ? 'break' : s.startsWith('clean') ? 'clean' : s.startsWith('2step') ? '2step' : s.startsWith('breakdown') ? 'breakdown' : s.startsWith('schluss') ? 'schluss' : 'verse'; };
+const KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
+const kind = sec => { const o = Object.keys(FX.teile || {}).find(k => sec.toLowerCase().startsWith(k.toLowerCase())); return o && KINDS.includes(FX.teile[o]) ? FX.teile[o] : kindStd(sec); };
+const HOOK = normTxt(FX.hook).replace(/ /g, '');
+const isHook = l => !!HOOK && normTxt(l.text).replace(/ /g, '').includes(HOOK);
 LINES.forEach((l, i) => { l.kind = kind(l.section); l.prev = LINES[i - 1]; l.next = LINES[i + 1]; l.hook = isHook(l); });
 
 // Ausblenden so kürzen, dass die nächste Zeile nicht lange überlappt
@@ -174,7 +236,7 @@ function outWin(l, want) { const n = l.next; return n ? clamp(n.start - l.end + 
 function fadeA(t, inT, din, outT, dout) { return clamp((t - inT) / din) * (1 - clamp((t - outT) / dout)); }
 
 // ---------- Intensität: steigt über den Song bis zum Schluss ----------
-const LEVEL = { chorus: [0.45, 0.68, 0.97], verse: [0.32, 0.52], break: [0.62], clean: [0.1], '2step': [0.85], breakdown: [1], schluss: [1] };
+const LEVEL = { chorus: [0.45, 0.68, 0.97], verse: [0.32, 0.52], break: [0.62], clean: [0.1], '2step': [0.85], breakdown: [1], schluss: [1], ...(FX.stufen || {}) };
 LINES.forEach(l => {
   const n = parseInt(l.section.replace(/\D/g, ''), 10) || 1, v = LEVEL[l.kind] || [0.5];
   l.num = n; l.I = Math.min(1.1, v[Math.min(n, v.length) - 1] + 0.1 * l.start / DUR);
@@ -357,7 +419,7 @@ function itemsAt(t, f) {
 
 // Intro: zuerst Housis Logo, danach der Titel als flackernde Neonröhre (kurz)
 const LOGO_FILE = path.join(__dirname, 'logo', 'Housi Logo Weiss.svg');
-const LOGO = fs.existsSync(LOGO_FILE) ? require('./svg2ass.js').svgToAss(LOGO_FILE, 1900) : null;
+const LOGO = FX.logo !== false && fs.existsSync(LOGO_FILE) ? require('./svg2ass.js').svgToAss(LOGO_FILE, 1900) : null;
 const LOGO_T = { from: 0.5, to: 6.0 };
 const TITLE = { from: Math.min(8.4, Math.max(1, (LINES[0] ? LINES[0].start : 13) - 5)), to: Math.max(2, (LINES[0] ? LINES[0].start : 13) - 0.12) };
 function intro(t, f, out) {
@@ -379,8 +441,8 @@ function intro(t, f, out) {
   else on = hash(blk, 13) > 0.03 + ei((u - 0.8) / 0.2) * 0.6;
   if (!on) return;
   const end = t > TITLE.to - 0.45;
-  const fsz = fitFs('SCHEISSEGAL', 660);
-  out.push({ segs: [{ t: 'SCHEISSEGAL' }], x: CX, y: CY, sx: 1 + 0.04 * u, sy: 1 + 0.04 * u, fs: fsz, a: 0.82 + 0.18 * hash(f, 14), rot: 0, glow: 1.4, glitch: end ? 0.9 : (hash(blk, 15) < 0.05 ? 0.6 : 0), salt: 1 });
+  const TITEL = disp(FX.titel || song), fsz = fitFs(TITEL, 660);
+  out.push({ segs: [{ t: TITEL }], x: CX, y: CY, sx: 1 + 0.04 * u, sy: 1 + 0.04 * u, fs: fsz, a: 0.82 + 0.18 * hash(f, 14), rot: 0, glow: 1.4, glitch: end ? 0.9 : (hash(blk, 15) < 0.05 ? 0.6 : 0), salt: 1 });
 }
 
 // Hook: wechselnder Auftritt je nach Chorus, immer stärker
@@ -503,11 +565,13 @@ function breakdownLine(l, t, f, out) {
   });
 }
 
-// Schluss: Hooks mit wechselndem Auftritt, «So scheiss e-gal» Silbe für Silbe, letzte Hook bleibt stehen und zerfällt
+// Schluss: Hooks mit wechselndem Auftritt, Silbenzeilen aus dem Drehbuch (Scheissegal: «So scheiss e-gal») Silbe für Silbe, letzte Hook bleibt stehen und zerfällt
 function schlussLine(l, t, f, out) {
   const finalLine = !l.next;
-  if (/^so scheiss/i.test(l.text)) {
-    const parts = disp(l.text).replace('E-GAL', 'E-|GAL').split(/\s+|\|/).filter(Boolean);
+  if ((FX.silben || []).some(x => normTxt(x).replace(/-/g, '') === normTxt(l.text).replace(/-/g, ''))) {
+    // Silben aus dem Drehbuch: Leerzeichen trennt Wörter, Bindestrich trennt Silben (der Bindestrich bleibt sichtbar)
+    const src = (FX.silben || []).find(x => normTxt(x).replace(/-/g, '') === normTxt(l.text).replace(/-/g, ''));
+    const parts = disp(src).replace(/-/g, '-|').split(/\s+|\|/).filter(Boolean);
     const full = disp(l.text), fsz = fitFs(full, 640);
     const sp = font.width(' ', fsz) * 1.8; let x = CX - (font.width(full, fsz) + 0.8 * font.width(' ', fsz) * (parts.length - 2)) / 2; const xs = [];
     for (const pt of parts) { const w = font.width(pt, fsz); xs.push(x + w / 2); x += w + (pt.endsWith('-') ? 0 : sp); }

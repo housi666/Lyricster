@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
+// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -59,16 +59,16 @@ function resolveRel(e, rel) {
 function readJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return null; } }
 function parseText(file) {
   let raw; try { raw = fs.readFileSync(file, 'utf8'); } catch (_) { return null; }
-  let audio = null, bpm = null, lines = 0, sections = 0, template = /^erste Zeile$/m.test(raw);
+  let audio = null, bpm = null, lines = 0, sections = 0, template = /^erste Zeile$/m.test(raw); const names = [];
   for (const r of raw.split(/\r?\n/)) {
     const l = r.trim();
     if (!l || l.startsWith('//')) continue;
     if (l.startsWith('@audio ')) { audio = l.slice(7).trim(); continue; }
     if (l.startsWith('@bpm ')) { bpm = Number(l.slice(5)) || null; continue; }
-    if (l.startsWith('#')) { sections++; continue; }
+    if (l.startsWith('#')) { sections++; names.push(l.slice(1).trim()); continue; }
     lines++;
   }
-  return { audio, bpm, lines, sections, template: template && lines <= 1 };
+  return { audio, bpm, lines, sections, names, template: template && lines <= 1 };
 }
 // Zeilendateien im Hauptordner: jede TXT mit @audio oder #-Songteilen (nicht nur <Song>.txt)
 function lineFiles(dir) {
@@ -175,12 +175,14 @@ function status(id) {
   const video = newest(path.join(dir, 'Render'), /_Video_.*\.mp4$/i);
   return {
     id, dir, name, nameSuggested: !e.name, hasProject: !!project, folders,
-    text: text ? { file: lineFile, lines: text.lines, sections: text.sections, bpm: text.bpm, audio: text.audio, template: text.template } : null,
+    text: text ? { file: lineFile, lines: text.lines, sections: text.sections, names: text.names, bpm: text.bpm, audio: text.audio, template: text.template } : null,
+    fx: readFx(dir, name),
     lineFiles: cands.map(c => ({ file: c.file, lines: c.t.lines, template: c.t.template })),
     texts: of('text').filter(f => f !== lineFile && !cands.some(c => c.file === f)),
     timing: tl.length ? { done: tl.filter(l => l.start != null && l.end != null).length, total: tl.length } : null,
     audio: audioFile ? { file: audioFile, ...(pa && pa.file === audioFile ? pa : {}) } : null,
     audios, roles, images, videos,
+    click: project && project.click && project.click.file && audios.includes(project.click.file) && roles[project.click.file] === 'click' ? project.click : null,
     background: project && project.background && images.includes(project.background) ? project.background : null,
     depthMap: project && project.depthMap && images.includes(project.depthMap) ? project.depthMap : null,
     track: track && track.file, video: video && video.file, ...(r => ({ renders: r.videos, checks: r.checks }))(listRender(dir)),
@@ -238,12 +240,35 @@ function setName(id, newName, APP) {
   if (!name) throw new Error('Bitte einen Namen mit Buchstaben oder Zahlen eingeben');
   if (name !== String(newName).normalize('NFC').trim()) throw new Error('Erlaubt sind Buchstaben, Zahlen, Leerzeichen und - _ \' ( ) . &');
   if (name === old) return status(id);
-  const pairs = ['.txt', '_Timing.json', '_Projekt.json'].map(s => [path.join(e.dir, old + s), path.join(e.dir, name + s)]).filter(([a]) => fs.existsSync(a));
+  const pairs = ['.txt', '_Timing.json', '_Projekt.json', '_Effekte.json'].map(s => [path.join(e.dir, old + s), path.join(e.dir, name + s)]).filter(([a]) => fs.existsSync(a));
   const clash = pairs.find(([, b]) => fs.existsSync(b));
   if (clash) throw new Error('Im Hauptordner gibt es schon ' + path.basename(clash[1]));
   for (const [a, b] of pairs) fs.renameSync(a, b);
   saveEntry(id, { name });
   if (pairs.some(([a]) => a.endsWith('_Projekt.json'))) writeProject(id, {}, APP);
+  return status(id);
+}
+// ---------- Effekt-Drehbuch <Song>_Effekte.json (Phase C2; liest Tools/render.js) ----------
+const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
+function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {} }; }
+function readFx(dir, name) {
+  const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);
+  return { ...fxDefaults(name), ...(j || {}), exists: !!j, file: name + '_Effekte.json' };
+}
+function setFx(id, patch, APP) {
+  const e = need(id), name = nameOf(e), f = path.join(e.dir, name + '_Effekte.json');
+  const cur = readJson(f) || fxDefaults(name), p = patch || {};
+  const list = v => (Array.isArray(v) ? v : String(v || '').split(/[,;|\n]/)).map(x => String(x).trim()).filter(Boolean).slice(0, 60);
+  const next = { ...cur };
+  if ('titel' in p) next.titel = String(p.titel || '').trim().slice(0, 60) || name;
+  if ('hook' in p) next.hook = String(p.hook || '').trim().slice(0, 80);
+  if ('logo' in p) next.logo = !!p.logo;
+  if ('rot' in p) next.rot = list(p.rot);
+  if ('silben' in p) next.silben = list(p.silben);
+  if ('teile' in p) { next.teile = {}; for (const [k, v] of Object.entries(p.teile || {})) if (FX_KINDS.includes(v)) next.teile[String(k).slice(0, 60)] = v; }
+  next._info = `Lyricster · Effekt-Drehbuch ${name} · ${APP.name} v${APP.version} · Build ${APP.build} · ${new Date().toISOString().slice(0, 10)}`;
+  if (fs.existsSync(f)) { const bdir = path.join(e.dir, 'Sicherung'); fs.mkdirSync(bdir, { recursive: true }); fs.copyFileSync(f, path.join(bdir, name + '_Effekte_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.json')); }
+  const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(next, null, 2)); fs.renameSync(tmp, f);
   return status(id);
 }
 // Zeilendatei wählen (bei mehreren TXT im Hauptordner)
@@ -388,6 +413,24 @@ function analyseBuffer(b, sr) {
   }
   return { duration: Math.round(N / sr * 1000) / 1000, bpmMeasured: bpm, bpmCandidates: cands.map(c => c.bpm), firstBeat: Math.round(phase * 1000) / 1000 };
 }
+// Click-Spur: Schläge und Tempokurve (gleiches Verfahren wie Tools/render.js --click)
+async function analyseClick(file) {
+  const sr = 48000, b = await decode(file, sr), N = Math.floor(b.length / 2);
+  const hop = sr / 1000, M = Math.floor(N / hop), env = new Float32Array(M);
+  let peak = 0;
+  for (let m = 0; m < M; m++) { let e = 0; for (let k = 0; k < hop; k++) { const s = Math.abs(b.readInt16LE((m * hop + k) * 2)); if (s > e) e = s; } env[m] = e / 32768; if (env[m] > peak) peak = env[m]; }
+  const thr = peak * 0.2, clicks = [];
+  for (let m = 1; m < M; m++) if (env[m] >= thr && env[m - 1] < thr && (!clicks.length || m - clicks[clicks.length - 1].ms > 60)) {
+    let pk = 0; for (let k = m; k < Math.min(M, m + 15); k++) pk = Math.max(pk, env[k]);
+    clicks.push({ ms: m, amp: pk });
+  }
+  if (clicks.length < 8) return { beats: clicks.length, tempo: [] };
+  const t = clicks.map(c => c.ms / 1000), segs = [];
+  for (let i = 1; i < t.length; i++) { const bpm = Math.round(60 / (t[i] - t[i - 1])); if (!segs.length || Math.abs(segs[segs.length - 1].bpm - bpm) > 2) segs.push({ t: Math.round(t[i - 1] * 10) / 10, bpm, n: 0 }); segs[segs.length - 1].n++; }
+  const amps = clicks.map(c => c.amp).sort((x, y) => x - y), med = amps[Math.floor(amps.length / 2)];
+  const down = clicks.filter(c => c.amp > med * 1.15).length;
+  return { beats: clicks.length, first: Math.round(t[0] * 1000) / 1000, tempo: segs.filter(s => s.n > 2).map(({ t, bpm }) => ({ t, bpm })), perBar: down ? Math.round(clicks.length / down) : null };
+}
 async function analyse(id, APP) {
   const st = status(id); if (!st || st.missing || !st.audio) throw new Error('Kein Audio im Projekt');
   const file = resolveRel(entry(id), st.audio.file); if (!file) throw new Error('Audio nicht gefunden');
@@ -396,9 +439,15 @@ async function analyse(id, APP) {
   const stat = fs.statSync(file);
   // Tempo: @bpm aus dem Text gilt (Housi/TapTool), sonst die Messung; Housi kann es in der App umstellen
   const textBpm = st.text && st.text.bpm;
-  writeProject(id, { audio: { file: st.audio.file, ...r, bpm: textBpm || r.bpmMeasured, bpmSource: textBpm ? 'text' : 'messung', size: stat.size, measured: new Date().toISOString() } }, APP);
+  const patch = { audio: { file: st.audio.file, ...r, bpm: textBpm || r.bpmMeasured, bpmSource: textBpm ? 'text' : 'messung', size: stat.size, measured: new Date().toISOString() } };
+  // Click-Spur vorhanden: Tempokurve daraus (Phase C2); der Renderer nimmt dann jeden Klick als Schlag
+  const click = clickRel(st);
+  patch.click = click ? { file: click, ...(await analyseClick(resolveRel(entry(id), click))) } : null;
+  writeProject(id, patch, APP);
   return status(id);
 }
+function clickRel(st) { return st.audios.find(f => st.roles[f] === 'click') || null; }
+function clickPath(id) { const st = status(id); const c = st && !st.missing ? clickRel(st) : null; return c ? mediaPath(id, c) : null; }
 function setBpm(id, bpm, APP) {
   const st = status(id), v = Math.round(Number(bpm));
   if (!st || st.missing || !st.audio || !(v >= 40 && v <= 300)) throw new Error('Tempo ungültig');
@@ -412,5 +461,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

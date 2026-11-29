@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.2 · Build 44 · 2026-11-29
+// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -205,6 +205,7 @@ ipcMain.handle('prj:addDialog', safe(async () => {
 ipcMain.handle('prj:add', safe(dirs => (dirs || []).filter(d => typeof d === 'string').map(d => prj.add(d))));
 ipcMain.handle('prj:remove', safe(id => prj.remove(id)));
 ipcMain.handle('prj:setName', safe((id, name) => prj.setName(id, name, APP)));
+ipcMain.handle('prj:fx', safe((id, patch) => prj.setFx(id, patch, APP)));
 ipcMain.handle('prj:textFile', safe((id, file) => prj.setTextFile(id, file, APP)));
 ipcMain.handle('prj:audioRole', safe((id, rel, role) => prj.setAudioRole(id, rel, role, APP)));
 ipcMain.handle('prj:removeFolder', safe((id, key) => prj.removeFolder(id, key)));
@@ -290,11 +291,11 @@ ipcMain.handle('rnd:frames', safe((id, times) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Für Prüfbilder braucht es mindestens eine getippte Zeile');
   const t = (Array.isArray(times) ? times : []).map(Number).filter(x => x >= 0 && x < 3600).slice(0, 12);
   if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben, z. B. 13.5, 20');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), kind: 'frames', times: t });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), kind: 'frames', times: t });
 }));
 ipcMain.handle('rnd:full', safe((id, format) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Zum Rendern braucht es mindestens eine getippte Zeile');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), kind: 'full', format: format === 'entwurf' ? 'entwurf' : 'final' });
 }));
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
 ipcMain.handle('prj:openFile', safe((id, rel) => { const f = prj.mediaPath(id, rel); if (f && fs.existsSync(f)) shell.openPath(f); }));

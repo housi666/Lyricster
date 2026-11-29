@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.2 · Build 44 · 2026-11-29
+// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -61,7 +61,7 @@ window.addEventListener('lyr-ready', () => {
     show('project');
     current = await call(api.open(id));
     paint();
-    if (current.audio && !current.audio.measured) measure(true);
+    if (current.audio && (!current.audio.measured || (!current.click && current.audios.some(f => current.roles[f] === 'click')))) measure(true);
   }
   function refresh(st) { current = st || current; paint(); }
   // Anzeige eines Pfads: «@Schlüssel/…» aus einem weiteren Ordner zeigt den Ordnernamen
@@ -112,7 +112,7 @@ window.addEventListener('lyr-ready', () => {
         for (const f of s.audios) {
           const li = el('li'), sel = el('select', 'sel small-sel');
           for (const r of ROLES) { const o = el('option', null, ROLE_NAMES[r]); o.value = r; o.selected = s.roles[f] === r; sel.append(o); }
-          sel.onchange = async () => { const was = s.audio.file; refresh(await call(api.audioRole(s.id, f, sel.value))); if (current.audio && current.audio.file !== was) measure(true); };
+          sel.onchange = async () => { const was = s.audio.file, wasRole = s.roles[f]; refresh(await call(api.audioRole(s.id, f, sel.value))); if ((current.audio && current.audio.file !== was) || wasRole === 'click' || sel.value === 'click') measure(true); };
           li.classList.toggle('master', s.roles[f] === 'master');
           li.append(el('span', 'grow', label(f)), sel);
           tbl.append(li);
@@ -130,6 +130,11 @@ window.addEventListener('lyr-ready', () => {
         const seg = el('div', 'seg wrap');
         for (const v of cands) { const x = btn(v + ' bpm', 'a-bpm', async () => refresh(await call(api.bpm(s.id, v)))); x.classList.toggle('on', v === s.audio.bpm); seg.append(x); }
         a.append(el('div', 'lbl', 'Tempo wählen (gemessen: ' + s.audio.bpmMeasured + ' bpm)'), seg);
+        if (s.click && s.click.tempo && s.click.tempo.length) {
+          const tm = s.click.tempo.map((x, i) => x.bpm + ' bpm' + (i ? ' ab ' + mmss(x.t) : '')).join(' → ');
+          a.append(el('div', 'lbl', 'Tempo aus der Click-Spur (' + s.click.beats + ' Schläge' + (s.click.perBar ? ', ' + s.click.perBar + ' pro Takt' : '') + ')'), el('div', 'big', tm),
+            el('p', 'dim small', 'Der Renderer setzt die Effekte auf jeden Klick, auch nach Tempowechseln.'));
+        } else if (s.audios.some(f => s.roles[f] === 'click')) a.append(el('p', 'dim small', 'Click-Spur erkannt: «Neu messen» liest das Tempo daraus.'));
         if (s.text && s.text.bpm && s.text.bpm !== s.audio.bpm) a.append(el('p', 'warn', 'Im Text steht @bpm ' + s.text.bpm + '. Der Renderer nimmt den Wert aus dem Text; ändern kannst du ihn im TapTool unter «Text».'));
       } else a.append(el('p', 'dim', 'Wird gemessen …'));
       const r = el('div', 'row'); r.append(btn('Neu messen', 'a-measure', () => measure(false))); a.append(r);
@@ -157,6 +162,7 @@ window.addEventListener('lyr-ready', () => {
       t.append(r); }
     if (s.texts.length) { t.append(el('div', 'lbl', 'Textdateien im Ordner')); const ul = el('ul', 'flist'); s.texts.slice(0, 8).forEach(f => ul.append(el('li', null, f))); if (s.texts.length > 8) ul.append(el('li', 'dim', '… und ' + (s.texts.length - 8) + ' weitere')); t.append(ul); }
     paintRender();
+    paintFx();
     // Bilder
     const im = $('pv-images'); im.replaceChildren();
     if (!s.images.length) im.append(el('p', 'dim', 'Noch keine Bilder. Leg Hintergrund und Tiefenkarte (PNG, JPG) in den Ordner oder zieh sie ins Fenster.'));
@@ -176,6 +182,48 @@ window.addEventListener('lyr-ready', () => {
     if (!s.videos.length) v.append(el('p', 'dim', 'Noch keine Videos.'));
     else { const ul = el('ul', 'flist'); for (const f of s.videos) ul.append(el('li', null, label(f))); v.append(ul); }
     if (s.truncated) v.append(el('p', 'warn', 'Sehr viele Dateien im Ordner: Lyricster zeigt nur die ersten 4000.'));
+  }
+
+  // ---------- Effekt-Drehbuch (Phase C2) ----------
+  const KIND_NAMES = { chorus: 'Chorus', verse: 'Verse', break: 'Break', clean: 'Clean (ruhig)', '2step': '2Step', breakdown: 'Breakdown', schluss: 'Schluss' };
+  const autoKind = sec => { const s = sec.toLowerCase(); return s.startsWith('chorus') ? 'chorus' : s.startsWith('verse') ? 'verse' : s.startsWith('break') && !s.startsWith('breakdown') ? 'break' : s.startsWith('clean') ? 'clean' : s.startsWith('2step') ? '2step' : s.startsWith('breakdown') ? 'breakdown' : s.startsWith('schluss') ? 'schluss' : 'verse'; };
+  function paintFx() {
+    const s = current, box = $('pv-fx'); if (!s || !box) return;
+    box.replaceChildren();
+    const fx = s.fx || {};
+    box.append(el('p', 'dim small', (fx.exists ? fx.file + ' im Hauptordner. ' : 'Noch kein Drehbuch: es gelten Standardwerte. ') + 'Hier steht, was nur für diesen Song gilt; die Effekte selbst wählt der Renderer pro Songteil. Änderungen wirken ab dem nächsten Prüfbild oder Render.'));
+    const grid = el('div', 'fxgrid');
+    const field = (label, value, hint) => { const w = el('label', 'fx'); const inp = el('input', 'inp'); inp.value = value; w.append(el('span', 'lbl', label), inp); if (hint) w.append(el('span', 'dim small', hint)); grid.append(w); return inp; };
+    const titel = field('Titel im Intro', fx.titel || s.name, 'erscheint nach dem Logo rund 5 Sekunden');
+    const hook = field('Hook', fx.hook || '', 'Zeilen mit diesem Wort bekommen den Hook-Auftritt');
+    const rot = field('Rote Wörter', (fx.rot || []).join(', '), 'mit Komma getrennt, z. B. Mässer, Bluet');
+    const silben = field('Silbenzeilen im Schluss', (fx.silben || []).join(' | '), 'mit | getrennt; Bindestrich trennt Silben, z. B. so scheiss e-gal');
+    const logo = btn(fx.logo === false ? 'Logo am Anfang: aus' : 'Logo am Anfang: ein', 'tog fx-logo', () => { logo.classList.toggle('on'); logo.firstChild.textContent = logo.classList.contains('on') ? 'Logo am Anfang: ein' : 'Logo am Anfang: aus'; });
+    logo.classList.toggle('on', fx.logo !== false);
+    box.append(grid, el('div', 'row'), logo);
+    // Songteile: Art pro Teil (automatisch nach dem Namen oder fest)
+    const names = [...new Set((s.text && s.text.names) || [])];
+    const teile = {};
+    if (names.length) {
+      box.append(el('div', 'lbl', 'Songteile und ihre Art (bestimmt Auftritt und Stärke der Effekte)'));
+      const ul = el('ul', 'rlist roles-list');
+      for (const n of names) {
+        const li = el('li'), sel = el('select', 'sel small-sel');
+        const o0 = el('option', null, 'automatisch: ' + KIND_NAMES[autoKind(n)]); o0.value = ''; sel.append(o0);
+        for (const k of Object.keys(KIND_NAMES)) { const o = el('option', null, KIND_NAMES[k]); o.value = k; sel.append(o); }
+        sel.value = (fx.teile || {})[n] || '';
+        sel.onchange = () => { teile[n] = sel.value; };
+        li.append(el('span', 'grow', n), sel); ul.append(li);
+      }
+      box.append(ul);
+    }
+    const row = el('div', 'row');
+    row.append(btn('Drehbuch speichern', 'fx-save', async () => {
+      const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), teile: t })));
+      toast('Drehbuch gespeichert');
+    }));
+    box.append(row);
   }
 
   // ---------- TapTool (Phase C) ----------

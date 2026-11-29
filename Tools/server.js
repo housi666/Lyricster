@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.1 · Build 43 · 2026-11-29
+// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
 // Lokaler Server für das TapTool
 // Start allein: node Tools/server.js  (oder «TapTool starten.bat» doppelklicken), Songs unter Songs/<Song>/
 // In der App (Phase C): require('./server.js').createTapServer({...}) mit frei gewählten Songordnern

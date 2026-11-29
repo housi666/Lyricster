@@ -1,5 +1,17 @@
-Lyricster · Changelog · v0.2.5.5 · Build 47 · 2026-11-29
+Lyricster · Changelog · v0.2.6.0 · Build 48 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.6.0 · Build 48 · 29.11.2026 17:16
+- Phase C2a (Housi: «weiter mit Phase C2»). Version v0.2.6.0, weil grössere Änderung
+- Tempowechsel (F13 erledigt): Housis Click-Spur (Tracks/Housi - Scheissegal Stems CLICK.mp3) ausgewertet: 583 Schläge, 160 bpm, ab 1:55,5 100 bpm, ab 2:55,5 wieder 160 bpm, jeder vierte Klick betont (4/4). Das REAPER-Projekt Cut.rpp hat keine Tempo-Map (nur 120), deshalb ist der Click die Quelle. Alle Stems sind bereits gleich lang wie der Cut-Master (4:02,5)
+- Tools/render.js --click: jeder Klick wird ein Schlag (statt festem Raster aus @bpm); Pulsieren, Wackeln, Einrasten auf halbe Schläge und Doppelzeilen folgen den Tempowechseln. Die Kick-Stärke pro Schlag kommt weiter aus dem Master. Ohne Click alles wie bisher
+- App: Hat eine Audiodatei die Rolle Click, misst Lyricster beim Öffnen bzw. «Neu messen» die Tempokurve, zeigt sie unter Audio und übergibt die Spur an den Renderer
+- Effekt-Drehbuch <Song>_Effekte.json (Engine und Drehbuch getrennt): Titel im Intro (vorher fest «SCHEISSEGAL»), Hook (vorher fest «scheissegal»), rote Wörter, Silbenzeilen im Schluss (vorher fest «So scheiss e-gal»), Logo an/aus, Art jedes Songteils, Stufen. Ohne Drehbuch: Titel und Hook = Songname, keine roten Wörter
+- App: neuer Bereich «Effekte (Drehbuch)» zum Einstellen; vor jedem Speichern Sicherung nach Sicherung/. Umbenennen des Songs nimmt das Drehbuch mit
+- Songs/Scheissegal/Scheissegal_Effekte.json angelegt mit den bisherigen Werten: Effektdatei weiterhin identisch mit B22 (verglichen)
+- Getestet in der App an einem Nachbau von Housis neuem Projekt (Text, Timing, Cut-Master, Click, Drums als Kopien): Tempokurve 160/100/160, Drehbuch speichern, Prüfbilder bei 0:20 und 2:10
+- Hinweis für Housi: Im neuen Projekt auf F: gibt es noch kein Drehbuch; unter «Effekte» die roten Wörter und die Silbenzeile eintragen und speichern (oder Werte wie bei Songs/Scheissegal übernehmen)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.6.0-Build48.exe (180 MB, SHA-256 144b0bc5…07d96a); Build 47 automatisch in den Papierkorb
 
 v0.2.5.5 · Build 47 · 29.11.2026 17:07
 - Korrektur (Housi): Desktop\Claude\Icons\Lyricster.svg enthält zwei Teile, «LC» ist das neue Icon und «LYRICSTER» der neue Schriftzug, nicht ein Markenzeichen «LYRICSTER LC» wie in Build 46 eingebaut

@@ -1,8 +1,13 @@
-// Lyricster · v0.2.5.5 · Build 47 · 2026-11-29
+// Lyricster · v0.2.6.0 · Build 48 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.6.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Tempowechsel: Gibt es eine Spur mit der Rolle Click, nimmt Lyricster jeden Klick als Schlag. Die Effekte sitzen so auch nach Tempowechseln auf dem Takt (Scheissegal: 160 → 100 → 160 bpm); die Tempokurve steht in der Projektansicht' },
+    { type: 'neu', text: 'Effekt-Drehbuch pro Song (<Song>_Effekte.json): Titel im Intro, Hook, rote Wörter, Silbenzeilen im Schluss, Logo und die Art jedes Songteils, einstellbar unter «Effekte»' },
+    { type: 'intern', text: 'Renderer aufgeteilt in Engine und Drehbuch (Phase C2); Scheissegal mit eigenem Drehbuch rendert weiterhin identisch wie B22' }
+  ] },
   { version: '0.2.5.5', date: '2026-11-29', items: [
     { type: 'besser', text: 'Neues Icon «LC» und neuer Schriftzug «LYRICSTER» von Housi: Kopfzeile (Icon in Gold), Startbildschirm, TapTool und App-Symbol' }
   ] },
