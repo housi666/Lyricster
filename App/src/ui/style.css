@@ -1,4 +1,4 @@
-/* Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
+/* Lyricster · v0.3.6.0 · Build 63 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -292,3 +292,22 @@ html:not(.light) .panel, html:not(.light) .pcard, html:not(.light) #chat, html:n
 @media (max-width:980px) { .wgrid { grid-template-columns:1fr; } }
 .wdate { display:flex; gap:6px; } .wdate .inp { flex:1; min-width:0; } #wm-heute { --c:#e8a33d; padding:5px 10px; font-size:12px; }
 .sh-foot { display:flex; justify-content:space-between; font-size:12px; margin-top:26px; color:#333; }
+
+/* Projektansicht in Kategorien (Housi 29.11.2026): Kacheln wie «Springe zu» bei StageMate */
+.ptiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; margin-top:14px; }
+#project.cat-open .ptiles { display:none; }
+#project:not(.cat-open) .panels { display:none; }
+#project.cat-open .panel:not(.active) { display:none; }
+#project.cat-open .panel.active { grid-column:1/-1; }
+.ptile { --c:var(--panel); display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:14px 16px; min-height:96px; text-align:left; color:var(--fg); font-weight:400;
+  background:color-mix(in srgb, var(--sec) 7%, var(--panel)); border:1px solid color-mix(in srgb, var(--sec) 24%, var(--line)); border-radius:14px; box-shadow:none; }
+html:not(.light) .ptile { background:linear-gradient(180deg, color-mix(in srgb, var(--sec) 18%, var(--panel)), color-mix(in srgb, var(--sec) 5%, var(--panel)) 75%);
+  border-color:color-mix(in srgb, var(--sec) 36%, var(--line)); box-shadow:0 10px 28px -18px color-mix(in srgb, var(--sec) 65%, transparent); }
+.ptile:hover { border-color:var(--sec); }
+.ptile:active { border-color:#fff !important; filter:brightness(.9); }
+.ptile > .t { width:100%; white-space:normal !important; text-align:left; display:flex !important; flex-direction:column; gap:4px; }
+.pt-h { display:flex; align-items:center; gap:9px; margin-bottom:3px; }
+.pt-ic { width:30px; height:30px; border-radius:9px; background:var(--sec); display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex:none; box-shadow:0 0 12px color-mix(in srgb, var(--sec) 55%, transparent); }
+.pt-t { font-weight:700; font-size:15px; color:color-mix(in srgb, var(--sec) 45%, var(--fg)); flex:1; }
+.pt-dot { width:9px; height:9px; border-radius:50%; flex:none; } .pt-dot.ok { background:#2ee66b; } .pt-dot.half { background:#ffd23a; } .pt-dot.no { background:#ff4d4d; }
+.pt-l { font-size:12.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

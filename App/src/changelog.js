@@ -1,8 +1,11 @@
-// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
+// Lyricster · v0.3.6.0 · Build 63 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.6.0', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Projektansicht in Kategorien: Die Übersicht zeigt farbige Kacheln (Ordner, Audio, Text und Timing, Text schreiben, Effekte und Atmosphäre, Video und Textspur, Bilder, Videos, Claude) mit dem Stand und einem Punkt grün, gelb oder rot. Ein Klick öffnet den Bereich als eigene Seite, «‹ Übersicht» führt zurück' }
+  ] },
   { version: '0.3.5.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Version des Songtexts: Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1, 1.2 …), im Schreibwerkzeug und im TapTool. Die erste Zahl bestimmst du im Feld «Version»; setzt du sie auf 2, geht es mit 2.0 weiter' },
     { type: 'neu', text: 'Die Version steht im Textblatt unten links (PDF, DOCX und Vorschau), die Seitenzahl wie bisher rechts' }

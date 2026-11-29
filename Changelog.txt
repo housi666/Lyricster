@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.5.0 · Build 62 · 2026-11-29
+Lyricster · Changelog · v0.3.6.0 · Build 63 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.6.0 · Build 63 · 29.11.2026 22:51
+- Wunsch Housi: Kategorien in der Projektansicht (Housi wählte «Projektansicht eines Songs»). Statt der langen Seite eine Übersicht mit Kacheln im StageMate-Stil (Farbe des Bereichs, Symbol, Titel, zwei Zeilen Stand, Punkt grün/gelb/rot): Ordner (Anzahl, fehlender Ordner), Audio (Master, bpm, Spuren), Text und Timing (Zeilen, Songteile, getippt), Text schreiben (öffnet das Schreibwerkzeug), Effekte und Atmosphäre (Drehbuch, eingeschaltete Ebenen), Video und Textspur (laufender Render mit Fortschritt oder letzte Datei), Bilder (Hintergrund, Tiefenkarte), Videos, Claude (öffnet die Leiste)
+- Ein Klick öffnet den Bereich als eigene Seite über die ganze Breite; der Knopf oben links heisst dann «‹ Übersicht». Beim Öffnen eines Projekts erscheint immer die Übersicht; während eines Renders aktualisiert sich die Video-Kachel
+- Bereich «Effekte (Drehbuch)» heisst jetzt «Effekte und Atmosphäre (Drehbuch)»
+- Getestet in der App: alle neun Kacheln mit richtigem Stand, Klick auf Audio zeigt nur Audio, Zurück zur Übersicht
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.6.0-Build63.exe (SHA-256 f2f06f32…eda664); Build 62 automatisch in den Papierkorb
 
 v0.3.5.0 · Build 62 · 29.11.2026 22:27
 - Wunsch Housi: jede Änderung am Songtext zählt eine Versionsnummer hoch, die erste Zahl bestimmt Housi, die zweite Lyricster (bewusste Abweichung vom Regelwerk, nur für Songtexte; Housi: «Songtext / Textblatt»). @version X.Y in der Zeilendatei
