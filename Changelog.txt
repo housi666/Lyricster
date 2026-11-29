@@ -1,5 +1,15 @@
-Lyricster · Changelog · v0.2.10.1 · Build 55 · 2026-11-29
+Lyricster · Changelog · v0.3.0.0 · Build 56 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.0.0 · Build 56 · 29.11.2026 20:18
+- Wunsch Housi (Bildschirmfoto StageMate v0.6.14): «so bunt wie StageMate, und auch das Logo bunt». Übernommen aus StageMate (app.css, nur gelesen): pro Bereich eine Farbe (--sec), Kacheln im Dunkelmodus mit Verlauf von 15 % auf 4 % der Farbe, Rand 32 %, farbiger Schein; im Hellmodus 7 % Tönung. Überschriften der Bereiche mit leuchtendem Farbbalken. Farben: Ordner #7d8296, Audio #1ba3a8, Text und Timing #2a6bff, Effekte #9040f0, Video und Textspur #ff2d78, Bilder #e8a33d, Videos #22b04a; Projektkarten wechseln durch die Farben; Claude-Leiste violett; Kopfleiste mit goldenem Verlauf
+- Schriftzug LYRICSTER oben und auf dem Start im Verlauf wie das StageMate-Logo (#e8a33d, #ff2d78, #9040f0, #2a6bff, #1ba3a8)
+- Wunsch Housi: «LC» oben links entfernt, nur noch der Schriftzug
+- Bereich «Textspur» heisst jetzt «Video und Textspur»
+- Unterwegs gefunden: Die Sicherheitsregel der Oberfläche (CSP style-src 'self') sperrt Farben direkt im HTML; die Farben stehen deshalb als data-sec im Stylesheet
+- Geprüft mit Bildschirmfotos: Start, Projektliste, Projektansicht mit Claude-Leiste, hell und dunkel
+- Version 0.3.0.0 auf Wunsch von Housi (X und Y bestimmt Housi, P26)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.0.0-Build56.exe (SHA-256 3032668b…a4f24d); Build 55 automatisch in den Papierkorb
 
 v0.2.10.1 · Build 55 · 29.11.2026 20:06
 - Fix (Bildschirmfoto Housi, Entwurf B52 bei 2:36): «ohni dini Seel» war kleiner (230 statt 360) und halb durchsichtig mit wenig Glow. Ursache: im Renderer seit B22 fest eingetragene Sonderregel für genau diese Zeile (als Flüsterzeile gedacht). Entfernt; Songtext steht jetzt nirgends mehr fest im Renderer (gesucht). Prüfbilder 2:33,2 / 2:36 / 2:42 an einer Kopie von Housis Timing: alle drei Zeilen gleich gross und hell
