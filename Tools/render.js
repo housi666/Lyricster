@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.10.0 · Build 54 · 2026-11-29
+// Lyricster · Renderer · v0.2.10.1 · Build 55 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -668,9 +668,9 @@ function breakLine(l, t, f, out) {
 }
 
 // Clean: ruhig, langsam ein und aus, Text treibt leicht
+// Bis Build 54 war «ohni dini Seel» fest als leise Zeile eingetragen (kleiner, halb durchsichtig); Housi 29.11.2026: alle gleich gross
 function cleanLine(l, t, f, out) {
-  const quiet = /ohni dini seel/i.test(l.text);
-  lineItems(l, t, f, out, { y: CY, fsWant: quiet ? 230 : 360, salt: 500 + l.i * 5, alpha: quiet ? 0.55 : 1, glow: quiet ? 0.35 : 0.6, drift: true });
+  lineItems(l, t, f, out, { y: CY, fsWant: 360, salt: 500 + l.i * 5, alpha: 1, glow: 0.6, drift: true });
 }
 
 // Wortlayout in einer Reihe (Mittelpunkte)

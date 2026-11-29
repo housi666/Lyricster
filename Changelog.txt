@@ -1,5 +1,10 @@
-Lyricster · Changelog · v0.2.10.0 · Build 54 · 2026-11-29
+Lyricster · Changelog · v0.2.10.1 · Build 55 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.10.1 · Build 55 · 29.11.2026 20:06
+- Fix (Bildschirmfoto Housi, Entwurf B52 bei 2:36): «ohni dini Seel» war kleiner (230 statt 360) und halb durchsichtig mit wenig Glow. Ursache: im Renderer seit B22 fest eingetragene Sonderregel für genau diese Zeile (als Flüsterzeile gedacht). Entfernt; Songtext steht jetzt nirgends mehr fest im Renderer (gesucht). Prüfbilder 2:33,2 / 2:36 / 2:42 an einer Kopie von Housis Timing: alle drei Zeilen gleich gross und hell
+- Folge: Die Textspur von Scheissegal mit "mittig": false ist an dieser einen Zeile nicht mehr identisch mit B22 (gewollt)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.10.1-Build55.exe (SHA-256 249fe78f…53a710); Build 54 automatisch in den Papierkorb
 
 v0.2.10.0 · Build 54 · 29.11.2026 20:02
 - Phase E (Teil 1): fertiges Video ohne Magix. Renderer mit --bg und --depth: Hintergrund und Vordergrund werden einmal als Ebenen vorbereitet (Render/Ebenen: Bild auf Zielgrösse skaliert und zugeschnitten; Vordergrund = Bild mit der Tiefenkarte als Alphakanal, weicher Übergang zwischen «von» und «bis»). Pro Bild: Hintergrund, Text mit libass direkt darauf (echte Transparenz, Glow läuft ins Bild aus), Vordergrund darüber
