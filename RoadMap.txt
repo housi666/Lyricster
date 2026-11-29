@@ -1,4 +1,4 @@
-Lyricster · v0.2.4.0 · Build 39 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.2.4.1 · Build 40 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -17,7 +17,7 @@ FAHRPLAN
 [x] Pre-Alpha: TapTool: Speichern und Laden von Ständen, Icon und Schriftzug von Housi eingebaut
 [x] Pre-Alpha: Scheissegal fertig getippt (76/76 Zeilen, Latenz 73 ms, Stand «Fertig» gespeichert, 28.11.2026)
 [x] Lääri Ouge: Song und erster Text da, Zeilendatei angelegt, 180 bpm (28.11.2026)
-[~] Lääri Ouge: Housi korrigiert den Text (Mischung aus zwei Fassungen), dann tippen; Hintergrund fehlt noch
+[ ] Lääri Ouge: Housi korrigiert den Text (Mischung aus zwei Fassungen), dann tippen; Hintergrund fehlt noch (läuft)
 [x] Pre-Alpha: TapTool: Text bearbeiten (Zeilen in der Liste, Fenster für den ganzen Text, Zeiten bleiben erhalten, Text anlegen für neue Songs)
 [x] Pre-Alpha: Renderer für die Textspur gebaut (Tools/render.js, Start mit «Textspur rendern.bat»); erste Textspur Scheissegal in Songs/Scheissegal/Render/
 [x] Pre-Alpha: Housi hat die erste Textspur angeschaut: zu klein, Doppelzeilen trennen, mehr Abwechslung mit Steigerung, Logo am Anfang, Titel kürzer
@@ -31,7 +31,6 @@ FAHRPLAN
 [x] App Phase A: Update über GitHub erfolgreich (Build 32 auf 33, Housi, 28.11.2026). Phase A abgeschlossen
 [x] App: HUD-Grösse in Prozent in den Einstellungen statt Zoom per Mausrad (Build 34)
 [x] App Phase B: Projekte und Import gebaut (Build 35): Projektliste mit Stand, neues Projekt, Import per Ziehen oder Knopf, Audio-Messung mit Tempo-Auswahl, Hintergrund und Tiefenkarte, Projektordner in den Einstellungen (2026-11-29)
-[~] App Phase B: Housi prüft: Scheissegal und Lääri Ouge mit richtigem Stand, Hintergrund für Lääri Ouge importieren; danach vergleicht Claude, dass an den bestehenden Dateien nichts geändert wurde
 [x] App Phase B: Projekte als frei gewählte Songordner umgebaut (Build 38)
 [x] App Phase C1: TapTool und Renderer in der App (Build 39): TapTool als Ansicht für jeden Songordner, Prüfbilder, Entwurf 720p und Final 4K60 mit Fortschritt, Abbrechen und Prüfung. Textspur Scheissegal aus der App Byte für Byte identisch mit B22 (2026-11-29)
 [ ] App Phase C2: Renderer aufteilen in Engine und Effekt-Drehbuch pro Song (Voraussetzung für Claude in der App, Phase D)
@@ -47,6 +46,7 @@ Wichtig
 - Erster Song ist Scheissegal (28.11.2026): alles Neue wird direkt damit gebaut, keine Zwischentests mit Platzhaltern. Song und Text in Songs/, Hintergrundbilder (mit Tiefenkarte) in Downloads
 - Projekte (F10, Housi 2026-11-29): jeder Song ist ein frei gewählter Ordner, egal wo (zum Beispiel im Musikprojekt). Lyricster merkt sich nur die Liste, liest Unterordner mit, verschiebt und löscht nichts; Renders und Videos kommen in den Unterordner Render. Grund: Housi komponiert selbst und will alle Dateien eines Songs zusammenhalten
 - Renderformate (Housi 2026-11-29): Entwürfe brauchen kein 4K. «Entwurf 720p» (30 fps, mit Ton, rund 2,5 Minuten) zum Anschauen, «Final 4K60» für das fertige Video
+- Regelwerk P8 (Überschriften 44 px/700), P9 (Kopfzeilen), P20/P21/P28 (Projektkarten glänzend, Klick-Rückmeldung auf allen Klickflächen) umgesetzt (Build 40). Ausnahme P9: Housis Grafiken (Logo, Icon, Schriftzug als SVG) bleiben unverändert ohne Kopfzeile
 - Abweichung von Regelwerk E15 (Housi, 2026-11-29): In Versionen/ bleibt nur der neueste Installer, ältere kommen beim Bauen in den Papierkorb. Auf GitHub nimmt Housi alte Releases selbst herunter
 - Abweichung von Regelwerk P18 (Housi, 2026-11-28): kein Zoom per Mausrad und keine Skalierung mit dem Fenster. Das Fenster bleibt, wie Housi es zieht oder maximiert (Vollbild bleibt Vollbild); die Grösse der Oberfläche stellt Housi in Einstellungen > HUD-Grösse in Prozent ein (75 bis 200 %)
 - Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)
@@ -63,6 +63,7 @@ F1 Reicht der Glow nach dem Chroma Key auf Schwarz? Dunkle, auslaufende Teile de
 F6 Text hinter der Figur (über die Tiefenkarte): soll Claude dafür das Hintergrundbild in 16:9 4K mitliefern, damit die Position in Magix fix ist? Welches Bild: Scheissegal (mit Tiefenkarte) oder Scheissegal 2?
 F3 Englische Fassung (wie bei Misse EN) standardmässig mitliefern?
 F7 Regelwerk: «Regelwerk-Vorschlag Lyricvideos.txt» an Housi zur Aufnahme gegeben (28.11.2026)
+F12 Regelwerk-Fragen (Prüfung 29.11.2026): P10 Funktionen.txt nötig, weil das Repo öffentlich ist? · O4 eigene Akzentfarbe für Lyricster? · E14 beim Start nur die neueste Version zeigen (wie Shuttered)? · P21 Klick-Rückmeldung wie Kreuzung (weisser Rand) lassen oder Rand und Text in Knopffarbe?
 F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und Claude als Assistent drin? (Idee Housi, 28.11.2026) → Konzept steht in Konzept.md (Electron, NSIS-Installer, Update über GitHub housi666/Lyricster, Varianten für Claude, fertiges Video ohne Chroma Key, Phasen A bis F). Entschieden (Housi, 28.11.2026): Claude über das Abo, Ziel ganz ohne Magix, Claude vor dem fertigen Video, Repo housi666/Lyricster öffentlich und Ordner als Git-Repo, Claude wählt Effekte nur aus (neue per Update). Offen: F8.5, F8.6, F8.8, F8.9
 
 ZUKUNFT
@@ -70,11 +71,19 @@ ZUKUNFT
 
 ERLEDIGT
 Gross
--
+- 29.11.2026: App Phase C1, TapTool und Renderer in der App (Build 39); Textspur Scheissegal aus der App identisch mit B22
+- 29.11.2026: App Phase B, Projekte und Import (Build 35), Projekte als frei gewählte Songordner (Build 38)
+- 28.11.2026: App Phase A, Gerüst mit Installer und Update über GitHub (Build 30 bis 34)
+- 28.11.2026: Renderer für die Textspur (Build 21, Runde 2 Build 22)
+- 28.11.2026: TapTool fürs Timing (Build 10 bis 24)
 Mittel
--
+- 29.11.2026: Renderformate Entwurf 720p und Final 4K60 (Build 39)
+- 29.11.2026: Rechtstexte von Housi in der App (Build 36, 37)
+- 29.11.2026: App gegen Regelwerk geprüft und angepasst (Build 32, Build 40)
+- 28.11.2026: Konzept Desktop-App (Konzept.md, F8)
+- 28.11.2026: Scheissegal fertig getippt (Housi)
 Klein
-- 2026-11-29: F11 Rechtstexte ergänzt (Projektordner, Projektdatei, Hinweis auf Claude/KI), Housi hat zugestimmt
+- 29.11.2026: F11 Rechtstexte ergänzt (Projektordner, Projektdatei, Hinweis auf Claude/KI), Housi hat zugestimmt
 - 28.11.2026: Projektordner und Dokumente nach Regelwerk angelegt
 - 28.11.2026: Referenzvideos in den Ordner Referenz verschoben
 - 28.11.2026: ffmpeg 9.1 installiert

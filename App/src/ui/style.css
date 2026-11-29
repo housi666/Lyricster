@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+/* Lyricster · v0.2.4.1 · Build 40 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -110,7 +110,7 @@ kbd { background:var(--hover); border:1px solid var(--line); border-radius:4px; 
 [hidden] { display:none !important; }
 .view { flex:1; overflow:auto; padding:18px 24px 30px; user-select:text; }
 .vhead { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
-.vhead h1 { margin:0; font-size:24px; font-weight:600; }
+.vhead h1 { margin:0; font-size:44px; font-weight:700; line-height:1.1; }   /* Regelwerk P8: grosse Überschrift 44 px/700 */
 .dim { color:var(--dim); } .small { font-size:12px; } .mono { font-family:Consolas,monospace; font-size:12px; color:var(--soft); word-break:break-all; }
 .warn { color:#ff8a3d; font-size:12px; }
 #b-home { --c:#9aa0b4; padding:4px 12px; font-size:12px; }
@@ -127,7 +127,14 @@ kbd { background:var(--hover); border:1px solid var(--line); border-radius:4px; 
 .pcard { --c:var(--panel); display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:14px 16px; text-align:left;
          background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:12px; box-shadow:none; font-weight:400; }
 .pcard:hover { border-color:var(--acc); }
-.pcard.shiny::before, .pcard.shiny::after { display:none; }
+/* Regelwerk P20/P28: auch die Projektkarten sind glänzende Display-Knöpfe (dunkle Glasfläche, gemeinsamer Lichtstreifen) */
+.pcard.shiny::before { background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 45%); }
+html.light .pcard.shiny::before { background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0) 45%); }
+.pcard.shiny::after { background-image:linear-gradient(120deg, transparent 46%, rgba(255,255,255,.12) 50%, transparent 54%); }
+.pcard:active { border-color:var(--acc) !important; filter:none; }
+/* Regelwerk P21: Klick-Rückmeldung auch auf klickbaren Flächen (Prüfbilder, Changelog-Zeilen) */
+.checks img:active { outline:2px solid #4dd4ff; transform:translateY(1px); }
+.cl summary:active { color:#a78bfa; } .cl summary:active > * { transform:translateY(1px); }
 .pcard.shiny { justify-content:flex-start; align-items:stretch; }
 .pcard > .t { width:100%; white-space:normal !important; text-align:left; }
 .pname { font-size:18px; font-weight:600; margin-bottom:8px; }
