@@ -1,4 +1,4 @@
-// Lyricster · v0.3.2.0 · Build 58 · 2026-11-29
+// Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -226,18 +226,36 @@ window.addEventListener('lyr-ready', () => {
     // Atmosphäre (Phase E2): Nebel, Glut, Asche; nur im fertigen Video mit Hintergrund
     const at = fx.atmo || {}, atRows = {};
     const atBox = el('div', 'atmo');
-    atBox.append(el('div', 'lbl', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage, Songteile leer = ganzer Song. Krähen, Fledermäuse und Glut reagieren auf Drops'));
+    atBox.append(el('div', 'lbl', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage, und in welchen Songteilen. Krähen, Fledermäuse, Schatten, Blitze und Glut reagieren auf Drops, Laser auf den Takt'));
+    // Songteile zum Anklicken (Housi 29.11.2026); «ganzer Song» = keiner gewählt. Ältere Einträge wie «Chorus» wählen alle Chorus-Teile
+    const partNames = [...new Set((s.text && s.text.names) || [])];
     for (const [k, name, d] of [['nebel', 'Nebel', { staerke: 50, lage: 'hinten' }], ['glut', 'Glut und Funken', { staerke: 50, lage: 'vorne' }], ['asche', 'Asche', { staerke: 40, lage: 'vorne' }],
       ['regen', 'Regen', { staerke: 50, lage: 'vorne' }], ['schnee', 'Schnee', { staerke: 40, lage: 'vorne' }], ['blaetter', 'Blätter', { staerke: 40, lage: 'vorne' }],
-      ['kraehen', 'Krähen', { staerke: 40, lage: 'mitte' }], ['fledermaeuse', 'Fledermäuse', { staerke: 40, lage: 'mitte' }], ['schatten', 'Schatten', { staerke: 30, lage: 'vorne' }]]) {
+      ['kraehen', 'Krähen', { staerke: 40, lage: 'mitte' }], ['fledermaeuse', 'Fledermäuse', { staerke: 40, lage: 'mitte' }], ['schatten', 'Schatten', { staerke: 30, lage: 'vorne' }],
+      ['blitze', 'Blitze', { staerke: 50, lage: 'hinten' }], ['laser', 'Laserstrahlen', { staerke: 50, lage: 'hinten' }]]) {
       const o = at[k] || {}, row = el('div', 'atrow');
-      const on = btn('', 'tog fx-at', () => { on.classList.toggle('on'); on.firstChild.textContent = name + ': ' + (on.classList.contains('on') ? 'ein' : 'aus'); });
+      const parts = el('div', 'atparts');
+      const on = btn('', 'tog fx-at', () => { on.classList.toggle('on'); on.firstChild.textContent = name + ': ' + (on.classList.contains('on') ? 'ein' : 'aus'); parts.hidden = !on.classList.contains('on'); });
       on.textContent = name + ': ' + (o.an ? 'ein' : 'aus'); on.classList.toggle('on', !!o.an);
       const st = el('input', 'inp small-inp'); st.type = 'number'; st.min = 0; st.max = 100; st.value = o.staerke ?? d.staerke; st.title = 'Stärke 0 bis 100';
       const lg = el('select', 'sel small-sel'); for (const [v, t] of [['hinten', 'hinter dem Text'], ['mitte', 'vor dem Text, hinter Bäumen und Figur'], ['vorne', 'ganz vorne']]) { const op = el('option', null, t); op.value = v; op.selected = (o.lage || d.lage) === v; lg.append(op); }
-      const te = el('input', 'inp'); te.placeholder = 'Songteile, z. B. Chorus, Breakdown (leer = ganzer Song)'; te.value = (o.teile || []).join(', ');
-      row.append(on, st, el('span', 'dim small', '%'), lg, te); atBox.append(row);
-      atRows[k] = { on, st, lg, te };
+      row.append(on, st, el('span', 'dim small', '%'), lg); atBox.append(row);
+      let getParts;
+      if (partNames.length) {
+        const saved = (o.teile || []).map(x => String(x).toLowerCase());
+        const chips = partNames.map(n => { const c = btn(n, 'tog fx-part'); c.classList.toggle('on', saved.some(p => n.toLowerCase() === p || (!partNames.some(x => x.toLowerCase() === p) && n.toLowerCase().startsWith(p)))); return c; });
+        const all = btn('ganzer Song', 'tog fx-part all');
+        const paintAll = () => all.classList.toggle('on', !chips.some(c => c.classList.contains('on')));
+        all.onclick = () => { chips.forEach(c => c.classList.remove('on')); paintAll(); };
+        chips.forEach(c => { c.onclick = () => { c.classList.toggle('on'); paintAll(); }; });
+        paintAll(); parts.append(all, ...chips);
+        getParts = () => chips.filter(c => c.classList.contains('on')).map(c => c.firstChild.textContent);
+      } else {   // ohne Zeilendatei: eintippen wie bisher
+        const te = el('input', 'inp'); te.placeholder = 'Songteile, z. B. Chorus, Breakdown (leer = ganzer Song)'; te.value = (o.teile || []).join(', ');
+        parts.append(te); getParts = () => te.value;
+      }
+      parts.hidden = !o.an; atBox.append(parts);
+      atRows[k] = { on, st, lg, getParts };
     }
     box.append(grid, rowB, atBox, el('p', 'dim small', used.length
       ? 'Benutzt werden die Spuren mit der Rolle ' + used.map(r => ({ drums: 'Drums (Kick, Snare, Becken)', snare: 'Snare', effekt: 'Effekt (Drops)', gesang: 'Gesang (Glow, Wort für Wort)', bass: 'Bass (Chugs)', gitarre: 'Gitarre (Chugs, Vibration)' })[r]).join(', ') + '. Rollen stellst du unter Audio ein.'
@@ -262,7 +280,7 @@ window.addEventListener('lyr-ready', () => {
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
       refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false,
-        atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.te.value }])) })));
+        atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.getParts() }])) })));
       toast('Drehbuch gespeichert');
     }));
     box.append(row);

@@ -1,5 +1,14 @@
-Lyricster · Changelog · v0.3.2.0 · Build 58 · 2026-11-29
+Lyricster · Changelog · v0.3.3.0 · Build 59 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.3.0 · Build 59 · 29.11.2026 21:47
+- Wunsch Housi (Build 58 läuft): Songteile der Atmosphäre per Klick statt Eingabe. Unter jeder eingeschalteten Ebene stehen die Songteile aus der Zeilendatei als Knöpfe, dazu «ganzer Song»; ohne Zeilendatei bleibt das Eingabefeld. Ältere Einträge wie «Chorus» werden beim Öffnen zu den einzelnen Teilen (Chorus 1, 2, 3)
+- Fix: Songteil-Namen wurden nach dem Wortanfang verglichen, «Break» traf auch «Breakdown». Jetzt gilt ein genauer Name nur für diesen Teil, der Wortanfang nur noch für alte Einträge (Renderer und App). Geprüft: Blitze mit «Break» nur zwischen 1:27 und 1:51
+- Neu Blitze (Drehbuch atmo.blitze, Standard hinten): Hauptblitz als Fläche aus 14 Zacken, oben breiter, zwei Äste, blauer Schein; flackert zweimal (an 55 ms, aus bis 105 ms, an, aus bis 340 ms); der ganze Himmel leuchtet dezent mit auf (in der Lage hinten bleiben Text und Vordergrund davor). In Abständen je nach Stärke und bei Drops (mind. 2,5 s auseinander), in rund jedem dritten Fall ein schwächerer Nachschlag. Erstes Aufleuchten war zu stark (Bild grau-weiss), auf rund ein Drittel zurückgenommen
+- Neu Laserstrahlen (atmo.laser, Standard hinten, grün): zwei Fächer mit je 3 bis 6 Strahlen von unten links und rechts; pro Schlag (aus Click oder Master) schwenken sie weiter und leuchten mit der Kick-Stärke auf, dann klingen sie ab
+- Claude kennt Blitze und Laser
+- Getestet an der Kopie von Scheissegal: Prüfbilder mit Blitz und Laser (hinter Text und Bäumen), ganzer Entwurf mit Laser, Blitzen und Nebel (7145 Bilder; Laser fächern im Chorus hinter Text und Bäumen)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.3.0-Build59.exe (SHA-256 a04c0874…6ea356); Build 58 automatisch in den Papierkorb
 
 v0.3.2.0 · Build 58 · 29.11.2026 21:20
 - Phase E2 Teil 2 (Housi: «also los»): neue Atmosphäre-Arten. Regen (schräge Striche, 2300 bis 3000 px/s), Schnee (weiche weisse Flocken, pendeln), Blätter (Linsenform, drehen und taumeln mit \frz/\frx, Farbe leicht verschieden), Krähen (Schwärme von 3 bis 9, ruhiger Flügelschlag als Drehung um die Querachse), Fledermäuse (Gruppen von 4 bis 12, schneller Flügelschlag, zickzack), Schatten (grosse weiche dunkle Form huscht vorbei)

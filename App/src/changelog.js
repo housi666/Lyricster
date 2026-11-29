@@ -1,8 +1,14 @@
-// Lyricster · v0.3.2.0 · Build 58 · 2026-11-29
+// Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.3.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Blitze: gezackte Blitze mit Ästen zucken vom Himmel und flackern zweimal, der Himmel leuchtet kurz auf; in Abständen und bei Drops, manchmal mit Nachschlag' },
+    { type: 'neu', text: 'Laserstrahlen: zwei Fächer von unten schwenken mit jedem Schlag weiter und leuchten auf der Kick auf (Farbe im Drehbuch, Standard grün)' },
+    { type: 'besser', text: 'Atmosphäre: Songteile wählst du jetzt per Klick statt einzutippen; «ganzer Song» wählt alle' },
+    { type: 'fix', text: '«Break» galt bei der Atmosphäre auch für «Breakdown»; jetzt nur noch genau der gewählte Teil' }
+  ] },
   { version: '0.3.2.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Neue Atmosphäre: Regen, Schnee, Blätter, Krähen, Fledermäuse und Schatten. Krähen und Fledermäuse fliegen in Schwärmen mit Flügelschlag über das Bild, auch bei Drops; Blätter taumeln, Schatten huschen gross und weich vorbei' },
     { type: 'neu', text: 'Dritte Lage «vor dem Text, hinter Bäumen und Figur»: zum Beispiel fliegt eine Krähe vor der Schrift durch, aber hinter den Ästen aus der Tiefenkarte' },
