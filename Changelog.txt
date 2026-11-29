@@ -2,7 +2,7 @@ Lyricster · Changelog · v0.2.5.4 · Build 46 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
 v0.2.5.4 · Build 46 · 29.11.2026 16:59
-- Neues Markenzeichen von Housi: DesktopClaudeIconsLyricster.svg («LYRICSTER LC», Schrift Hypik). In der Kopfzeile ersetzt es das kleine LC-Icon und das Wort Lyricster, eingefärbt in der Akzentfarbe Gold (App/src/ui/assets/Marke.svg). Startbildschirm (Schriftzug) und App-Symbol bleiben
+- Neues Markenzeichen von Housi: Desktop\Claude\Icons\Lyricster.svg («LYRICSTER LC», Schrift Hypik). In der Kopfzeile ersetzt es das kleine LC-Icon und das Wort Lyricster, eingefärbt in der Akzentfarbe Gold (App/src/ui/assets/Marke.svg). Startbildschirm (Schriftzug) und App-Symbol bleiben
 - Neuer Installer: Versionen/Lyricster-Setup-v0.2.5.4-Build46.exe (180 MB, SHA-256 af2bcdfc…31d3f1); Build 45 automatisch in den Papierkorb
 
 v0.2.5.3 · Build 45 · 29.11.2026 16:52
