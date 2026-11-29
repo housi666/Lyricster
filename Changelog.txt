@@ -1,6 +1,19 @@
 Lyricster · Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.2.4.0 · Build 39 · 29.11.2026 01:27
+- Phase C1: TapTool und Renderer in der App (Konzept.md Phase C). Version v0.2.4.0, weil grössere Änderung
+- TapTool: «TapTool öffnen» in der Projektansicht zeigt das bisherige TapTool in der App, mit allen Funktionen und den gleichen Sicherungen. Neue Songs: «Text anlegen und TapTool öffnen». Der Server läuft in der App nur auf 127.0.0.1 (Port 5178), liefert nur Tools und Logos aus und lehnt Anfragen von fremden Seiten ab
+- Tools/server.js umgebaut: läuft allein wie bisher («TapTool starten.bat», Songs/) oder in der App mit frei gewählten Songordnern; findet Audio auch in Unterordnern. Tools/tap.html: neue Angabe id für den Songordner, ohne id alles wie bisher
+- Textspur in der App: Prüfbilder zu frei gewählten Zeiten, «Entwurf 720p» (Wunsch Housi: 30 fps, mit Ton, schnell) und «Final 4K60 …» (Textspur auf Schwarz und Vorschau 1080p, mit Rückfrage). Fortschritt mit Restzeit in der Leiste unten, Abbrechen (die angefangene Datei wird gelöscht), Warteschlange. Beim Schliessen während eines Renders fragt Lyricster nach; ein Update wartet, bis kein Render läuft
+- Prüfung nach dem Render: Bildanzahl, Länge, Schwarz im ersten Bild (Y=16). Fertige Dateien in der App abspielen oder öffnen
+- Tools/render.js: --dir (beliebiger Songordner), --build (Build im Namen, hier B39), --format entwurf, mitgeliefertes ffmpeg (LYR_FFMPEG), Fortschritt für die App. Audio auch in Unterordnern. Bestehende Dateien werden nie überschrieben: gibt es den Namen schon, kommt -2, -3 … dazu, und ffmpeg läuft ohne -y. Schriften auch auf einem anderen Laufwerk
+- Test mit einer Kopie von Scheissegal (WAV im Unterordner Mixdown): Effektdatei Zeile für Zeile gleich wie B22; Textspur 4K60 und Vorschau aus der App Byte für Byte identisch mit Scheissegal_Textspur_4K60_B22.mp4 und Scheissegal_Vorschau_1080p_mitTon_B22.mp4. Prüfung: 14290 Bilder, 3:58, Schwarz Y=16. Final 30 Minuten (4K 26, Vorschau 4), Entwurf 2,4 Minuten. Im Entwurf ist der Glow etwas breiter und weicher, Text und Lage stimmen
+- Weitere Tests auf Kopien: Abbrechen (Datei weg, kein ffmpeg mehr, fertige Datei unberührt), Speichern aus dem TapTool mit Sicherung, Abwehr fremder Herkunft, fremder Song, Pfade ausserhalb von Tools. Echte Songs: alle 85 Dateien unverändert
+- Installer enthält jetzt TapTool und Renderer (resources/lyr), bauen.js kopiert sie bei jedem Bau
+- Nicht in C1: Aufteilung des Renderers in Engine und Effekt-Drehbuch pro Song (C2, nötig für Phase D)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.4.0-Build39.exe (180 MB, SHA-256 676ab239…13d6db); Build 38 automatisch in den Papierkorb
+
 v0.2.3.0 · Build 38 · 29.11.2026 00:33
 - F10 entschieden (Housi): Housi will die Ordner selbst wählen. Er komponiert die Musik selbst und will alle Dateien eines Songs zusammenhalten; dort liegen auch Text und später die Videos
 - Neu: Projekte sind frei gewählte Songordner, egal wo. «Ordner hinzufügen …» (Ordner wählen oder neu anlegen) oder Ordner in die Projektliste ziehen. Lyricster merkt sich nur die Liste der Ordner in Einstellungen.json, verschiebt und löscht nichts

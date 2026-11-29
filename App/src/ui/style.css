@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+/* Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -158,6 +158,26 @@ html.light .chip.ok { color:#139a43; }
 #drop.on { display:flex; }
 #drop > div { border:3px dashed #4d8dff; border-radius:18px; padding:40px 60px; font-size:22px; font-weight:600; color:#fff; text-align:center; }
 #drop .sub { font-size:13px; font-weight:400; color:#cfd3dc; }
+/* Phase C: TapTool, Textspur, Render-Leiste, Player */
+.tapview { display:flex; flex-direction:column; padding-bottom:12px; }
+#tv-frame { flex:1; width:100%; border:1px solid var(--line); border-radius:12px; background:#0e1014; margin-top:8px; }
+#tv-back { --c:#9aa0b4; } .t-open { --c:#2ee66b; } .t-new { --c:#2dd4bf; }
+.r-frames { --c:#4dd4ff; } .r-draft { --c:#ffd23a; } .r-full { --c:#ff2d78; } .r-play { --c:#2ee66b; } .r-open { --c:#9aa0b4; } #rb-cancel, .r-cancel { --c:#ff4d4d; }
+.rgrid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.rlist { margin:6px 0; padding:0; list-style:none; }
+.rlist li { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.rlist li .grow { word-break:break-all; }
+.rlist li button { padding:3px 10px; font-size:12px; }
+.checks { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; margin-top:8px; }
+.checks figure { margin:0; } .checks img { width:100%; aspect-ratio:16/9; object-fit:cover; background:#000; border-radius:6px; cursor:zoom-in; display:block; }
+.checks figcaption { font-size:11.5px; color:var(--dim); }
+.okline { color:#2ee66b; font-size:12.5px; } .badline { color:#ff8a3d; font-size:12.5px; }
+html.light .okline { color:#139a43; }
+#rbar { position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; gap:12px; padding:8px 16px; background:var(--panel); border-top:1px solid var(--line); z-index:7; }
+#rbar .rinfo { min-width:260px; font-size:13px; } #rbar .bar { flex:1; margin:0; } #rbar .bar i { background:#ff2d78; }
+body.rbar-on .view { padding-bottom:64px; }
+.player video { width:100%; max-height:62vh; background:#000; border-radius:8px; }
+.bigimg img { width:100%; border-radius:8px; background:#000; }
 @media (max-width: 760px) { .panels { grid-template-columns:1fr; } }
 
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 14px; color:var(--fg); opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; }

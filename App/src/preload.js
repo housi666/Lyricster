@@ -1,4 +1,4 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Schmale Schnittstelle zwischen Oberfläche und Hauptprozess (contextIsolation, kein Node in der Oberfläche)
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
@@ -21,8 +21,19 @@ contextBridge.exposeInMainWorld('lyr', {
     remove: id => ipcRenderer.invoke('prj:remove', id),
     relink: id => ipcRenderer.invoke('prj:relink', id),
     reveal: id => ipcRenderer.invoke('prj:reveal', id),
+    openFile: (id, rel) => ipcRenderer.invoke('prj:openFile', id, rel),
     pathFor: file => webUtils.getPathForFile(file),          // Pfad einer hereingezogenen Datei oder eines Ordners
     onProgress: fn => ipcRenderer.on('prj:progress', (_e, x) => fn(x))
+  },
+  tap: {
+    url: (id, newText) => ipcRenderer.invoke('tap:url', id, newText)
+  },
+  rnd: {
+    state: () => ipcRenderer.invoke('rnd:state'),
+    frames: (id, times) => ipcRenderer.invoke('rnd:frames', id, times),
+    full: (id, format) => ipcRenderer.invoke('rnd:full', id, format),
+    cancel: jobId => ipcRenderer.invoke('rnd:cancel', jobId),
+    onState: fn => ipcRenderer.on('rnd:state', (_e, s) => fn(s))
   },
   upd: {
     state: () => ipcRenderer.invoke('upd:state'),

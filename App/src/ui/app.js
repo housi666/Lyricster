@@ -1,4 +1,4 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -58,10 +58,10 @@
   // Tipps nach Regelwerk P19: Kategorien, zuerst Allgemein; Hinweis auf Claude/KI (P12); Changelog auch hier (E14)
   const TIPS = {
     'Allgemein': [
-      '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text tippen, Effekte, fertiges Video. Die App wird in Phasen gebaut, jetzt ist Phase A (Gerüst mit Installer).',
+      '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text tippen, Effekte, fertiges Video. Die App wird in Phasen gebaut, jetzt ist Phase C (TapTool und Renderer in der App).',
       '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. Später arbeitet Claude auch direkt in der App mit.',
       '<b>Deine Songs</b> bleiben, wo sie sind. Deinstallieren oder Updaten löscht nichts davon.',
-      '<b>TapTool und Renderer</b> laufen bis Phase C weiter über «TapTool starten.bat» und «Textspur rendern.bat» im Projektordner.'
+      '<b>TapTool und Renderer</b> sind in der Projektansicht: «TapTool öffnen» zum Tippen, «Prüfbilder machen» und «Textspur rendern …» unter Textspur. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'
     ],
     'Bedienung': [
       '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift, Knöpfe und Fenster in Lyricster sind (75 bis 200 %).',
@@ -226,10 +226,11 @@
 
   // ---------- Ansichten: Start, Projekte, Projekt ----------
   function show(view) {
-    for (const v of ['start', 'projects', 'project']) $(v).hidden = v !== view;
+    for (const v of ['start', 'projects', 'project', 'tap']) $(v).hidden = v !== view;
+    if (view !== 'tap') $('tv-frame').src = 'about:blank';   // TapTool schliessen (es hat schon gespeichert)
     $('b-home').hidden = view === 'start';
   }
   $('b-home').onclick = () => show('start');
-  window.LYR_UI = { $, el, btn, openModal, closeModal, toast, show, INFO };
+  window.LYR_UI = { $, el, btn, openModal, closeModal, toast, show, INFO, onModalClose: fn => { onClose = fn; } };
   window.dispatchEvent(new Event('lyr-ready'));
 })();

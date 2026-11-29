@@ -1,8 +1,17 @@
-// Lyricster · v0.2.3.0 · Build 38 · 2026-11-29
+// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.4.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'TapTool in der App: «TapTool öffnen» in der Projektansicht, mit allen Funktionen und den gleichen Sicherungen; neue Songs mit «Text anlegen und TapTool öffnen»' },
+    { type: 'neu', text: 'Textspur rendern in der App: Prüfbilder zu frei gewählten Zeiten, ganze Textspur 4K60 und Vorschau 1080p mit Ton, Fortschritt mit Restzeit, Abbrechen, Warteschlange' },
+    { type: 'neu', text: 'Renderformate: «Entwurf 720p» (30 Bilder pro Sekunde, mit Ton, schnell zum Anschauen) und «Final 4K60» (Textspur auf Schwarz und Vorschau 1080p)' },
+    { type: 'neu', text: 'Nach dem Render prüft Lyricster Bildanzahl, Länge und das Schwarz (Y=16)' },
+    { type: 'neu', text: 'Fertige Videos direkt in der App abspielen oder im Standardplayer öffnen' },
+    { type: 'besser', text: 'TapTool und Renderer arbeiten mit jedem Songordner, auch wenn das Audio in einem Unterordner liegt' },
+    { type: 'intern', text: 'Dateinamen der Renders mit der Build-Nummer der App; bestehende Dateien werden nie überschrieben (-2, -3 …)' }
+  ] },
   { version: '0.2.3.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Projekte sind jetzt frei gewählte Songordner, egal wo sie liegen (zum Beispiel dein Musikprojekt): «Ordner hinzufügen …» oder Ordner in die Liste ziehen' },
     { type: 'neu', text: 'Lyricster liest auch Unterordner (bis 3 Ebenen) und findet Audio, Bilder, Videos und Textdateien; bei vielen Audiodateien Auswahl per Liste' },
