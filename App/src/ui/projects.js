@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
+// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -339,7 +339,7 @@ window.addEventListener('lyr-ready', () => {
     setTimeout(() => $('tv-frame').focus(), 300);
   }
   // für Zurück/Vor (app.js): wo bin ich, und wie komme ich wieder hin
-  window.LYR_PRJ = { id: () => current && current.id, cat: () => cat, openProject, openCat, openTap, current: () => current };
+  window.LYR_PRJ = { id: () => current && current.id, cat: () => cat, openProject, openCat, openTap, current: () => current, importWithTarget: f => importWithTarget(f) };
   $('tv-back').onclick = async () => { const id = current && current.id; show('project'); if (id) refresh(await call(api.open(id))); };
 
   // ---------- Textspur: Prüfbilder, Rendern, fertige Dateien (Phase C) ----------
@@ -521,7 +521,31 @@ window.addEventListener('lyr-ready', () => {
     }
     if (res.some(x => x.ok && x.kind === 'audio' && x.msg === 'kopiert') && current.audio && !current.audio.measured) measure(true);
   }
-  $('pv-import').onclick = () => current && doImport(api.importDialog(current.id));
+  // Wohin kopieren? (Housi 29.11.2026): automatisch, Hauptordner, Unterordner, weiterer Ordner oder ein Ordner nach Wahl
+  function chooseTarget(files) {
+    return new Promise(async resolve => {
+      const s = current, list = await call(api.targets(s.id));
+      const b = openModal('Wohin kopieren?');
+      b.append(el('p', null, files.length + (files.length === 1 ? ' Datei' : ' Dateien') + ': ' + files.map(f => f.split(/[\\/]/).pop()).slice(0, 4).join(', ') + (files.length > 4 ? ' …' : '') + '. Was schon im Zielordner liegt, wird nicht nochmals kopiert.'));
+      const ul = el('div', 'tlist'); let done = false;
+      const pick = t => { done = true; closeModal(); resolve(t); };
+      const opt = (label, sub, t) => { const x = btn('', 'tgt', () => pick(t)); x.textContent = label; const d = el('div', 'tgt-row'); d.append(x, el('span', 'dim small', sub)); ul.append(d); };
+      opt('Automatisch', 'Audio und Text in den Hauptordner, Bilder und Videos nach Medien/', 'auto');
+      for (const t of list) opt(t.label, t.dir, t.dir);
+      opt('Anderer Ordner …', 'einen Ordner wählen oder neu anlegen; liegt er ausserhalb, kommt er als weiterer Ordner zum Song', null);
+      ul.lastChild.firstChild.onclick = async () => { const d = await call(api.pickDir(s.id)); if (d) pick(d); };
+      const row = el('div', 'row end'); row.append(btn('Abbrechen', 'close', () => { closeModal(); }));
+      b.append(ul, row);
+      window.LYR_UI.onModalClose(() => { if (!done) resolve(null); });
+    });
+  }
+  async function importWithTarget(files) {
+    if (!files || !files.length || !current) return;
+    const t = await chooseTarget(files); if (!t) return;
+    await doImport(api.import(current.id, files, t));
+  }
+  $('pv-rename').onclick = () => $('pv-name').onclick();   // Housi 29.11.2026: Projekttitel sichtbar änderbar
+  $('pv-import').onclick = async () => { if (!current) return; const f = await call(api.pickFiles(current.id)); importWithTarget(f); };
   $('pv-reveal').onclick = () => current && api.reveal(current.id);
   $('pv-refresh').onclick = async () => current && refresh(await call(api.open(current.id)));
   $('pv-unlink').onclick = () => {
@@ -543,7 +567,7 @@ window.addEventListener('lyr-ready', () => {
   window.addEventListener('dragenter', e => {
     const w = where(); if (!w) return; e.preventDefault(); dragDepth++;
     $('drop-text').textContent = w === 'project' ? 'Dateien hier ablegen' : 'Songordner hier ablegen';
-    $('drop-sub').textContent = w === 'project' ? 'Dateien werden in den Hauptordner kopiert, Ordner kommen als weitere Ordner dazu' : 'Der Ordner kommt in die Liste, es wird nichts kopiert';
+    $('drop-sub').textContent = w === 'project' ? 'Für Dateien wählst du danach den Zielordner, Ordner kommen als weitere Ordner dazu' : 'Der Ordner kommt in die Liste, es wird nichts kopiert';
     $('drop').classList.add('on');
   });
   window.addEventListener('dragover', e => { e.preventDefault(); });
@@ -557,8 +581,8 @@ window.addEventListener('lyr-ready', () => {
       // Ordner werden weitere Ordner des Songs, Dateien werden in den Hauptordner kopiert
       api.drop(current.id, paths).then(r => {
         if (!r.ok) { toast(r.error); return; }
-        if (r.data.results.length) doImport(Promise.resolve(r));
-        else refresh(r.data.status);
+        refresh(r.data.status);
+        if (r.data.files && r.data.files.length) importWithTarget(r.data.files);
         if (r.data.errors.length) toast(r.data.errors.join(' · '));
         else if (r.data.folders) { toast(r.data.folders === 1 ? 'Ordner hinzugefügt' : r.data.folders + ' Ordner hinzugefügt'); measure(true); }
       });

@@ -1,5 +1,13 @@
-Lyricster · Changelog · v0.3.7.3 · Build 67 · 2026-11-29
+Lyricster · Changelog · v0.3.8.0 · Build 68 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.8.0 · Build 68 · 29.11.2026 23:40
+- Wunsch Housi: Projekttitel muss änderbar sein. Gab es schon (Klick auf den Namen), war aber nicht zu sehen; neu Knopf «Name ändern» daneben, Hinweistext angepasst
+- Wunsch Housi: Dateien importieren und in einen Projektordner nach Wahl kopieren, falls sie nicht schon dort liegen. Import jetzt in zwei Schritten: Dateien wählen (Knopf «Kopieren …» oder ins Fenster ziehen), dann Fenster «Wohin kopieren?»: Automatisch (wie bisher: Audio und Text in den Hauptordner, Bilder und Videos nach Medien/), Hauptordner, jeder Unterordner der ersten Ebene (ohne Render, Sicherung, Gespeichert), jeder weitere Ordner des Songs, oder «Anderer Ordner …» (wählen oder neu anlegen). Was schon im Zielordner liegt, wird nicht kopiert; gleiche Datei unter gleichem Namen wird erkannt, sonst «Name (2)»; liegt der Zielordner ausserhalb des Projekts, kommt er als weiterer Ordner dazu. Gezogene Ordner werden wie bisher weitere Ordner
+- Fix: Pfadvergleiche (Hauptordner, weitere Ordner, Unterordner) jetzt normalisiert; mit / gespeicherte Ordner (z. B. aus älteren Einstellungen) wurden sonst falsch eingeordnet (beim Test gefunden: «Bilder Ki» wurde zusätzlich als weiterer Ordner aufgenommen)
+- Tipps (Projekt) ergänzt
+- Getestet an der Kopie: Fenster «Songname» über den Knopf; Import nach «Bilder Ki» (bleibt Unterordner), dieselbe Datei nochmals («liegt schon im Zielordner»), Import in einen Ordner ausserhalb (kommt als weiterer Ordner dazu), Fenster «Wohin kopieren?» mit allen Zielen. Testdaten danach zurückgesetzt
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.8.0-Build68.exe (SHA-256 918ae363…18297a); Build 67 automatisch in den Papierkorb
 
 v0.3.7.3 · Build 67 · 29.11.2026 23:35
 - Wunsch Housi: Vor- und Zurück-Tasten der Maus müssen funktionieren. Zwei Wege abgefangen: app-command des Fensters (browser-backward/-forward; so meldet Windows die Seitentasten, auch wenn die Maus über dem TapTool-Rahmen steht) und Maustaste 4/5 sowie Tasten BrowserBack/BrowserForward auf der Seite. Sperre 250 ms, damit dieselbe Taste über beide Wege nur einmal zählt
