@@ -1,8 +1,11 @@
-// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
+// Lyricster · v0.3.8.1 · Build 69 · 2026-11-30
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.8.1', date: '2026-11-30', items: [
+    { type: 'besser', text: 'Klar gesagt: Lyricster läuft selbstverständlich ganz ohne KI und ohne Internet. Steht jetzt auf dem Startbildschirm, als erster Tipp und in den Nutzungsbedingungen; Claude und Updates sind freiwillige Zusätze' }
+  ] },
   { version: '0.3.8.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Import mit Zielordner: Nach «Kopieren …» oder dem Ziehen von Dateien ins Fenster fragt Lyricster «Wohin kopieren?»: automatisch, Hauptordner, ein Unterordner, ein weiterer Ordner des Songs oder ein anderer Ordner nach Wahl. Was schon im Zielordner liegt, wird nicht kopiert; ein Ordner ausserhalb kommt als weiterer Ordner zum Song' },
     { type: 'besser', text: 'Knopf «Name ändern» neben dem Songnamen (bisher nur per Klick auf den Namen)' },

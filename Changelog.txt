@@ -1,5 +1,9 @@
-Lyricster · Changelog · v0.3.8.0 · Build 68 · 2026-11-29
+Lyricster · Changelog · v0.3.8.1 · Build 69 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.8.1 · Build 69 · 30.11.2026 00:11
+- Wunsch Housi: erwähnen, dass das Programm selbstverständlich auch ohne KI und Internet läuft. Startbildschirm: eigene Zeile unter dem Hinweis («Lyricster läuft selbstverständlich ganz ohne KI und ohne Internet. Claude und Updates sind freiwillige Zusätze.»); Tipps: erster Punkt unter Allgemein (ersetzt den bisherigen Punkt «Ohne Internet»); Nutzungsbedingungen Abschnitt 1: Absatz zu KI und Internet, Fassung vom 30. November 2026
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.8.1-Build69.exe (SHA-256 545f5327…a59dbe); Build 68 automatisch in den Papierkorb
 
 v0.3.8.0 · Build 68 · 29.11.2026 23:40
 - Wunsch Housi: Projekttitel muss änderbar sein. Gab es schon (Klick auf den Namen), war aber nicht zu sehen; neu Knopf «Name ändern» daneben, Hinweistext angepasst
