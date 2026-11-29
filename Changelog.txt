@@ -1,5 +1,15 @@
-Lyricster · Changelog · v0.3.3.0 · Build 59 · 2026-11-29
+Lyricster · Changelog · v0.3.4.0 · Build 60 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.4.0 · Build 60 · 29.11.2026 21:57
+- Wunsch Housi: Textschreib-Werkzeug mit DOCX- und PDF-Export nach Vorlage (Housi - Scheissegal.pdf vom 04.07.2026, nur das Layout, der Text kommt aus der Zeilendatei) und Import mit Reparatur zusammengewürfelter Notizen. Entscheid: eine Datei für Video und Textblatt (die Zeilendatei), PDF-Import mit pdf.js (Housi: «ja pdf.js einbauen»)
+- Neu App/src/lyrics.js: Zeilendatei lesen (Kopfangaben @, Songteile #, Leerzeile = Strophe), Reparatur nach Regeln, Import TXT (UTF-8, sonst Windows-1252), DOCX (eigener ZIP-Leser, fette kurze Absätze = Songteile, Kopfzeile = Titel und Datum) und PDF (pdf.js 4.10: Zeilen nach Höhe, Einzug trennt Songteil und Text, grosser Abstand = Strophe, wiederholte Kopfzeile und Seitenzahlen fallen weg), Export DOCX (eigener ZIP-Schreiber, Office Open XML mit Kopf- und Fusszeile, Arial 11, Tabulatoren wie in der Vorlage) und HTML für Vorschau und PDF (Chromium printToPDF mit Kopf und Seitenzahl)
+- PDF mit pdf.js gegen die Vorlage nachgemessen: Kopfzeile 72/795 pt, «160 bpm» 252/759, Songteil x 72, Text x 108, Zeilenabstand 16 pt, Strophenabstand 32 pt, gleich wie die Vorlage
+- Neue Ansicht «Text schreiben» (Panel Text und Timing): Editor mit Feldern Künstler, Datum, bpm, Stimmung (schreiben die @-Zeilen), Live-Vorschau, Importieren, Aufräumen (Vorschlag mit Liste der Änderungen, erst «Übernehmen» ersetzt), Claude räumt auf (speichert, schickt Claude eine Anweisung, öffnet die Claude-Leiste), Speichern (Strg+S, Sicherung, Schutz vor Überschreiben fremder Änderungen), PDF, DOCX (im Hauptordner, nie überschrieben)
+- Fix vorbeugend: Unbekannte @-Zeilen (z. B. @datum, @stimmung) zählten in App und TapTool als Songzeile; jetzt ist jede @-Zeile eine Kopfangabe
+- pdf.js als Entwicklungs-Paket; bauen.js kopiert nur pdf.min.mjs, pdf.worker.min.mjs und die Lizenz nach resources\pdfjs (1,8 MB statt 37 MB, ohne den optionalen Canvas-Zusatz). Nutzungsbedingungen: pdf.js (Apache 2.0) bei der Drittsoftware ergänzt
+- Getestet: Reparatur einer zusammengewürfelten Notiz (Akkorde, Aufzählung, [CHORUS], Strophe 1:, Refrain, 160 BPM, Dropped-A, Seitenzahl), PDF-Import der Vorlage (Datum, bpm, Stimmung, Künstler, 11 Songteile, Strophen), DOCX hin und zurück, in der App Speichern mit Sicherung, PDF- und DOCX-Export, Aufräumen-Fenster; sauberer Text ergibt «nichts zu ändern». Housis echte Dateien unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.4.0-Build60.exe (SHA-256 e5090912…294e74); Build 59 automatisch in den Papierkorb
 
 v0.3.3.0 · Build 59 · 29.11.2026 21:47
 - Wunsch Housi (Build 58 läuft): Songteile der Atmosphäre per Klick statt Eingabe. Unter jeder eingeschalteten Ebene stehen die Songteile aus der Zeilendatei als Knöpfe, dazu «ganzer Song»; ohne Zeilendatei bleibt das Eingabefeld. Ältere Einträge wie «Chorus» werden beim Öffnen zu den einzelnen Teilen (Chorus 1, 2, 3)

@@ -1,7 +1,7 @@
 {
   "name": "lyricster",
   "productName": "Lyricster",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Lyricster - Lyricvideos zu eigenen Songs",
   "author": "Housi Guntern (@housi_666)",
@@ -12,7 +12,8 @@
   },
   "devDependencies": {
     "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "pdfjs-dist": "^4.10.38"
   },
   "build": {
     "appId": "ch.housi.lyricster",
@@ -35,6 +36,10 @@
       {
         "from": "lyr",
         "to": "lyr"
+      },
+      {
+        "from": "vendor/pdfjs",
+        "to": "pdfjs"
       }
     ],
     "asar": true,
@@ -70,6 +75,6 @@
       "uninstallDisplayName": "Lyricster v${env.LYR_VER} (Build ${env.LYR_BUILD})",
       "artifactName": "Lyricster-Setup-v${env.LYR_VER}-Build${env.LYR_BUILD}.${ext}"
     },
-    "buildVersion": "0.3.3.0"
+    "buildVersion": "0.3.4.0"
   }
 }

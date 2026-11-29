@@ -1,4 +1,4 @@
-Lyricster · v0.3.3.0 · Build 59 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.3.4.0 · Build 60 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -47,6 +47,8 @@ FAHRPLAN
 [x] App Phase E2 Teil 2 (Build 58): Regen, Schnee, Blätter, Krähen und Fledermäuse (Schwärme mit Flügelschlag, auch bei Drops), Schatten; Lage «mitte» (vor dem Text, hinter dem Vordergrund der Tiefenkarte)
 [x] App Phase E2 Teil 3 (Build 59): Blitze, Laserstrahlen (im Takt), Songteile per Klick wählen (Housi 29.11.2026)
 [ ] Phase E2 später (bei Bedarf): Reaktion der Ebenen auf Kick und Breakdown, weitere Silhouetten (z. B. Figuren, die durchlaufen). Echtes Feuer und Wasser nur mit lizenzierten Videoclips
+[x] Schreibwerkzeug (Build 60, Housi 29.11.2026): Text schreiben mit Vorschau, Export PDF und DOCX nach Housis Textblatt-Vorlage, Import TXT/DOCX/PDF (pdf.js), Aufräumen nach Regeln und mit Claude
+[ ] Housi prüft PDF und DOCX gegen sein Textblatt (Schrift, Abstände) und importiert alte Notizen zum Testen
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
 EIGENE EINTRÄGE

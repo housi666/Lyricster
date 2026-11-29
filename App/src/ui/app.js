@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
+// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -234,7 +234,7 @@
 
   // ---------- Ansichten: Start, Projekte, Projekt ----------
   function show(view) {
-    for (const v of ['start', 'projects', 'project', 'tap']) $(v).hidden = v !== view;
+    for (const v of ['start', 'projects', 'project', 'tap', 'write']) $(v).hidden = v !== view;
     if (view !== 'tap') $('tv-frame').src = 'about:blank';   // TapTool schliessen (es hat schon gespeichert)
     $('b-home').hidden = view === 'start';
   }

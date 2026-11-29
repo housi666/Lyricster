@@ -1,4 +1,4 @@
-// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
+// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -11,6 +11,7 @@ const upd = require('./update');
 const prj = require('./projects');
 const rnd = require('./render');
 const cla = require('./claude');
+const lyr = require('./lyrics');
 
 // TapTool und Renderer (Tools/): beim Entwickeln direkt aus dem Projektordner, installiert aus resources\lyr
 const TOOLS_ROOT = app.isPackaged ? path.join(process.resourcesPath, 'lyr') : path.join(__dirname, '..', '..');
@@ -300,6 +301,32 @@ ipcMain.handle('rnd:full', safe((id, format) => {
   return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full', format: ['entwurf', 'textspur'].includes(format) ? format : 'final', ...prj.layerPaths(id) });
 }));
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
+// ---------- Schreibwerkzeug (Build 60): Text schreiben, reparieren, importieren, als PDF und DOCX exportieren ----------
+ipcMain.handle('txt:get', safe(id => prj.readLineText(id)));
+ipcMain.handle('txt:save', safe((id, text, mtime) => prj.saveLineText(id, String(text || ''), Number(mtime) || 0, APP)));
+ipcMain.handle('txt:repair', safe((text, song) => lyr.repair(String(text || ''), { song })));
+ipcMain.handle('txt:importDialog', safe(async id => {
+  const r = await dialog.showOpenDialog(win, { title: 'Text importieren (wird aufgeräumt, du siehst vorher das Ergebnis)', defaultPath: prj.dirOf(id) || app.getPath('documents'), properties: ['openFile'],
+    filters: [{ name: 'Text, Word, PDF', extensions: ['txt', 'docx', 'pdf', 'md'] }] });
+  if (r.canceled || !r.filePaths.length) return null;
+  return { file: path.basename(r.filePaths[0]), ...(await lyr.importFile(r.filePaths[0], prj.nameOf(id))) };
+}));
+// Export in den Hauptordner des Songs, nie überschreiben («… (2).pdf»)
+ipcMain.handle('txt:export', safe(async (id, text, kind) => {
+  const s = prj.status(id); if (!s || s.missing) throw new Error('Projekt nicht gefunden');
+  const info = lyr.sheetInfo(String(text || ''), s.name);
+  if (kind === 'docx') { const f = lyr.freeName(s.dir, info.title, '.docx'); fs.writeFileSync(f, lyr.toDocx(String(text || ''), s.name)); return { file: path.basename(f), path: f }; }
+  const { html } = lyr.sheetHtml(String(text || ''), s.name, true);
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } });
+  try {
+    await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, displayHeaderFooter: true, ...lyr.printTemplates(info),
+      margins: { marginType: 'custom', top: 2.56 / 2.54, bottom: 2.3 / 2.54, left: 1, right: 1 } });
+    const f = lyr.freeName(s.dir, info.title, '.pdf'); fs.writeFileSync(f, pdf); return { file: path.basename(f), path: f };
+  } finally { w.destroy(); }
+}));
+ipcMain.handle('txt:openPath', safe(f => { const s = String(f || ''); if (/\.(pdf|docx)$/i.test(s) && fs.existsSync(s)) shell.openPath(s); }));
+
 // ---------- Claude in der App (Phase D) ----------
 const sendClaude = x => { if (win && !win.isDestroyed()) win.webContents.send('cla:event', x); };
 ipcMain.handle('cla:status', safe(() => cla.status()));

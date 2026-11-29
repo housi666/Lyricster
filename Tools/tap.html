@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.2.9.1 · Build 52 · 2026-11-29 -->
+<!-- Lyricster · v0.3.4.0 · Build 60 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -970,6 +970,7 @@ function parseText(rs) {
     if (!l || l.startsWith('//')) return;
     if (l.startsWith('@audio ')) { audio = l.slice(7).trim(); return; }
     if (l.startsWith('@bpm ')) { b = Number(l.slice(5)) || null; return; }
+    if (l.startsWith('@')) return;   // weitere Kopfangaben (@datum, @stimmung, @kuenstler) sind kein Songtext
     if (l.startsWith('#')) { section = l.slice(1).trim(); secSrc = k; return; }
     items.push({ section, secSrc, text: l, src: k });
   });

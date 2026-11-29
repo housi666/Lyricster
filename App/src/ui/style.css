@@ -1,4 +1,4 @@
-/* Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
+/* Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -275,3 +275,18 @@ html:not(.light) .panel, html:not(.light) .pcard, html:not(.light) #chat, html:n
 .fx-part { --c:#ff7a1a; padding:3px 10px; font-size:11.5px; border-radius:999px; }
 .fx-part.all { --c:#9aa0b4; }
 @media (max-width:900px) { .atparts { margin-left:0; } }
+
+/* Schreibansicht (Build 60) */
+#wv-import { --c:#4d8dff; } #wv-repair { --c:#1ba3a8; } #wv-claude { --c:#b48cff; } #wv-save { --c:#9aa0b4; } #wv-save.on { --c:#2ee66b; } #wv-pdf { --c:#ff2d78; } #wv-docx { --c:#2a6bff; } #wv-back { --c:#9aa0b4; }
+.t-write { --c:#e8a33d; } .w-take { --c:#2ee66b; } .w-open { --c:#4d8dff; }
+.wgrid { display:grid; grid-template-columns:minmax(320px, 1fr) minmax(360px, 1fr); gap:16px; margin-top:10px; align-items:start; }
+.wedit { display:flex; flex-direction:column; gap:8px; }
+.wmeta { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; } .wmeta label { display:flex; flex-direction:column; font-size:11.5px; color:var(--soft); gap:3px; }
+.wmeta .inp { font-size:13.5px; padding:6px 9px; }
+#wv-text { min-height:62vh; resize:vertical; font-size:14.5px; line-height:1.55; font-family:Inter, system-ui, sans-serif; }
+.wprev { background:color-mix(in srgb, var(--sec, #e8a33d) 6%, var(--bg)); border:1px solid var(--line); border-radius:12px; padding:14px; max-height:78vh; overflow:auto; }
+.sheet { background:#fff; color:#000; font-family:Arial, Helvetica, sans-serif; font-size:13px; line-height:19px; padding:34px 40px 40px; border-radius:4px; box-shadow:0 6px 24px rgba(0,0,0,.35); max-width:620px; margin:0 auto; user-select:text; }
+.sh-head { display:flex; justify-content:space-between; margin-bottom:22px; } .sh-first { display:grid; grid-template-columns:42% 1fr auto; margin-bottom:4px; }
+.sh-sec { font-weight:700; margin-top:19px; } .sh-st { margin:0 0 19px 44px; }
+.wchanges { margin:6px 0 10px 18px; font-size:13px; } .wpre { width:100%; min-height:40vh; font-family:Inter, system-ui, sans-serif; font-size:13px; line-height:1.5; }
+@media (max-width:980px) { .wgrid { grid-template-columns:1fr; } }
