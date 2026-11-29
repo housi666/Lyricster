@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.5.2 · Build 44 · 2026-11-29
+// Lyricster · Renderer · v0.2.5.3 · Build 45 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -95,18 +95,31 @@ function findAudio(name) {
 }
 const wavPath = typeof opt('audio') === 'string' && fs.existsSync(opt('audio')) ? path.resolve(opt('audio')) : findAudio(timing.audio);
 
-// ---------- Beats aus der WAV ----------
-function analyse(file, bpm) {
+// ---------- Beats aus dem Audio ----------
+// 16-bit-WAV wird direkt gelesen (wie bisher, gleiche Beats wie B22). Alles andere (MP3, FLAC, 24-bit-WAV …)
+// dekodiert das mitgelieferte ffmpeg nach 16 bit Stereo mit der Abtastrate der Datei (Housi 29.11.2026: Master als MP3)
+function readPcm(file) {
   const b = fs.readFileSync(file);
-  let p = 12, fmt, data;
-  while (p < b.length) {
-    const id = b.toString('ascii', p, p + 4), sz = b.readUInt32LE(p + 4);
-    if (id === 'fmt ') fmt = { ch: b.readUInt16LE(p + 10), sr: b.readUInt32LE(p + 12), bits: b.readUInt16LE(p + 22) };
-    if (id === 'data') { data = { o: p + 8, n: Math.min(sz, b.length - p - 8) }; break; }
-    p += 8 + sz + (sz & 1);
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WAVE') {
+    let p = 12, fmt, data;
+    while (p + 8 <= b.length) {
+      const id = b.toString('ascii', p, p + 4), sz = b.readUInt32LE(p + 4);
+      if (id === 'fmt ') fmt = { ch: b.readUInt16LE(p + 10), sr: b.readUInt32LE(p + 12), bits: b.readUInt16LE(p + 22), tag: b.readUInt16LE(p + 8) };
+      if (id === 'data') { data = { o: p + 8, n: Math.min(sz, b.length - p - 8) }; break; }
+      p += 8 + sz + (sz & 1);
+    }
+    if (fmt && data && fmt.bits === 16 && fmt.tag === 1) return { b, o: data.o, n: data.n, ch: fmt.ch, sr: fmt.sr };
   }
-  if (!fmt || fmt.bits !== 16) throw new Error('WAV muss 16 bit PCM sein');
-  const { ch, sr } = fmt, N = Math.floor(data.n / (2 * ch)), hop = Math.round(sr / 100), Hn = Math.floor(N / hop);
+  const ff = findFfmpeg();
+  const probe = spawnSync(ff, ['-hide_banner', '-i', file], { encoding: 'utf8' });
+  const sr = Number(((probe.stderr || '').match(/Audio:.*?(\d+) Hz/) || [])[1]) || 44100;
+  const r = spawnSync(ff, ['-v', 'error', '-i', file, '-f', 's16le', '-acodec', 'pcm_s16le', '-ac', '2', '-ar', String(sr), '-'], { maxBuffer: 2 * 1024 * 1024 * 1024 });
+  if (r.status !== 0 || !r.stdout || !r.stdout.length) throw new Error('Audio liess sich nicht lesen: ' + path.basename(file) + ' ' + String(r.stderr || '').trim());
+  return { b: r.stdout, o: 0, n: r.stdout.length, ch: 2, sr };
+}
+function analyse(file, bpm) {
+  const pcm = readPcm(file), b = pcm.b, data = { o: pcm.o, n: pcm.n };
+  const { ch, sr } = pcm, N = Math.floor(data.n / (2 * ch)), hop = Math.round(sr / 100), Hn = Math.floor(N / hop);
   const a = 1 - Math.exp(-2 * Math.PI * 120 / sr); let l1 = 0, l2 = 0;
   const low = new Float32Array(Hn);
   for (let h = 0; h < Hn; h++) {

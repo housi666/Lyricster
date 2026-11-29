@@ -1,4 +1,4 @@
-// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
+// Lyricster · v0.2.5.3 · Build 45 · 2026-11-29
 // Render-Warteschlange (Phase C): startet Tools/render.js mit dem Node der App, liest den Fortschritt, bricht ab,
 // prüft das Ergebnis (Bildanzahl, Länge, Schwarz auf Y=16). Ein Auftrag nach dem anderen.
 'use strict';
@@ -78,7 +78,10 @@ function next() {
       j.message = j.kind === 'frames' ? j.times.length + ' Prüfbild(er) fertig' : 'Fertig, wird geprüft …';
       if (j.kind === 'full' && j.files) { emit(); try { j.check = check(path.join(j.dir, 'Render', j.files.master), j.files.fps || 60); j.message = j.check.ok ? 'Fertig und geprüft' : 'Fertig, Prüfung mit Hinweisen'; } catch (e) { j.message = 'Fertig, Prüfung ging nicht: ' + e.message; } }
     } else {
-      j.state = 'fehler'; j.message = 'Fehler: ' + (log.trim().split('\n').slice(-3).join(' ') || 'Code ' + code);
+      // die eigentliche Meldung zeigen, nicht die technischen Zeilen darunter (at …, Node.js …, ^)
+      const useful = log.split('\n').map(x => x.trim()).filter(x => x && !/^(at |Node\.js|\^|\w:\\.*:\d+$|\[)/.test(x) && !/^\s*if \(/.test(x));
+      const msg = (useful.find(x => /^Error: /.test(x)) || useful.pop() || 'Code ' + code).replace(/^Error: /, '');
+      j.state = 'fehler'; j.message = 'Fehler: ' + msg;
     }
     emit(); next();
   });
