@@ -1,4 +1,4 @@
-// Lyricster · v0.3.1.0 · Build 57 · 2026-11-29
+// Lyricster · v0.3.2.0 · Build 58 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -250,6 +250,9 @@ function setName(id, newName, APP) {
 }
 // ---------- Effekt-Drehbuch <Song>_Effekte.json (Phase C2; liest Tools/render.js) ----------
 const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
+// Atmosphäre-Arten mit Standardwerten (wie im Renderer)
+const ATMO_ARTEN = { nebel: { staerke: 50, lage: 'hinten' }, glut: { staerke: 50, lage: 'vorne' }, asche: { staerke: 40, lage: 'vorne' }, regen: { staerke: 50, lage: 'vorne' }, schnee: { staerke: 40, lage: 'vorne' },
+  kraehen: { staerke: 40, lage: 'mitte' }, fledermaeuse: { staerke: 40, lage: 'mitte' }, blaetter: { staerke: 40, lage: 'vorne' }, schatten: { staerke: 30, lage: 'vorne' } };
 function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true, mittig: true, wortfuerwort: 'auto', tiefe: { von: 60, bis: 76 } }; }
 function readFx(dir, name) {
   const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);
@@ -265,13 +268,13 @@ function setFx(id, patch, APP) {
   if ('logo' in p) next.logo = !!p.logo;
   if ('ereignisse' in p) next.ereignisse = !!p.ereignisse;
   if ('mittig' in p) next.mittig = !!p.mittig;
-  // Atmosphäre (Phase E2): {nebel, glut, asche} je {an, staerke 0..100, lage hinten|vorne, teile [Songteile]}
+  // Atmosphäre (Phase E2): je Art {an, staerke 0..100, lage hinten|mitte|vorne, teile [Songteile]}
   if ('atmo' in p) {
     const src = p.atmo && typeof p.atmo === 'object' ? p.atmo : {}, out = {};
     const n = (v, d) => Number.isFinite(Number(v)) && String(v).trim() !== '' ? Math.round(Math.min(100, Math.max(0, Number(v)))) : d;
-    for (const [k, d] of Object.entries({ nebel: { staerke: 50, lage: 'hinten' }, glut: { staerke: 50, lage: 'vorne' }, asche: { staerke: 40, lage: 'vorne' } })) {
+    for (const [k, d] of Object.entries(ATMO_ARTEN)) {
       const o = src[k]; if (!o || typeof o !== 'object') continue;
-      out[k] = { an: !!o.an, staerke: n(o.staerke, d.staerke), lage: o.lage === 'vorne' || o.lage === 'hinten' ? o.lage : d.lage, teile: list(o.teile) };
+      out[k] = { an: !!o.an, staerke: n(o.staerke, d.staerke), lage: ['hinten', 'mitte', 'vorne'].includes(o.lage) ? o.lage : d.lage, teile: list(o.teile) };
     }
     next.atmo = out;
   }

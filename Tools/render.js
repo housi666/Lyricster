@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.1.0 · Build 57 · 2026-11-29
+// Lyricster · Renderer · v0.3.2.0 · Build 58 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -345,20 +345,29 @@ LINES.forEach(l => {
   const n = parseInt(l.section.replace(/\D/g, ''), 10) || 1, v = LEVEL[l.kind] || [0.5];
   l.num = n; l.I = Math.min(1.1, v[Math.min(n, v.length) - 1] + 0.1 * l.start / DUR);
 });
-// ---------- Atmosphäre (Phase E2, Housi 29.11.2026): Nebel, Glut, Asche ----------
-// Drehbuch "atmo": { "nebel": {"an": true, "staerke": 50, "lage": "hinten", "teile": ["Chorus", "Breakdown"]}, "glut": {…}, "asche": {…} }
-// staerke 0 bis 100; lage "hinten" (hinter Text und Vordergrund) oder "vorne" (über allem); teile leer = ganzer Song; farbe "#rrggbb".
+// ---------- Atmosphäre (Phase E2, Housi 29.11.2026) ----------
+// Drehbuch "atmo": { "<art>": {"an": true, "staerke": 0 bis 100, "lage": "hinten"|"mitte"|"vorne", "teile": [Songteile], "farbe": "#rrggbb"} }
+// Arten: nebel, glut, asche, regen, schnee, kraehen, fledermaeuse, blaetter, schatten.
+// lage: hinten = hinter dem Text und hinter dem Vordergrund der Tiefenkarte; mitte = vor dem Text, aber hinter dem Vordergrund
+// (eine Krähe fliegt vor der Schrift, aber hinter den Bäumen durch); vorne = über allem. teile leer = ganzer Song.
 // Nur im fertigen Video mit Hintergrund (Prüfbilder, Entwurf, Video 4K60); die Textspur für Magix bleibt ohne.
+const ATMO_ARTEN = {
+  nebel: { staerke: 50, lage: 'hinten', farbe: '#c8b4b4' }, glut: { staerke: 50, lage: 'vorne', farbe: '#ff7a1a' }, asche: { staerke: 40, lage: 'vorne', farbe: '#a0a0a0' },
+  regen: { staerke: 50, lage: 'vorne', farbe: '#aeb8c8' }, schnee: { staerke: 40, lage: 'vorne', farbe: '#ffffff' },
+  kraehen: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' }, fledermaeuse: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' },
+  blaetter: { staerke: 40, lage: 'vorne', farbe: '#5a1a0e' }, schatten: { staerke: 30, lage: 'vorne', farbe: '#000000' }
+};
+const LAGEN = ['hinten', 'mitte', 'vorne'];
 const ATMO = (() => {
-  const a = FX.atmo && typeof FX.atmo === 'object' ? FX.atmo : {};
+  const a = FX.atmo && typeof FX.atmo === 'object' ? FX.atmo : {}, out = {};
   const num = (v, d) => Number.isFinite(Number(v)) && String(v).trim() !== '' ? Number(v) : d;
-  const one = (k, d) => {
-    const o = a[k]; if (!o || typeof o !== 'object' || !o.an) return null;
-    return { staerke: clamp(num(o.staerke, d.staerke) / 100), lage: o.lage === 'vorne' || o.lage === 'hinten' ? o.lage : d.lage,
+  for (const [k, d] of Object.entries(ATMO_ARTEN)) {
+    const o = a[k]; if (!o || typeof o !== 'object' || !o.an) { out[k] = null; continue; }
+    out[k] = { staerke: clamp(num(o.staerke, d.staerke) / 100), lage: LAGEN.includes(o.lage) ? o.lage : d.lage,
       teile: (Array.isArray(o.teile) ? o.teile : String(o.teile || '').split(/[,;|]/)).map(x => String(x).trim().toLowerCase()).filter(Boolean),
       farbe: /^#[0-9a-f]{6}$/i.test(o.farbe || '') ? o.farbe : d.farbe };
-  };
-  return { nebel: one('nebel', { staerke: 50, lage: 'hinten', farbe: '#c8b4b4' }), glut: one('glut', { staerke: 50, lage: 'vorne', farbe: '#ff7a1a' }), asche: one('asche', { staerke: 40, lage: 'vorne', farbe: '#a0a0a0' }) };
+  }
+  return out;
 })();
 // Zeitbereiche der gewählten Songteile (1,5 s Vor- und Nachlauf, überlappende zusammengelegt), weich ein- und ausgeblendet
 function atmoSpans(teile) {
@@ -376,61 +385,140 @@ const spanLevel = (spans, t) => spans.reduce((m, [a, b]) => Math.max(m, clamp((t
 // dieselbe Kurve als ffmpeg-Ausdruck (Nebel)
 const spanExpr = spans => 'clip(' + (spans.map(([a, b]) => `clip((T-${a.toFixed(2)})/${RAMP},0,1)*clip((${b.toFixed(2)}-T)/${RAMP},0,1)`).join('+') || '0') + ',0,1)';
 const assCol = hex => '&H' + hex.slice(5, 7) + hex.slice(3, 5) + hex.slice(1, 3) + '&';
-const CIRCLE = 'm -1 0 b -1 -0.55 -0.55 -1 0 -1 b 0.55 -1 1 -0.55 1 0 b 1 0.55 0.55 1 0 1 b -0.55 1 -1 0.55 -1 0';
-// Glut und Asche als eigene Effektdatei pro Lage: jedes Teilchen ist ein Kreis, der in einigen geraden Stücken (\move) seinen Weg geht
+const hex2 = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).toUpperCase().padStart(2, '0');
+// Formen (Vektorzeichnungen um den Mittelpunkt 0/0)
+const SHAPE = {
+  kreis: 'm -1 0 b -1 -0.55 -0.55 -1 0 -1 b 0.55 -1 1 -0.55 1 0 b 1 0.55 0.55 1 0 1 b -0.55 1 -1 0.55 -1 0',
+  strich: 'm -2 -55 l 2 -55 l 2 55 l -2 55',
+  blatt: 'm 0 -10 b 7 -7 8 5 0 10 b -8 5 -7 -7 0 -10',
+  kraehe: 'm -60 -14 l -30 -4 l -12 -1 l -4 -6 l 4 -6 l 12 -1 l 30 -4 l 60 -14 l 36 4 l 14 7 l 6 12 l 0 16 l -6 12 l -14 7 l -36 4',
+  fledermaus: 'm -56 -6 l -42 -16 l -32 -6 l -22 -14 l -12 -2 l -5 -9 l 0 -5 l 5 -9 l 12 -2 l 22 -14 l 32 -6 l 42 -16 l 56 -6 l 38 8 l 27 2 l 14 10 l 0 7 l -14 10 l -27 2 l -38 8'
+};
+// Effektdatei pro Lage: jedes Teilchen geht seinen Weg in geraden Stücken (\move); Flügelschlag und Drehen mit \t
 function buildAtmoAss(lage, file) {
   const ev = [];
-  const seg = (t0, t1, x1, y1, x2, y2, r, col, alpha, glow, fadeIn, fadeOut) => {
+  const put = (t0, t1, x1, y1, x2, y2, r, col, alpha, tags, shape) => {
     if (t1 <= t0 || t1 <= 0 || t0 >= DUR) return;
-    const g = glow ? `\\bord${(r * glow.b).toFixed(1)}\\3c${glow.c}\\3a&H${glow.a}&\\blur${(r * glow.bl).toFixed(1)}` : `\\bord0\\blur${(r * 0.35).toFixed(1)}`;
-    ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\move(${x1.toFixed(0)},${y1.toFixed(0)},${x2.toFixed(0)},${y2.toFixed(0)})\\fscx${(r * 100).toFixed(0)}\\fscy${(r * 100).toFixed(0)}\\shad0\\1c${col}\\alpha&H${alpha}&${g}\\fad(${fadeIn},${fadeOut})\\p1}${CIRCLE}`);
+    ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an5\\move(${x1.toFixed(0)},${y1.toFixed(0)},${x2.toFixed(0)},${y2.toFixed(0)})\\fscx${(r * 100).toFixed(0)}\\fscy${(r * 100).toFixed(0)}\\shad0\\bord0\\1c${col}\\alpha&H${alpha}&${tags}\\p1}${shape}`);
   };
-  // Weg in Stücken: Startpunkt, Geschwindigkeit, seitliches Pendeln
-  const path = (id, t, life, x, y, vx, vy, sway, n, r, col, alpha, glow) => {
+  // Weg in n Stücken: Start, Geschwindigkeit, Pendeln seitlich (sway) und in der Höhe (swayY); tagsFn(k, Dauer in ms) gibt Zusatz pro Stück
+  const path = (o) => {
+    const { id, t, life, x, y, vx, vy, sway = 0, swayY = 0, n = 4, r, col, alpha = '00', shape = SHAPE.kreis, tags = () => '', fadeIn = 250, fadeOut = 0.7 } = o;
     const ph = hash(id, 71) * 6.28;
     for (let k = 0; k < n; k++) {
-      const a = t + life * k / n, b = t + life * (k + 1) / n, u0 = k / n, u1 = (k + 1) / n;
-      const px = u => x + vx * life * u + Math.sin(ph + u * 6) * sway, py = u => y + vy * life * u;
-      seg(a, b, px(u0), py(u0), px(u1), py(u1), r, col, alpha, glow, k === 0 ? 250 : 0, k === n - 1 ? Math.round(life / n * 700) : 0);
+      const a = t + life * k / n, b = t + life * (k + 1) / n, u0 = k / n, u1 = (k + 1) / n, ms = Math.round((b - a) * 1000);
+      const px = u => x + vx * life * u + Math.sin(ph + u * 6) * sway, py = u => y + vy * life * u + Math.sin(ph * 1.7 + u * 9) * swayY;
+      const fi = k === 0 ? fadeIn : 0, fo = k === n - 1 ? Math.round(ms * fadeOut) : 0;
+      put(a, b, px(u0), py(u0), px(u1), py(u1), r, col, alpha, tags(k, ms) + `\\fad(${fi},${fo})`, shape);
     }
   };
-  const G = ATMO.glut, A = ATMO.asche;
-  if (G && G.lage === lage) {
-    const spans = atmoSpans(G.teile), col = assCol(G.farbe), glow = { b: 1.6, c: assCol('#ff3a00'), a: 'A0', bl: 1.4 };
-    let id = 1000;
-    for (let t = 0; t < DUR; t += 0.1) {
-      const lv = spanLevel(spans, t); if (lv <= 0) continue;
-      const exp = (6 + 26 * G.staerke) * lv * 0.1;
-      for (let i = 0; i < Math.floor(exp + hash(Math.round(t * 10), 72)); i++, id++) {
-        const life = 2.6 + 2.8 * hash(id, 73), r = 3.5 + 7 * hash(id, 74) ** 2;
-        path(id, t + hash(id, 75) * 0.1, life, hash(id, 76) * W, H * (0.72 + 0.32 * hash(id, 77)), (hash(id, 78) - 0.5) * 60, -(180 + 320 * hash(id, 79)), 40 + 90 * hash(id, 80), 4, r, col, hash(id, 81) < 0.3 ? '20' : '00', glow);
-      }
+  // Erzeugen nach Rate (Teilchen pro Sekunde bei voller Stärke des Songteils); lead = so viel früher starten (lange Wege)
+  const spawn = (K, salt, rate, fn, lead = 0) => {
+    const spans = atmoSpans(K.teile); let id = salt * 1000000;
+    for (let t = -lead; t < DUR; t += 0.1) {
+      const lv = spanLevel(spans, Math.max(0, t + lead)); if (lv <= 0) continue;
+      const n = Math.floor(rate * lv * 0.1 + hash(Math.round(t * 10) + 100000, salt));
+      for (let i = 0; i < n; i++, id++) fn(id, t + hash(id, 75) * 0.1, lv);
     }
-    // Drops: ein Schwall Funken schiesst von unten hoch (ohne Stems: am Anfang jedes gewählten Teils)
-    const bursts = EVON() && EV.drop.length ? EV.drop.map(d => d.t) : spans.map(s => s[0] + 1.5);
+  };
+  // Schwärme: in Abständen (every Sekunden) und bei Drops; mindestens 6 s auseinander
+  const flocks = (K, every) => {
+    const spans = atmoSpans(K.teile), times = [];
+    for (let t = 2 + hash(Math.round(every * 10), 3) * every, i = 0; t < DUR - 2; t += every * (0.7 + 0.6 * hash(i, 5)), i++) times.push(t);
+    if (EVON() && EV.drop.length) for (const d of EV.drop) times.push(d.t);
+    times.sort((a, b) => a - b);
+    const out = []; for (const t of times) if (spanLevel(spans, t) > 0.3 && (!out.length || t - out[out.length - 1] >= 6)) out.push(t);
+    return out;
+  };
+  // Flügelschlag: Drehung um die Querachse hin und zurück
+  const flap = (period, deg) => (k, ms) => { let s = ''; const p = Math.max(60, Math.round(period * 1000)); for (let m = 0; m < ms; m += p) s += `\\t(${m},${m + Math.round(p / 2)},\\frx${deg})\\t(${m + Math.round(p / 2)},${m + p},\\frx0)`; return s; };
+  const A = ATMO, mine = k => A[k] && A[k].lage === lage;
+
+  // Glut und Funken: steigen pendelnd auf, oranger Schein; bei Drops ein Schwall von unten
+  if (mine('glut')) {
+    const G = A.glut, col = assCol(G.farbe), glow = r => () => `\\bord${(r * 1.6).toFixed(1)}\\3c${assCol('#ff3a00')}\\3a&HA0&\\blur${(r * 1.4).toFixed(1)}`;
+    spawn(G, 1, 6 + 26 * G.staerke, (id, t) => {
+      const life = 2.6 + 2.8 * hash(id, 73), r = 3.5 + 7 * hash(id, 74) ** 2;
+      path({ id, t, life, x: hash(id, 76) * W, y: H * (0.72 + 0.32 * hash(id, 77)), vx: (hash(id, 78) - 0.5) * 60, vy: -(180 + 320 * hash(id, 79)), sway: 40 + 90 * hash(id, 80), r, col, alpha: hash(id, 81) < 0.3 ? '20' : '00', tags: glow(r) });
+    });
+    const spans = atmoSpans(G.teile), bursts = EVON() && EV.drop.length ? EV.drop.map(d => d.t) : spans.map(s => s[0] + 1.5);
+    let id = 1900000;
     for (const bt of bursts) {
       const lv = spanLevel(spans, bt); if (lv <= 0.2) continue;
       for (let i = 0, n = Math.round((18 + 40 * G.staerke) * lv); i < n; i++, id++) {
-        const life = 1.1 + 1.0 * hash(id, 82), r = 3 + 6 * hash(id, 83);
-        path(id, bt + 0.12 * hash(id, 84), life, CX + (hash(id, 85) - 0.5) * W * 0.9, H + 20, (hash(id, 86) - 0.5) * 500, -(900 + 900 * hash(id, 87)), 30, 3, r, col, '00', glow);
+        const r = 3 + 6 * hash(id, 83);
+        path({ id, t: bt + 0.12 * hash(id, 84), life: 1.1 + 1.0 * hash(id, 82), x: CX + (hash(id, 85) - 0.5) * W * 0.9, y: H + 20, vx: (hash(id, 86) - 0.5) * 500, vy: -(900 + 900 * hash(id, 87)), sway: 30, n: 3, r, col, tags: glow(r) });
       }
     }
   }
-  if (A && A.lage === lage) {
-    const spans = atmoSpans(A.teile), col = assCol(A.farbe);
-    let id = 500000;
-    for (let t = -8; t < DUR; t += 0.1) {
-      const lv = spanLevel(spans, Math.max(0, t) + 4); if (lv <= 0) continue;
-      const exp = (2 + 10 * A.staerke) * lv * 0.1;
-      for (let i = 0; i < Math.floor(exp + hash(Math.round(t * 10) + 9999, 90)); i++, id++) {
-        const speed = 55 + 90 * hash(id, 91), life = Math.min(14, (H + 80) / speed), r = 2.2 + 4.5 * hash(id, 92);
-        const alpha = (0x40 + Math.floor(0x70 * hash(id, 93))).toString(16).toUpperCase();
-        path(id, t, life, hash(id, 94) * W, -40 + hash(id, 95) * H * 0.3, (hash(id, 96) - 0.3) * 40, speed, 60 + 120 * hash(id, 97), 6, r, col, alpha, null);
+  // Asche: graue Flocken fallen langsam und pendeln
+  if (mine('asche')) {
+    const K = A.asche, col = assCol(K.farbe);
+    spawn(K, 2, 2 + 10 * K.staerke, (id, t) => {
+      const speed = 55 + 90 * hash(id, 91);
+      path({ id, t, life: Math.min(14, (H + 80) / speed), x: hash(id, 94) * W, y: -40 + hash(id, 95) * H * 0.3, vx: (hash(id, 96) - 0.3) * 40, vy: speed, sway: 60 + 120 * hash(id, 97), n: 6, r: 2.2 + 4.5 * hash(id, 92), col, alpha: hex2(0x40 + 0x70 * hash(id, 93)), tags: () => '\\blur1.2' });
+    }, 6);
+  }
+  // Schnee: weisse Flocken, grösser und weicher als Asche
+  if (mine('schnee')) {
+    const K = A.schnee, col = assCol(K.farbe);
+    spawn(K, 3, 4 + 30 * K.staerke, (id, t) => {
+      const speed = 70 + 110 * hash(id, 101), r = 3.5 + 8 * hash(id, 102) ** 1.5;
+      path({ id, t, life: Math.min(16, (H + 80) / speed), x: hash(id, 103) * W * 1.1 - W * 0.05, y: -30, vx: (hash(id, 104) - 0.4) * 50, vy: speed, sway: 80 + 160 * hash(id, 105), n: 6, r, col, alpha: hex2(0x10 + 0x60 * hash(id, 106)), tags: () => `\\blur${(r * 0.45).toFixed(1)}` });
+    }, 8);
+  }
+  // Regen: schräge Striche, schnell
+  if (mine('regen')) {
+    const K = A.regen, col = assCol(K.farbe), vx = 420, ang = (Math.atan2(vx, 2600) * 180 / Math.PI).toFixed(1);
+    spawn(K, 4, 25 + 160 * K.staerke, (id, t) => {
+      const vy = 2300 + 700 * hash(id, 111), len = 0.6 + 0.9 * hash(id, 112);
+      const life = (H + 300) / vy, x0 = hash(id, 113) * (W + 600) - 500;
+      put(t, t + life, x0, -150, x0 + vx * life, H + 150, 1, col, hex2(0x70 + 0x70 * hash(id, 114)), `\\frz${ang}\\fscy${(len * 100).toFixed(0)}\\blur1`, SHAPE.strich);
+    });
+  }
+  // Blätter: taumeln und drehen sich beim Fallen, Wind von links
+  if (mine('blaetter')) {
+    const K = A.blaetter;
+    spawn(K, 5, 0.5 + 3.5 * K.staerke, (id, t) => {
+      const speed = 120 + 160 * hash(id, 121), n = 5, life = Math.min(14, (H + 120) / speed), z0 = hash(id, 122) * 360, spin = (hash(id, 123) - 0.5) * 900;
+      const tint = '#' + [0, 1, 2].map(i => hex2(parseInt(K.farbe.slice(1 + 2 * i, 3 + 2 * i), 16) * (0.75 + 0.5 * hash(id, 124 + i)))).join('').toLowerCase();
+      path({ id, t, life, x: hash(id, 127) * W * 1.2 - W * 0.2, y: -60, vx: 80 + 220 * hash(id, 128), vy: speed, sway: 150 + 150 * hash(id, 129), n, r: 2.8 + 3.2 * hash(id, 130), col: assCol(tint), alpha: hex2(0x30 * hash(id, 131)), shape: SHAPE.blatt,
+        tags: (k, ms) => `\\frz${(z0 + spin * k / n).toFixed(0)}\\frx${(hash(id, 132 + k) * 60).toFixed(0)}\\t(\\frz${(z0 + spin * (k + 1) / n).toFixed(0)}\\frx${(hash(id, 133 + k) * 70).toFixed(0)})` });
+    }, 4);
+  }
+  // Krähen: Schwärme ziehen in der Höhe übers Bild, ruhiger Flügelschlag
+  if (mine('kraehen')) {
+    const K = A.kraehen, col = assCol(K.farbe); let id = 6000000;
+    for (const ft of flocks(K, 34 - 22 * K.staerke)) {
+      const dir = hash(Math.round(ft * 10), 141) < 0.5 ? 1 : -1, n = 3 + Math.round(6 * K.staerke * hash(Math.round(ft * 10), 142)), y0 = H * (0.12 + 0.3 * hash(Math.round(ft * 10), 143));
+      for (let i = 0; i < n; i++, id++) {
+        const speed = 420 + 230 * hash(id, 144), r = 1.0 + 1.0 * hash(id, 145), life = (W + 500) / speed;
+        path({ id, t: ft + i * 0.25 * hash(id, 146), life, x: dir > 0 ? -250 - 200 * hash(id, 147) : W + 250 + 200 * hash(id, 147), y: y0 + (hash(id, 148) - 0.5) * H * 0.16, vx: dir * speed, vy: -20 - 40 * hash(id, 149), swayY: 30, n: Math.ceil(life / 0.8), r, col, shape: SHAPE.kraehe, fadeIn: 0, fadeOut: 0, tags: flap(0.3 + 0.12 * hash(id, 150), 68) });
       }
+    }
+  }
+  // Fledermäuse: unruhig, schneller Flügelschlag, zickzack
+  if (mine('fledermaeuse')) {
+    const K = A.fledermaeuse, col = assCol(K.farbe); let id = 7000000;
+    for (const ft of flocks(K, 28 - 18 * K.staerke)) {
+      const dir = hash(Math.round(ft * 10), 151) < 0.5 ? 1 : -1, n = 4 + Math.round(8 * K.staerke * hash(Math.round(ft * 10), 152));
+      for (let i = 0; i < n; i++, id++) {
+        const speed = 380 + 260 * hash(id, 153), life = (W + 500) / speed;
+        path({ id, t: ft + i * 0.18 * hash(id, 154), life, x: dir > 0 ? -250 : W + 250, y: H * (0.1 + 0.5 * hash(id, 155)), vx: dir * speed, vy: (hash(id, 156) - 0.5) * 120, swayY: 90 + 80 * hash(id, 157), sway: 40, n: Math.ceil(life / 0.35), r: 0.9 + 0.8 * hash(id, 158), col, shape: SHAPE.fledermaus, fadeIn: 0, fadeOut: 0, tags: flap(0.11 + 0.05 * hash(id, 159), 72) });
+      }
+    }
+  }
+  // Schatten: gross und weich, huschen ab und zu dicht an der Kamera vorbei
+  if (mine('schatten')) {
+    const K = A.schatten, col = assCol(K.farbe); let id = 8000000;
+    for (const ft of flocks(K, 44 - 28 * K.staerke)) {
+      const dir = hash(Math.round(ft * 10), 161) < 0.5 ? 1 : -1, life = 1.6 + 1.0 * hash(id, 162), a = hex2(0xFF - (0x60 + 0x70 * K.staerke));
+      put(ft, ft + life, dir > 0 ? -W * 0.25 : W * 1.25, H * 0.6, dir > 0 ? W * 1.25 : -W * 0.25, H * 0.55, 1, col, a, `\\fscx${(W * 0.16).toFixed(0)}\\fscy${(H * 0.8).toFixed(0)}\\blur90\\fad(250,250)`, SHAPE.kreis);
+      id++;
     }
   }
   if (!ev.length) return false;
-  const head = `[Script Info]\n; Lyricster · Atmosphäre ${lage} · ${song}\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: A,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+  const head = `[Script Info]\n; Lyricster · Atmosphäre ${lage} · ${song}\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nScaledBorderAndShadow: yes\nYCbCr Matrix: None\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: A,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
   fs.writeFileSync(file, head + ev.join('\n') + '\n', 'utf8');
   return ev.length;
 }
@@ -995,7 +1083,8 @@ async function layers(ff, w, h) {
           `color=c=0x${N.farbe.slice(1)}:s=640x360:r=${fps}:d=${dur.toFixed(3)},${pre}format=rgb24[fc];[fc][fa]alphamerge,scale=${w}:${h}:flags=bicubic,format=rgba[fog]`);
         if (N.lage === 'hinten') { g.push(`[${cur}][fog]overlay=format=rgb[b1]`); cur = 'b1'; }
       }
-      g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}[t]`); cur = 't';
+      g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}${ATMO_ASS.mitte ? ',' + subF(ATMO_ASS.mitte) : ''}[t]`); cur = 't';
+      if (N && N.lage === 'mitte') { g.push(`[${cur}][fog]overlay=format=rgb[tm]`); cur = 'tm'; }
       if (hasFg) { g.push(`[1:v]${pre}format=rgba[f];[${cur}][f]overlay=format=rgb[t2]`); cur = 't2'; }
       if (N && N.lage === 'vorne') { g.push(`[${cur}][fog]overlay=format=rgb[t3]`); cur = 't3'; }
       g.push(`[${cur}]${ATMO_ASS.vorne ? subF(ATMO_ASS.vorne) : 'null'}${post}`);
@@ -1004,7 +1093,7 @@ async function layers(ff, w, h) {
   };
 }
 // Effektdateien der Atmosphäre (Glut, Asche) pro Lage; werden im Hauptteil geschrieben, wenn ein Hintergrund da ist
-const ATMO_ASS = { hinten: null, vorne: null };
+const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
 
 (async () => {
   const assName = `${song}_Textspur.ass`, assFile = path.join(OUT_DIR, assName);
@@ -1023,11 +1112,11 @@ const ATMO_ASS = { hinten: null, vorne: null };
   // Mit Hintergrund (Phase E): Text direkt auf das Bild statt auf Schwarz; «textspur» erzwingt die Textspur für Magix
   const withBg = !!BG_FILE && FORMAT !== 'textspur';
   if (withBg) console.log('Hintergrund: ' + path.basename(BG_FILE) + (TIEFE ? ` · Tiefenkarte ${path.basename(DEPTH_FILE)} (Tiefe ${TIEFE.von} bis ${TIEFE.bis})` : ''));
-  if (withBg) for (const lage of ['hinten', 'vorne']) {
+  if (withBg) for (const lage of LAGEN) {
     const name = `${song}_Atmo_${lage}.ass`, n = buildAtmoAss(lage, path.join(OUT_DIR, name));
     if (n) { ATMO_ASS[lage] = name; console.log(`Atmosphäre ${lage}: ${name} (${n} Teilchen-Stücke)`); }
   }
-  if (withBg && ATMO.nebel) console.log(`Atmosphäre: Nebel ${Math.round(ATMO.nebel.staerke * 100)} %, ${ATMO.nebel.lage}`);
+  if (withBg) { const on = Object.entries(ATMO).filter(([, v]) => v).map(([k, v]) => `${k} ${Math.round(v.staerke * 100)} % ${v.lage}`); if (on.length) console.log('Atmosphäre: ' + on.join(', ')); }
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
