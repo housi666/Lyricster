@@ -1,4 +1,4 @@
-Lyricster · v0.2.5.4 · Build 46 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.2.5.5 · Build 47 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -40,7 +40,7 @@ FAHRPLAN
 
 EIGENE EINTRÄGE
 Wichtig
-- Produktname ist «Lyricster» (28.11.2026, Schriftzug und Icon von Housi), Ordner Desktop\Claude\Lyricster
+- Produktname ist «Lyricster» (28.11.2026, Schriftzug und Icon von Housi; neue Fassung in der Schrift Hypik seit 29.11.2026: Icon «LC», Schriftzug «LYRICSTER», Quelle Desktop\Claude\Icons\Lyricster.svg), Ordner Desktop\Claude\Lyricster
 - Claude animiert den Text (28.11.2026); Housi will nicht mehr alles manuell machen
 - Schnittprogramm: Magix Video deluxe 2024 Plus (kein QuickTime installieren)
 - Textspur standardmässig 4K (3840x2160) mit 60 fps (28.11.2026); Hintergrund sind meist Cover oder Standbilder, der Text ist die einzige Bewegung

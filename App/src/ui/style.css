@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.5.4 · Build 46 · 2026-11-29
+/* Lyricster · v0.2.5.5 · Build 47 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -54,10 +54,10 @@ h3.sh { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacin
 
 /* Logo und Schriftzug von Housi (Icon.svg, Schriftzug.svg), eingefärbt über eine Maske */
 .logo { display:inline-block; background:var(--fg); -webkit-mask:var(--src) center/contain no-repeat; mask:var(--src) center/contain no-repeat; }
-.logo.icon { --src:url('assets/Icon.svg'); width:40px; height:18px; }
-/* Markenzeichen in der Kopfzeile (Housi 29.11.2026, Desktop\Claude\Icons\Lyricster.svg, Schrift Hypik), in der Akzentfarbe Gold */
-.logo.mark { --src:url('assets/Marke.svg'); width:200px; aspect-ratio:119.2249/11.412727; background:var(--acc); margin-right:4px; }
-.logo.word { --src:url('assets/Schriftzug.svg'); width:min(520px, 70vw); aspect-ratio:117.86/22.65; display:block; margin:0 auto 14px; }
+/* Icon (LC) und Schriftzug (LYRICSTER) von Housi, neu ab Build 47 (Desktop\Claude\Icons\Lyricster.svg, Schrift Hypik) */
+.logo.icon { --src:url('assets/Icon.svg'); height:16px; aspect-ratio:3.2433; background:var(--acc); }
+.logo.word { --src:url('assets/Schriftzug.svg'); width:min(640px, 72vw); aspect-ratio:11.274; display:block; margin:0 auto 22px; }
+.logo.word.small { display:inline-block; width:auto; height:13px; margin:0 4px 0 2px; }
 
 /* Startbildschirm */
 #start { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; overflow:auto; }
