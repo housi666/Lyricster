@@ -1,4 +1,4 @@
-Lyricster · v0.2.4.1 · Build 40 · 2026-11-29
+Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
 Lyricster – Nutzungsbedingungen
 FASSUNG VOM 29. NOVEMBER 2026
 1. Worum es geht
@@ -42,6 +42,12 @@ Die entsprechenden Lizenzinformationen befinden sich im Installationsverzeichnis
 resources\ffmpeg
 
 FFmpeg ist eine eigenständige Drittsoftware und wird nicht vom Entwickler von Lyricster hergestellt. Für FFmpeg gelten die jeweiligen Bedingungen der zugehörigen Open-Source-Lizenz.
+
+Für den Import von PDF-Dateien im Schreibwerkzeug enthält Lyricster ausserdem pdf.js von Mozilla. pdf.js steht unter der Apache License 2.0. Die Lizenz befindet sich im Installationsverzeichnis unter:
+
+resources\pdfjs
+
+Auch pdf.js ist eigenständige Drittsoftware; es gelten die Bedingungen der Apache License 2.0.
 6. Support
 Lyricster ist ein privates Freizeitprojekt. Es besteht kein Anspruch auf technischen Support, Fehlerbehebung oder individuelle Unterstützung.
 
