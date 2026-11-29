@@ -1,8 +1,11 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.4.1 · Build 61 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.4.1', date: '2026-11-29', items: [
+    { type: 'besser', text: 'Schreibwerkzeug: Knopf «Heute» neben dem Datum trägt das heutige Datum ein' }
+  ] },
   { version: '0.3.4.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Schreibwerkzeug: «Text schreiben» im Projekt öffnet den Songtext mit Live-Vorschau im Layout deines Textblatts. Künstler, Datum, bpm und Stimmung stehen oben als Felder. Eine Datei für beides: Video und Textblatt' },
     { type: 'neu', text: 'Export als PDF und DOCX nach deiner Vorlage: Titel und Datum auf jeder Seite, bpm und Stimmung auf Seite 1, Songteile fett, Text eingerückt, Seitenzahl unten rechts. Landet im Hauptordner, nie überschrieben' },

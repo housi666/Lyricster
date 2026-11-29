@@ -1,5 +1,9 @@
-Lyricster · Changelog · v0.3.4.0 · Build 60 · 2026-11-29
+Lyricster · Changelog · v0.3.4.1 · Build 61 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.4.1 · Build 61 · 29.11.2026 22:17
+- Wunsch Housi: beim Datum «heute» wählen. Knopf «Heute» neben dem Datumsfeld der Schreibansicht setzt @datum auf das heutige Datum (TT.MM.JJJJ), Vorschau und Export folgen. Getestet in der App: 04.07.2026 → 29.11.2026
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.4.1-Build61.exe (SHA-256 38f3ca46…293581); Build 60 automatisch in den Papierkorb
 
 v0.3.4.0 · Build 60 · 29.11.2026 21:57
 - Wunsch Housi: Textschreib-Werkzeug mit DOCX- und PDF-Export nach Vorlage (Housi - Scheissegal.pdf vom 04.07.2026, nur das Layout, der Text kommt aus der Zeilendatei) und Import mit Reparatur zusammengewürfelter Notizen. Entscheid: eine Datei für Video und Textblatt (die Zeilendatei), PDF-Import mit pdf.js (Housi: «ja pdf.js einbauen»)

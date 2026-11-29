@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.4.1 · Build 61 · 2026-11-29
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -37,6 +37,8 @@ window.addEventListener('lyr-ready', () => {
     paint(true);
   }
   for (const k of META) $('wm-' + k).addEventListener('input', e => setMeta(k, e.target.value.trim()));
+  // «Heute» trägt das heutige Datum ein (Housi 29.11.2026)
+  $('wm-heute').onclick = () => { const v = today(); $('wm-datum').value = v; setMeta('datum', v); };
 
   // ---------- Vorschau im Layout des Textblatts ----------
   const today = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
