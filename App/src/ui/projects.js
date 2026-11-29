@@ -1,4 +1,4 @@
-// Lyricster · v0.3.0.0 · Build 56 · 2026-11-29
+// Lyricster · v0.3.1.0 · Build 57 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -223,7 +223,21 @@ window.addEventListener('lyr-ready', () => {
     const tBis = field('Tiefe bis (%)', tf ? tf.bis : 76, 'ab hier liegt das Bild ganz vor dem Text; nah an «von» = harte Kante (wie Schwellwert Video 2)');
     tVon.type = tBis.type = 'number'; tVon.min = tBis.min = 0; tVon.max = tBis.max = 100;
     const rowB = el('div', 'row'); rowB.append(logo, ev, mid, dep);
-    box.append(grid, rowB, el('p', 'dim small', used.length
+    // Atmosphäre (Phase E2): Nebel, Glut, Asche; nur im fertigen Video mit Hintergrund
+    const at = fx.atmo || {}, atRows = {};
+    const atBox = el('div', 'atmo');
+    atBox.append(el('div', 'lbl', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage hinter oder vor dem Text, Songteile leer = ganzer Song'));
+    for (const [k, name, d] of [['nebel', 'Nebel', { staerke: 50, lage: 'hinten' }], ['glut', 'Glut und Funken', { staerke: 50, lage: 'vorne' }], ['asche', 'Asche', { staerke: 40, lage: 'vorne' }]]) {
+      const o = at[k] || {}, row = el('div', 'atrow');
+      const on = btn('', 'tog fx-at', () => { on.classList.toggle('on'); on.firstChild.textContent = name + ': ' + (on.classList.contains('on') ? 'ein' : 'aus'); });
+      on.textContent = name + ': ' + (o.an ? 'ein' : 'aus'); on.classList.toggle('on', !!o.an);
+      const st = el('input', 'inp small-inp'); st.type = 'number'; st.min = 0; st.max = 100; st.value = o.staerke ?? d.staerke; st.title = 'Stärke 0 bis 100';
+      const lg = el('select', 'sel small-sel'); for (const [v, t] of [['hinten', 'hinter dem Text'], ['vorne', 'vor dem Text']]) { const op = el('option', null, t); op.value = v; op.selected = (o.lage || d.lage) === v; lg.append(op); }
+      const te = el('input', 'inp'); te.placeholder = 'Songteile, z. B. Chorus, Breakdown (leer = ganzer Song)'; te.value = (o.teile || []).join(', ');
+      row.append(on, st, el('span', 'dim small', '%'), lg, te); atBox.append(row);
+      atRows[k] = { on, st, lg, te };
+    }
+    box.append(grid, rowB, atBox, el('p', 'dim small', used.length
       ? 'Benutzt werden die Spuren mit der Rolle ' + used.map(r => ({ drums: 'Drums (Kick, Snare, Becken)', snare: 'Snare', effekt: 'Effekt (Drops)', gesang: 'Gesang (Glow, Wort für Wort)', bass: 'Bass (Chugs)', gitarre: 'Gitarre (Chugs, Vibration)' })[r]).join(', ') + '. Rollen stellst du unter Audio ein.'
       : 'Keine Stems mit den Rollen Drums, Snare, Effekt, Gesang, Bass oder Gitarre: die Effekte folgen dem Beat aus dem Master.'));
     // Songteile: Art pro Teil (automatisch nach dem Namen oder fest)
@@ -245,7 +259,8 @@ window.addEventListener('lyr-ready', () => {
     const row = el('div', 'row');
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
-      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false })));
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false,
+        atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.te.value }])) })));
       toast('Drehbuch gespeichert');
     }));
     box.append(row);

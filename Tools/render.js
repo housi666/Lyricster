@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.10.1 · Build 55 · 2026-11-29
+// Lyricster · Renderer · v0.3.1.0 · Build 57 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -345,6 +345,96 @@ LINES.forEach(l => {
   const n = parseInt(l.section.replace(/\D/g, ''), 10) || 1, v = LEVEL[l.kind] || [0.5];
   l.num = n; l.I = Math.min(1.1, v[Math.min(n, v.length) - 1] + 0.1 * l.start / DUR);
 });
+// ---------- Atmosphäre (Phase E2, Housi 29.11.2026): Nebel, Glut, Asche ----------
+// Drehbuch "atmo": { "nebel": {"an": true, "staerke": 50, "lage": "hinten", "teile": ["Chorus", "Breakdown"]}, "glut": {…}, "asche": {…} }
+// staerke 0 bis 100; lage "hinten" (hinter Text und Vordergrund) oder "vorne" (über allem); teile leer = ganzer Song; farbe "#rrggbb".
+// Nur im fertigen Video mit Hintergrund (Prüfbilder, Entwurf, Video 4K60); die Textspur für Magix bleibt ohne.
+const ATMO = (() => {
+  const a = FX.atmo && typeof FX.atmo === 'object' ? FX.atmo : {};
+  const num = (v, d) => Number.isFinite(Number(v)) && String(v).trim() !== '' ? Number(v) : d;
+  const one = (k, d) => {
+    const o = a[k]; if (!o || typeof o !== 'object' || !o.an) return null;
+    return { staerke: clamp(num(o.staerke, d.staerke) / 100), lage: o.lage === 'vorne' || o.lage === 'hinten' ? o.lage : d.lage,
+      teile: (Array.isArray(o.teile) ? o.teile : String(o.teile || '').split(/[,;|]/)).map(x => String(x).trim().toLowerCase()).filter(Boolean),
+      farbe: /^#[0-9a-f]{6}$/i.test(o.farbe || '') ? o.farbe : d.farbe };
+  };
+  return { nebel: one('nebel', { staerke: 50, lage: 'hinten', farbe: '#c8b4b4' }), glut: one('glut', { staerke: 50, lage: 'vorne', farbe: '#ff7a1a' }), asche: one('asche', { staerke: 40, lage: 'vorne', farbe: '#a0a0a0' }) };
+})();
+// Zeitbereiche der gewählten Songteile (1,5 s Vor- und Nachlauf, überlappende zusammengelegt), weich ein- und ausgeblendet
+function atmoSpans(teile) {
+  if (!teile.length) return [[-10, DUR + 10]];
+  const by = new Map();
+  for (const l of LINES) if (teile.some(p => l.section.toLowerCase().startsWith(p))) { const s = by.get(l.section) || [l.start, l.end]; by.set(l.section, [Math.min(s[0], l.start), Math.max(s[1], l.end)]); }
+  const out = [];
+  for (const [a, b] of [...by.values()].map(([a, b]) => [a - 1.5, b + 1.5]).sort((x, y) => x[0] - y[0])) {
+    const last = out[out.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]);
+  }
+  return out;
+}
+const RAMP = 2;
+const spanLevel = (spans, t) => spans.reduce((m, [a, b]) => Math.max(m, clamp((t - a) / RAMP) * clamp((b - t) / RAMP)), 0);
+// dieselbe Kurve als ffmpeg-Ausdruck (Nebel)
+const spanExpr = spans => 'clip(' + (spans.map(([a, b]) => `clip((T-${a.toFixed(2)})/${RAMP},0,1)*clip((${b.toFixed(2)}-T)/${RAMP},0,1)`).join('+') || '0') + ',0,1)';
+const assCol = hex => '&H' + hex.slice(5, 7) + hex.slice(3, 5) + hex.slice(1, 3) + '&';
+const CIRCLE = 'm -1 0 b -1 -0.55 -0.55 -1 0 -1 b 0.55 -1 1 -0.55 1 0 b 1 0.55 0.55 1 0 1 b -0.55 1 -1 0.55 -1 0';
+// Glut und Asche als eigene Effektdatei pro Lage: jedes Teilchen ist ein Kreis, der in einigen geraden Stücken (\move) seinen Weg geht
+function buildAtmoAss(lage, file) {
+  const ev = [];
+  const seg = (t0, t1, x1, y1, x2, y2, r, col, alpha, glow, fadeIn, fadeOut) => {
+    if (t1 <= t0 || t1 <= 0 || t0 >= DUR) return;
+    const g = glow ? `\\bord${(r * glow.b).toFixed(1)}\\3c${glow.c}\\3a&H${glow.a}&\\blur${(r * glow.bl).toFixed(1)}` : `\\bord0\\blur${(r * 0.35).toFixed(1)}`;
+    ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\move(${x1.toFixed(0)},${y1.toFixed(0)},${x2.toFixed(0)},${y2.toFixed(0)})\\fscx${(r * 100).toFixed(0)}\\fscy${(r * 100).toFixed(0)}\\shad0\\1c${col}\\alpha&H${alpha}&${g}\\fad(${fadeIn},${fadeOut})\\p1}${CIRCLE}`);
+  };
+  // Weg in Stücken: Startpunkt, Geschwindigkeit, seitliches Pendeln
+  const path = (id, t, life, x, y, vx, vy, sway, n, r, col, alpha, glow) => {
+    const ph = hash(id, 71) * 6.28;
+    for (let k = 0; k < n; k++) {
+      const a = t + life * k / n, b = t + life * (k + 1) / n, u0 = k / n, u1 = (k + 1) / n;
+      const px = u => x + vx * life * u + Math.sin(ph + u * 6) * sway, py = u => y + vy * life * u;
+      seg(a, b, px(u0), py(u0), px(u1), py(u1), r, col, alpha, glow, k === 0 ? 250 : 0, k === n - 1 ? Math.round(life / n * 700) : 0);
+    }
+  };
+  const G = ATMO.glut, A = ATMO.asche;
+  if (G && G.lage === lage) {
+    const spans = atmoSpans(G.teile), col = assCol(G.farbe), glow = { b: 1.6, c: assCol('#ff3a00'), a: 'A0', bl: 1.4 };
+    let id = 1000;
+    for (let t = 0; t < DUR; t += 0.1) {
+      const lv = spanLevel(spans, t); if (lv <= 0) continue;
+      const exp = (6 + 26 * G.staerke) * lv * 0.1;
+      for (let i = 0; i < Math.floor(exp + hash(Math.round(t * 10), 72)); i++, id++) {
+        const life = 2.6 + 2.8 * hash(id, 73), r = 3.5 + 7 * hash(id, 74) ** 2;
+        path(id, t + hash(id, 75) * 0.1, life, hash(id, 76) * W, H * (0.72 + 0.32 * hash(id, 77)), (hash(id, 78) - 0.5) * 60, -(180 + 320 * hash(id, 79)), 40 + 90 * hash(id, 80), 4, r, col, hash(id, 81) < 0.3 ? '20' : '00', glow);
+      }
+    }
+    // Drops: ein Schwall Funken schiesst von unten hoch (ohne Stems: am Anfang jedes gewählten Teils)
+    const bursts = EVON() && EV.drop.length ? EV.drop.map(d => d.t) : spans.map(s => s[0] + 1.5);
+    for (const bt of bursts) {
+      const lv = spanLevel(spans, bt); if (lv <= 0.2) continue;
+      for (let i = 0, n = Math.round((18 + 40 * G.staerke) * lv); i < n; i++, id++) {
+        const life = 1.1 + 1.0 * hash(id, 82), r = 3 + 6 * hash(id, 83);
+        path(id, bt + 0.12 * hash(id, 84), life, CX + (hash(id, 85) - 0.5) * W * 0.9, H + 20, (hash(id, 86) - 0.5) * 500, -(900 + 900 * hash(id, 87)), 30, 3, r, col, '00', glow);
+      }
+    }
+  }
+  if (A && A.lage === lage) {
+    const spans = atmoSpans(A.teile), col = assCol(A.farbe);
+    let id = 500000;
+    for (let t = -8; t < DUR; t += 0.1) {
+      const lv = spanLevel(spans, Math.max(0, t) + 4); if (lv <= 0) continue;
+      const exp = (2 + 10 * A.staerke) * lv * 0.1;
+      for (let i = 0; i < Math.floor(exp + hash(Math.round(t * 10) + 9999, 90)); i++, id++) {
+        const speed = 55 + 90 * hash(id, 91), life = Math.min(14, (H + 80) / speed), r = 2.2 + 4.5 * hash(id, 92);
+        const alpha = (0x40 + Math.floor(0x70 * hash(id, 93))).toString(16).toUpperCase();
+        path(id, t, life, hash(id, 94) * W, -40 + hash(id, 95) * H * 0.3, (hash(id, 96) - 0.3) * 40, speed, 60 + 120 * hash(id, 97), 6, r, col, alpha, null);
+      }
+    }
+  }
+  if (!ev.length) return false;
+  const head = `[Script Info]\n; Lyricster · Atmosphäre ${lage} · ${song}\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: A,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+  fs.writeFileSync(file, head + ev.join('\n') + '\n', 'utf8');
+  return ev.length;
+}
+
 // ---------- Screams Wort für Wort (Phase C2, Housi-RoadMap) ----------
 // Laut gesungene Zeilen (Gesangsspur) bekommen pro Wort den Einsatz aus dem Gesang. Findet Lyricster nicht genug Einsätze,
 // bleibt die Zeile wie sie ist. Drehbuch "wortfuerwort": "auto" (Standard: laute Zeilen), Liste von Songteilen, oder "aus"
@@ -873,15 +963,48 @@ async function layers(ff, w, h) {
       '-frames:v', '1', '-update', '1', fg], OUT_DIR, 'Vordergrund');
     hasFg = true;
   }
+  // Nebel (Phase E2): Rauschtextur klein (640x360), weich, nahtlos gespiegelt gekachelt; Gewichtung: dichter in der Ferne
+  // (dunkel in der Tiefenkarte) und gegen unten. Pro Bild ziehen zwei Lagen verschieden schnell durch, die Stärke folgt den Songteilen
+  const N = ATMO.nebel, files = [bg, ...(hasFg ? [fg] : [])];
+  let fogIdx = -1;
+  if (N) {
+    const tile = path.join(dir, 'nebel_textur.png'), wgt = path.join(dir, `nebel_gewicht_${N.lage}.png`);
+    // Wolken aus zwei Grössen Rauschen (klein gerechnet, dann weich vergrössert, breiter als hoch = Schwaden), auf vollen Kontrast gestreckt
+    await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=20x24:d=0.04', '-f', 'lavfi', '-i', 'color=c=gray:s=64x60:d=0.04', '-filter_complex',
+      `[0:v]noise=alls=100:allf=u,format=gray,scale=640:360:flags=bicubic,gblur=sigma=12[o1];[1:v]noise=alls=100:allf=u,format=gray,scale=640:360:flags=bicubic,gblur=sigma=5[o2];` +
+      `[o1][o2]blend=all_expr='A*0.72+B*0.28',normalize=blackpt=black:whitept=white:smoothing=0,format=gray,split=3[a][b][c];[b]hflip[b2];[a][b2][c]hstack=3`,
+      '-frames:v', '1', '-update', '1', tile], OUT_DIR, 'Nebel');
+    const ramp = N.lage === 'vorne' ? 'clip(Y/H*1.8-0.6,0,1)' : 'clip(Y/H*1.7-0.35,0,1)';   // oben kaum, gegen unten dichter (Nebel liegt am Boden und am Horizont)
+    if (DEPTH_FILE && N.lage === 'hinten')
+      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', DEPTH_FILE, '-vf', `scale=640:360:force_original_aspect_ratio=increase,crop=640:360,format=gray,geq=lum='(255-0.8*p(X,Y))*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
+    else
+      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=640x360:d=0.04', '-vf', `format=gray,geq=lum='255*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
+    fogIdx = files.length; files.push(tile, wgt);
+  }
   return {
-    count: hasFg ? 2 : 1,
-    inputs: (fps, dur) => [bg, ...(hasFg ? [fg] : [])].flatMap(f => ['-loop', '1', '-framerate', String(fps), '-t', dur.toFixed(3), '-i', f]),
+    count: files.length,
+    inputs: (fps, dur) => files.flatMap(f => ['-loop', '1', '-framerate', String(fps), '-t', dur.toFixed(3), '-i', f]),
     // pre: Filter vor dem Text (z. B. Zeitversatz für Prüfbilder, mit Komma am Ende), post: danach (mit Komma am Anfang)
-    graph: (pre, assName, post) => hasFg
-      ? `[0:v]${pre}format=rgb24,${subF(assName)}[t];[1:v]${pre}format=rgba[f];[t][f]overlay=format=rgb${post}`
-      : `[0:v]${pre}format=rgb24,${subF(assName)}${post}`
+    // Reihenfolge: Hintergrund → Atmosphäre hinten → Text → Vordergrund (Tiefenkarte) → Atmosphäre vorne
+    graph: (pre, assName, post, fps, dur) => {
+      const g = [`[0:v]${pre}format=rgb24[b0]`]; let cur = 'b0';
+      if (N) {
+        const S = `${(0.8 * N.staerke).toFixed(3)}*${spanExpr(atmoSpans(N.teile))}`;
+        g.push(`[${fogIdx}:v]${pre}format=gray,split[n1][n2];[n1]crop=640:360:x='mod(t*16,1280)':y=0[c1];[n2]crop=640:360:x='mod(t*7+500,1280)':y=0[c2];` +
+          `[c1][c2]blend=all_mode=lighten[nz];[${fogIdx + 1}:v]${pre}format=gray[wg];[nz][wg]blend=all_mode=multiply,geq=lum='clip((lum(X,Y)-40)*1.5,0,255)*${S}',format=gray[fa];` +
+          `color=c=0x${N.farbe.slice(1)}:s=640x360:r=${fps}:d=${dur.toFixed(3)},${pre}format=rgb24[fc];[fc][fa]alphamerge,scale=${w}:${h}:flags=bicubic,format=rgba[fog]`);
+        if (N.lage === 'hinten') { g.push(`[${cur}][fog]overlay=format=rgb[b1]`); cur = 'b1'; }
+      }
+      g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}[t]`); cur = 't';
+      if (hasFg) { g.push(`[1:v]${pre}format=rgba[f];[${cur}][f]overlay=format=rgb[t2]`); cur = 't2'; }
+      if (N && N.lage === 'vorne') { g.push(`[${cur}][fog]overlay=format=rgb[t3]`); cur = 't3'; }
+      g.push(`[${cur}]${ATMO_ASS.vorne ? subF(ATMO_ASS.vorne) : 'null'}${post}`);
+      return g.join(';');
+    }
   };
 }
+// Effektdateien der Atmosphäre (Glut, Asche) pro Lage; werden im Hauptteil geschrieben, wenn ein Hintergrund da ist
+const ATMO_ASS = { hinten: null, vorne: null };
 
 (async () => {
   const assName = `${song}_Textspur.ass`, assFile = path.join(OUT_DIR, assName);
@@ -900,6 +1023,11 @@ async function layers(ff, w, h) {
   // Mit Hintergrund (Phase E): Text direkt auf das Bild statt auf Schwarz; «textspur» erzwingt die Textspur für Magix
   const withBg = !!BG_FILE && FORMAT !== 'textspur';
   if (withBg) console.log('Hintergrund: ' + path.basename(BG_FILE) + (TIEFE ? ` · Tiefenkarte ${path.basename(DEPTH_FILE)} (Tiefe ${TIEFE.von} bis ${TIEFE.bis})` : ''));
+  if (withBg) for (const lage of ['hinten', 'vorne']) {
+    const name = `${song}_Atmo_${lage}.ass`, n = buildAtmoAss(lage, path.join(OUT_DIR, name));
+    if (n) { ATMO_ASS[lage] = name; console.log(`Atmosphäre ${lage}: ${name} (${n} Teilchen-Stücke)`); }
+  }
+  if (withBg && ATMO.nebel) console.log(`Atmosphäre: Nebel ${Math.round(ATMO.nebel.staerke * 100)} %, ${ATMO.nebel.lage}`);
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
@@ -907,7 +1035,7 @@ async function layers(ff, w, h) {
     for (const s of String(frames).split(',').map(Number)) {
       const f = Math.round(s * FPS), T = (f / FPS).toFixed(4), name = `bild_${s.toFixed(2).padStart(7, '0')}.png`;
       const out = path.relative(OUT_DIR, path.join(dir, name));
-      if (L) await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', ...L.inputs(FPS, 0.05), '-filter_complex', L.graph(`setpts=PTS+${T}/TB,`, assName, ',scale=1280:720'), '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
+      if (L) await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', ...L.inputs(FPS, 0.05), '-filter_complex', L.graph(`setpts=PTS+${T}/TB,`, assName, ',scale=1280:720', FPS, 0.05), '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
       else await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=0.05,format=rgb24`, '-vf', `setpts=PTS+${T}/TB,${subF(assName)},scale=1280:720`, '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
     }
     console.log('Prüfbilder in ' + dir); return;
@@ -926,7 +1054,7 @@ async function layers(ff, w, h) {
     const vin = L ? L.inputs(30, DUR) : ['-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${DUR.toFixed(3)},format=rgb24`];
     const ai = L ? L.count : 1;
     await run(ff, ['-n', '-hide_banner', ...vin, '-i', path.relative(OUT_DIR, wavPath),
-      ...(L ? ['-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]'), '-map', '[v]'] : ['-map', '0:v', '-vf', `${subF(assName)},${TOYUV}`]), '-map', ai + ':a',
+      ...(L ? ['-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]', 30, DUR), '-map', '[v]'] : ['-map', '0:v', '-vf', `${subF(assName)},${TOYUV}`]), '-map', ai + ':a',
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', DUR.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf');
     console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
     return;
@@ -939,7 +1067,7 @@ async function layers(ff, w, h) {
     if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: small, video: true }));
     const L = await layers(ff, W, H);
     await run(ff, ['-n', '-hide_banner', ...L.inputs(FPS, DUR), '-i', path.relative(OUT_DIR, wavPath),
-      '-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]'), '-map', '[v]', '-map', L.count + ':a',
+      '-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]', FPS, DUR), '-map', '[v]', '-map', L.count + ':a',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '120', '-bf', '2', ...COLOR, '-c:a', 'aac', '-b:a', '320k', '-t', DUR.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
     await run(ff, ['-n', '-hide_banner', '-i', master, '-map', '0:v', '-map', '0:a', '-vf', 'scale=1920:1080:flags=lanczos',
       '-c:v', 'libx264', '-preset', 'fast', '-crf', '19', ...COLOR, '-c:a', 'copy', '-movflags', '+faststart', small], OUT_DIR, '1080p');

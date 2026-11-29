@@ -1,4 +1,4 @@
-Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.3.0.0 · Build 56 · 2026-11-29
+Lyricster · Regelwerk-Vorschlag Lyricvideos · v0.3.1.0 · Build 57 · 2026-11-29
 Zum Übernehmen ins Regelwerk (Tabelle «My Working Standards v1.2.xlsx», Blatt «Rules»). Stand 29.11.2026, ersetzt die Fassung vom 28.11.2026.
 Alles andere (Kopfzeile, Changelog, RoadMap, Inter, Knöpfe, Update) gilt wie für jedes Projekt.
 
@@ -42,7 +42,8 @@ Gestaltung (Standard, pro Song anpassbar)
 - Effekte folgen den echten Spuren, wenn Stems da sind: Kick pumpt, Snare ruckt, Becken blitzen am Rand, Drops geben eine Druckwelle, Gesang lässt den Glow atmen, Chugs rucken seitlich; Tempowechsel kommen aus der Click-Spur; Screams Wort für Wort
 - Jede Zeile tritt anders auf und ab, nie zweimal derselbe Effekt hintereinander
 - Steigerung bis zum Schluss: Pulsieren auf die Kick, Wackeln, Glitch und Blitze nehmen über den Song zu; ruhige Teile (Clean) bleiben bewusst ruhig
-- Instrumentalteile bleiben leer
+- Instrumentalteile bleiben leer (ohne Text; Atmosphäre wie Nebel, Glut, Asche darf weiterlaufen)
+- Atmosphäre-Ebenen (Nebel, Glut, Asche) pro Song und Songteil im Drehbuch; Glut reagiert auf Drops. Zurückhaltend dosieren, der Text bleibt immer lesbar
 - Beats werden aus der Audiodatei gelesen, Effekte sitzen auf dem Takt. Tempo-Messung bei Metal: halbes Tempo ist der häufigste Fehler, @bpm im Text gilt
 
 Werkzeuge
