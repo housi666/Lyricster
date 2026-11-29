@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.2.5.1 · Build 43 · 2026-11-29
+Lyricster · Changelog · v0.2.5.2 · Build 44 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.5.2 · Build 44 · 29.11.2026 16:40
+- Wunsch Housi: Testrender auch ohne alle Zeilen. Prüfbilder, Entwurf 720p und Final gehen jetzt ab der ersten getippten Zeile; der Renderer nimmt nur Zeilen mit Anfang und Ende, die übrigen bleiben leer. Die Nummer jeder Zeile bleibt die aus dem ganzen Text, damit die Effekte gleich aussehen wie später mit vollem Timing
+- Die Projektansicht zeigt, wie viele Zeilen getippt sind und dass nur diese gerendert werden; ohne getippte Zeile gibt es eine klare Meldung
+- Renderer: ffmpeg-Pfad aus LYR_FFMPEG wird absolut gemacht (ein relativer Pfad brachte beim Prüfbild den Renderer zum Absturz; die App gibt den Pfad ohnehin absolut)
+- Getestet mit einer Kopie von Scheissegal mit 20 von 76 getippten Zeilen: Effektdatei und Prüfbilder bei 30 und 60 s; ohne getippte Zeile Meldung statt Absturz
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.5.2-Build44.exe (180 MB, SHA-256 69cd32bf…f1cb5a); Build 43 automatisch in den Papierkorb
 
 v0.2.5.1 · Build 43 · 29.11.2026 16:26
 - Fix (Meldung Housi, Bildschirmfoto): Im neuen Songordner F:\Wilercloud\Musik\Selfmade\Scheissegal\Lyric Video heisst die Zeilendatei «Housi - Scheissegal.txt». Lyricster suchte nur «Scheissegal.txt», zeigte deshalb keinen Text, und «Text anlegen» legte eine leere Vorlage Scheissegal.txt daneben
