@@ -1,4 +1,4 @@
-Lyricster · v0.3.0.0 · Build 56 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.3.1.0 · Build 57 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -43,6 +43,8 @@ FAHRPLAN
 [x] App Phase E Teil 1 (Build 54): fertiges Video ohne Magix mit Standbild als Hintergrund, echte Transparenz, Text hinter dem Vordergrund über die Tiefenkarte (Drehbuch «tiefe»), Video 4K60 und 1080p mit Ton, Prüfbilder und Entwurf mit Hintergrund. Ursprünglicher Eintrag: Ausgangswerte aus Housis Magix-Test 29.11.2026 (Scheissegal_Hintergrund + Tiefenkarte): Spuren Hintergrund / Textspur Black Box 90/80 / Tiefenkarte als Schwarz/Weissmaske / Hintergrund-Kopie; Schwellwert Video 1 = 60, Video 2 = 76, Video-Level 100 (55/75 verschluckt Wörter, 65/85 zeigt kaum etwas). Regel: Zeilen höchstens anschneiden, nie ganz verdecken (ausser Nachbilder und Effekte)
 [ ] Housi rendert Scheissegal als Video 4K60 aus Lyricster und vergleicht mit Magix
 [ ] Phase E Rest: Zeilen nie ganz verdecken (Regel automatisch prüfen und Zeile anheben), Video als Hintergrund, langsamer Zoom und Parallax (optional pro Song), Grafikkarte beim Kodieren (NVENC/AMF) prüfen
+[x] App Phase E2 Teil 1 (Build 57): Atmosphäre-Ebenen Nebel, Glut/Funken (Schwall bei Drops), Asche; pro Ebene Stärke, Lage hinter/vor dem Text, Songteile; Drehbuch «atmo» (Idee Housi 29.11.2026: vorgefertigte animierte Ebenen statt Video)
+[ ] Phase E2 Rest: fliegende Silhouetten (Krähen, Fledermäuse, Blätter), Regen, Schnee, durchlaufende Schatten; Lage auch «nach Tiefenkarte» (zwischen Hintergrund und Vordergrund); Reaktion auf Kick und Breakdown. Echtes Feuer und Wasser nur mit lizenzierten Videoclips
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
 EIGENE EINTRÄGE

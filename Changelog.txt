@@ -1,5 +1,14 @@
-Lyricster · Changelog · v0.3.0.0 · Build 56 · 2026-11-29
+Lyricster · Changelog · v0.3.1.0 · Build 57 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.1.0 · Build 57 · 29.11.2026 21:04
+- Phase E2 Teil 1 (Idee Housi: vorgefertigte animierte Ebenen wie Nebel, Feuer, Wasser, fliegende Objekte statt Video): Atmosphäre-Ebenen Nebel, Glut/Funken, Asche. Nur im Video mit Hintergrund (Prüfbilder, Entwurf, Video 4K60); die Textspur für Magix bleibt ohne
+- Nebel: Rauschtextur 640x360 (weich, gespiegelt gekachelt), zwei Lagen ziehen verschieden schnell (16 und 7 px/s), überlagert; gewichtet mit der Tiefenkarte (Ferne dichter) und gegen unten; Stärke pro Songteil als ffmpeg-Ausdruck mit 2 s weichem Ein- und Ausblenden; auf Zielgrösse hochgerechnet und eingeblendet
+- Glut und Asche: Teilchen als eigene Effektdateien (<Song>_Atmo_hinten.ass, <Song>_Atmo_vorne.ass), libass wie der Text; Glut steigt mit Pendeln auf, mit orangem Schein; bei jedem Drop der Effekt-Spur ein Schwall Funken von unten (ohne Stems am Anfang jedes gewählten Teils); Asche fällt langsam und pendelt
+- Reihenfolge der Ebenen: Hintergrund, Atmosphäre hinten, Text, Vordergrund aus der Tiefenkarte, Atmosphäre vorne
+- Drehbuch «atmo»: {nebel|glut|asche: {an, staerke 0 bis 100, lage hinten|vorne, teile}}; App: Abschnitt «Atmosphäre» im Drehbuch; Claude kennt das Feld
+- Getestet an der Kopie von Scheissegal: Prüfbilder 0:15,5 und 0:40 (Nebel hinter dem Text über Wald und Strasse, Glut, Asche), ganzer Entwurf 720p mit allen drei Ebenen (7145 Bilder, rund 5 Minuten Rechenzeit, Nebel am Boden statt am Himmel nach zwei Anpassungen); Speichern mit Unsinn-Eingabe ergibt Standardwerte
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.1.0-Build57.exe (SHA-256 daf2ff92…2318d6); Build 56 automatisch in den Papierkorb
 
 v0.3.0.0 · Build 56 · 29.11.2026 20:18
 - Wunsch Housi (Bildschirmfoto StageMate v0.6.14): «so bunt wie StageMate, und auch das Logo bunt». Übernommen aus StageMate (app.css, nur gelesen): pro Bereich eine Farbe (--sec), Kacheln im Dunkelmodus mit Verlauf von 15 % auf 4 % der Farbe, Rand 32 %, farbiger Schein; im Hellmodus 7 % Tönung. Überschriften der Bereiche mit leuchtendem Farbbalken. Farben: Ordner #7d8296, Audio #1ba3a8, Text und Timing #2a6bff, Effekte #9040f0, Video und Textspur #ff2d78, Bilder #e8a33d, Videos #22b04a; Projektkarten wechseln durch die Farben; Claude-Leiste violett; Kopfleiste mit goldenem Verlauf

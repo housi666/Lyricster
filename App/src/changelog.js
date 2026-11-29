@@ -1,8 +1,13 @@
-// Lyricster · v0.3.0.0 · Build 56 · 2026-11-29
+// Lyricster · v0.3.1.0 · Build 57 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.1.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Atmosphäre im Video: Nebel zieht in Schwaden durchs Bild (in der Ferne und am Boden dichter), Glut und Funken steigen auf und schiessen bei Drops hoch, Asche rieselt' },
+    { type: 'neu', text: 'Im Drehbuch unter «Atmosphäre» pro Ebene: ein oder aus, Stärke, hinter oder vor dem Text, und in welchen Songteilen (leer = ganzer Song). Ein- und Ausblenden geschieht weich' },
+    { type: 'besser', text: 'Claude kann die Atmosphäre im Chat einstellen' }
+  ] },
   { version: '0.3.0.0', date: '2026-11-29', items: [
     { type: 'besser', text: 'Lyricster ist bunt wie StageMate: Jeder Bereich der Projektansicht hat seine Farbe (Ordner grau, Audio türkis, Text und Timing blau, Effekte violett, Video und Textspur pink, Bilder gold, Videos grün), die Kacheln sind darin getönt und leuchten leicht' },
     { type: 'besser', text: 'Der Schriftzug LYRICSTER verläuft bunt von Gold über Pink und Violett zu Blau und Türkis, oben und auf dem Startbildschirm' },

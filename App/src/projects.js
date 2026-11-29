@@ -1,4 +1,4 @@
-// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
+// Lyricster · v0.3.1.0 · Build 57 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -265,6 +265,16 @@ function setFx(id, patch, APP) {
   if ('logo' in p) next.logo = !!p.logo;
   if ('ereignisse' in p) next.ereignisse = !!p.ereignisse;
   if ('mittig' in p) next.mittig = !!p.mittig;
+  // Atmosphäre (Phase E2): {nebel, glut, asche} je {an, staerke 0..100, lage hinten|vorne, teile [Songteile]}
+  if ('atmo' in p) {
+    const src = p.atmo && typeof p.atmo === 'object' ? p.atmo : {}, out = {};
+    const n = (v, d) => Number.isFinite(Number(v)) && String(v).trim() !== '' ? Math.round(Math.min(100, Math.max(0, Number(v)))) : d;
+    for (const [k, d] of Object.entries({ nebel: { staerke: 50, lage: 'hinten' }, glut: { staerke: 50, lage: 'vorne' }, asche: { staerke: 40, lage: 'vorne' } })) {
+      const o = src[k]; if (!o || typeof o !== 'object') continue;
+      out[k] = { an: !!o.an, staerke: n(o.staerke, d.staerke), lage: o.lage === 'vorne' || o.lage === 'hinten' ? o.lage : d.lage, teile: list(o.teile) };
+    }
+    next.atmo = out;
+  }
   // Tiefe (Phase E): false = aus, sonst {von, bis} in Prozent der Helligkeit der Tiefenkarte
   if ('tiefe' in p) {
     const t = p.tiefe;
