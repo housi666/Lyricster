@@ -1,4 +1,4 @@
-/* Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+/* Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -233,3 +233,16 @@ body.chat-on.rbar-on #chat { bottom:52px; }
 .ch-ok { --c:#2ee66b; } .ch-no, #ch-stop { --c:#ff4d4d; } #ch-send { --c:#b48cff; } .ch-login { --c:#d4af37; } .ch-recheck { --c:#9aa0b4; }
 #ch-status { border-bottom:1px solid var(--line); padding-bottom:6px; } #ch-status .row { margin-top:6px; }
 #ch-input { font-size:13.5px; resize:none; }
+
+/* Lautstärke (Housi 29.11.2026): Regler in der Kopfleiste */
+.vol { display:inline-flex; align-items:center; gap:8px; padding:4px 10px; border:1px solid var(--line); border-radius:12px; color:var(--soft); font-size:12px; user-select:none; }
+#vol-ico { font-weight:600; color:var(--fg); min-width:38px; } #vol-val { min-width:38px; text-align:right; font-variant-numeric:tabular-nums; }
+#vol { -webkit-appearance:none; appearance:none; width:110px; height:6px; border-radius:3px; cursor:pointer;
+       background:linear-gradient(90deg, var(--acc) var(--p, 100%), var(--line) var(--p, 100%)); }
+#vol::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--acc); border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.5); }
+#vol:focus-visible { outline:2px solid var(--acc); outline-offset:4px; }
+header > button, header > .seg, header .badge { flex-shrink:0; white-space:nowrap; }
+header .vol { flex-shrink:0; }
+#vol { width:110px; }
+@media (max-width:1050px) { #vol-val { display:none; } #vol { width:80px; } }
+header { flex-wrap:wrap; row-gap:6px; }

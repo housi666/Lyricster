@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.2 · Build 41 · 2026-11-29
+// Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -239,6 +239,25 @@
     $('b-home').hidden = view === 'start';
   }
   $('b-home').onclick = () => show('start');
+
+  // ---------- Lautstärke (Housi 29.11.2026): ein Regler für alle Wiedergaben, bleibt gespeichert ----------
+  // Videos in der App (auch später eingefügte) und das TapTool im Rahmen (per Nachricht)
+  let volume = settings.volume ?? 100, volT = 0;
+  const applyVolume = () => {
+    $('vol').value = volume; $('vol-val').textContent = volume + ' %';
+    $('vol').style.setProperty('--p', volume + '%');
+    $('vol-ico').textContent = volume === 0 ? 'Stumm' : 'Ton';
+    document.querySelectorAll('video, audio').forEach(v => { v.volume = (volume / 100) ** 2; });
+    const f = $('tv-frame'); if (f && f.contentWindow) f.contentWindow.postMessage({ lyrVolume: volume }, '*');
+  };
+  $('vol').addEventListener('input', () => { volume = Number($('vol').value); applyVolume(); clearTimeout(volT); volT = setTimeout(async () => { settings = await window.lyr.setting('volume', volume); }, 300); });
+  $('vol').addEventListener('dblclick', () => { volume = 100; applyVolume(); window.lyr.setting('volume', 100); });
+  document.addEventListener('play', e => { if (e.target.matches && e.target.matches('video, audio')) e.target.volume = (volume / 100) ** 2; }, true);
+  $('tv-frame').addEventListener('load', applyVolume);
+  applyVolume();
+  // Kopfleiste kann in schmalen Fenstern umbrechen: Höhe für die Claude-Leiste bereitstellen
+  const hdr = document.querySelector('header');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px')).observe(hdr);
   window.LYR_UI = { $, el, btn, openModal, closeModal, toast, show, INFO, onModalClose: fn => { onClose = fn; } };
   window.dispatchEvent(new Event('lyr-ready'));
 })();

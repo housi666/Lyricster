@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -27,7 +27,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, claudePath: '', window: null, projects: null, lastVersion: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -157,6 +157,7 @@ ipcMain.handle('app:setting', (_e, key, value) => {
   if (key === 'theme' && !['system', 'light', 'dark'].includes(value)) value = 'system';
   if (key === 'autoUpdate') value = !!value;
   if (key === 'hud') value = HUD_STEPS.includes(Number(value)) ? Number(value) : 100;
+  if (key === 'volume') value = Number.isFinite(Number(value)) ? Math.round(Math.min(100, Math.max(0, Number(value)))) : 100;
   settings[key] = value; saveSettings();
   if (key === 'theme') applyTheme();
   if (key === 'hud') applyHud();
@@ -281,7 +282,7 @@ ipcMain.handle('tap:url', safe(async (id, newText) => {
     const r = await net.fetch(`http://127.0.0.1:${tapPort}/api/newtext?song=${encodeURIComponent(id)}`, { method: 'POST' });
     if (!r.ok) throw new Error(await r.text());
   }
-  const q = new URLSearchParams({ id, song: s.name }); if (newText) q.set('text', '1');
+  const q = new URLSearchParams({ id, song: s.name, vol: String(settings.volume ?? 100) }); if (newText) q.set('text', '1');
   return { url: `http://127.0.0.1:${tapPort}/Tools/tap.html?${q}` };
 }));
 
