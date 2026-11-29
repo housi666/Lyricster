@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
 // Baut den Installer: liest Version und Build aus src/version.js, setzt sie in package.json, prüft Symbol und ffmpeg,
 // ruft electron-builder (NSIS) auf und legt das Setup in Versionen ab. Nur die neueste Version bleibt (ältere in den Papierkorb).
 // Start: «bauen.bat» im Projektordner (Doppelklick) oder  node tools/bauen.js
@@ -39,6 +39,17 @@ if (!fs.existsSync(path.join(ffDst, 'ffmpeg.exe'))) {
   const lic = path.join(path.dirname(found), '..', 'LICENSE'); if (fs.existsSync(lic)) fs.copyFileSync(lic, path.join(ffDst, 'LICENSE.txt'));
   console.log('kopiert aus ' + found);
 } else console.log('vendor/ffmpeg/ffmpeg.exe vorhanden');
+
+step('pdf.js (PDF-Import im Schreibwerkzeug)');
+// nur die zwei nötigen Dateien und die Lizenz nach vendor/pdfjs; im Installer resources\pdfjs, ausserhalb des App-Archivs
+{
+  const src = path.join(APPDIR, 'node_modules', 'pdfjs-dist'), dst = path.join(APPDIR, 'vendor', 'pdfjs');
+  if (!fs.existsSync(path.join(src, 'legacy', 'build', 'pdf.min.mjs'))) fail('pdf.js fehlt: im Ordner App «npm install» ausführen');
+  fs.mkdirSync(dst, { recursive: true });
+  for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) fs.copyFileSync(path.join(src, 'legacy', 'build', f), path.join(dst, f));
+  fs.copyFileSync(path.join(src, 'LICENSE'), path.join(dst, 'LICENSE.txt'));
+  console.log('pdf.js ' + require(path.join(src, 'package.json')).version + ' kopiert');
+}
 
 step('Rechtstexte');
 for (const [src, dst] of [['Lyricster – Nutzungsbedingungen.txt', 'Nutzungsbedingungen.txt'], ['Lyricster – Datenschutzerklärung.txt', 'Datenschutzerklaerung.txt']]) {

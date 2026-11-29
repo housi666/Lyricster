@@ -1,4 +1,4 @@
-// Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
+// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -65,6 +65,7 @@ function parseText(file) {
     if (!l || l.startsWith('//')) continue;
     if (l.startsWith('@audio ')) { audio = l.slice(7).trim(); continue; }
     if (l.startsWith('@bpm ')) { bpm = Number(l.slice(5)) || null; continue; }
+    if (l.startsWith('@')) continue;   // weitere Kopfangaben (@datum, @stimmung, @kuenstler) sind kein Songtext
     if (l.startsWith('#')) { sections++; names.push(l.slice(1).trim()); continue; }
     lines++;
   }
@@ -302,6 +303,29 @@ function setTextFile(id, file, APP) {
   return status(id);
 }
 function textPath(id) { const s = status(id); return s && s.text ? path.join(s.dir, s.text.file) : null; }
+// Schreibwerkzeug (Build 60): Zeilendatei lesen und speichern. Speichern sichert vorher (Sicherung/) und verweigert, wenn die
+// Datei seit dem Laden ausserhalb geändert wurde (TapTool, Claude, Editor), damit nichts verloren geht
+function readLineText(id) {
+  const e = need(id), s = status(id), f = textPath(id);
+  if (f && fs.existsSync(f)) { const st = fs.statSync(f); return { file: path.basename(f), text: fs.readFileSync(f, 'utf8').replace(/^﻿/, ''), mtime: st.mtimeMs, exists: true }; }
+  const audio = s.audio ? '@audio ' + s.audio.file.replace(/^@[0-9a-f]{6}\//, '') + '\n' : '';
+  return { file: nameOf(e) + '.txt', text: `${audio}@bpm ${s.audio && s.audio.bpm ? s.audio.bpm : ''}\n\n# Chorus 1\n`, mtime: 0, exists: false };
+}
+function saveLineText(id, text, baseMtime, APP) {
+  const e = need(id), name = nameOf(e), cur = textPath(id), f = cur || path.join(e.dir, name + '.txt');
+  let eol = '\r\n';
+  if (fs.existsSync(f)) {
+    const st = fs.statSync(f), old = fs.readFileSync(f, 'utf8');
+    if (baseMtime && Math.abs(st.mtimeMs - baseMtime) > 2) throw new Error('Die Zeilendatei wurde inzwischen ausserhalb geändert (z. B. im TapTool oder von Claude). Lade den Text neu, bevor du speicherst.');
+    if (!/\r\n/.test(old) && /\n/.test(old)) eol = '\n';
+    const bdir = path.join(e.dir, 'Sicherung'); fs.mkdirSync(bdir, { recursive: true });
+    fs.copyFileSync(f, path.join(bdir, path.basename(f, '.txt') + '_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt'));
+  }
+  const body = String(text).replace(/\r\n?/g, '\n').replace(/\n/g, eol);
+  const tmp = f + '.tmp'; fs.writeFileSync(tmp, body, 'utf8'); fs.renameSync(tmp, f);
+  if (!cur) { try { writeProject(id, { textFile: path.basename(f) }, APP); } catch (_) {} }
+  return { status: status(id), mtime: fs.statSync(f).mtimeMs, file: path.basename(f) };
+}
 // Weitere Ordner (nur lesen)
 function addFolder(id, dir) {
   const e = need(id), d = checkDir(dir);
@@ -493,5 +517,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

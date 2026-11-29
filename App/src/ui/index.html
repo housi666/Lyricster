@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.0.0 · Build 56 · 2026-11-29 -->
+<!-- Lyricster · v0.3.4.0 · Build 60 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -77,6 +77,34 @@
   </aside>
 </main>
 
+<main id="write" class="view" hidden>
+  <div class="vhead">
+    <button id="wv-back">‹ Projekt</button>
+    <h1 id="wv-name"></h1>
+    <span class="grow"></span>
+    <button id="wv-import">Importieren …</button>
+    <button id="wv-repair">Aufräumen</button>
+    <button id="wv-claude">Claude räumt auf</button>
+    <button id="wv-save">Speichern</button>
+    <button id="wv-pdf">PDF</button>
+    <button id="wv-docx">DOCX</button>
+  </div>
+  <div class="dim small" id="wv-info"></div>
+  <div class="wgrid">
+    <div class="wedit">
+      <div class="wmeta">
+        <label>Künstler<input class="inp" id="wm-kuenstler" placeholder="Housi"></label>
+        <label>Datum<input class="inp" id="wm-datum" placeholder="TT.MM.JJJJ"></label>
+        <label>bpm<input class="inp" id="wm-bpm" placeholder="160"></label>
+        <label>Stimmung<input class="inp" id="wm-stimmung" placeholder="Dropped-A"></label>
+      </div>
+      <textarea id="wv-text" class="inp" spellcheck="false"></textarea>
+      <div class="dim small">Eine Zeile = eine Einblendung im Video. <b># Name</b> = Songteil (z. B. # Chorus 1). Leerzeile = neue Strophe auf dem Textblatt. Zeilen mit // sind Notizen. Getippte Zeiten bleiben an ihren Zeilen, solange der Zeilentext gleich bleibt. Strg+S speichert.</div>
+    </div>
+    <div class="wprev"><div class="sheet" id="wv-sheet"></div></div>
+  </div>
+</main>
+
 <main id="tap" class="view tapview" hidden>
   <div class="vhead">
     <button id="tv-back">‹ Projekt</button>
@@ -106,6 +134,7 @@
 <script src="shine.js"></script>
 <script src="projects.js"></script>
 <script src="claude.js"></script>
+<script src="write.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

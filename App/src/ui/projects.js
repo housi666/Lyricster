@@ -1,4 +1,4 @@
-// Lyricster · v0.3.3.0 · Build 59 · 2026-11-29
+// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -161,6 +161,7 @@ window.addEventListener('lyr-ready', () => {
     } else t.append(el('p', 'dim', 'Noch keine Zeilendatei (' + s.name + '.txt). Leg sie im TapTool an und füg deinen Liedtext ein.'));
     { const r = el('div', 'row');
       r.append(s.text ? btn('TapTool öffnen', 't-open', () => openTap(false)) : btn('Text anlegen und TapTool öffnen', 't-new', () => openTap(true)));
+      r.append(btn(s.text ? 'Text schreiben' : 'Text schreiben oder importieren', 't-write', () => window.dispatchEvent(new CustomEvent('lyr-write', { detail: s }))));
       if (!s.text && !s.audio) r.lastChild.disabled = true;
       t.append(r); }
     if (s.texts.length) { t.append(el('div', 'lbl', 'Textdateien im Ordner')); const ul = el('ul', 'flist'); s.texts.slice(0, 8).forEach(f => ul.append(el('li', null, f))); if (s.texts.length > 8) ul.append(el('li', 'dim', '… und ' + (s.texts.length - 8) + ' weitere')); t.append(ul); }
@@ -449,6 +450,7 @@ window.addEventListener('lyr-ready', () => {
     b.append(row);
   };
   // Claude hat etwas geändert: Projektansicht neu zeichnen
+  window.addEventListener('lyr-open-project', e => openProject(e.detail));
   window.addEventListener('lyr-refresh', e => { if (current && e.detail.id === current.id && e.detail.status) refresh(e.detail.status); });
   api.onProgress(p => toast('Kopiere ' + p.file + ' …'));
 
