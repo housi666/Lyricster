@@ -1,4 +1,4 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.2.9.2 · Build 53 · 2026-11-29
 // PreToolUse-Hook für Claude in der App (Phase D, Konzept.md Abschnitt 6). Claude Code ruft ihn vor jedem Werkzeug auf.
 // Regeln: lesen nur in den Ordnern des Songs; schreiben nur Drehbuch und Zeilendatei (vorher Sicherung);
 // Timing, Projektdatei, Audio, Renders nie; keine Kommandozeile, kein Internet, keine Unteragenten.
@@ -26,6 +26,8 @@ process.stdin.on('end', () => {
 
   if (tool.startsWith('mcp__lyricster__')) return answer('allow', 'Lyricster-Werkzeug');
   if (tool === 'TodoWrite' || tool === 'TaskCreate' || tool === 'TaskUpdate' || tool === 'TaskList') return answer('allow', 'Notizliste');
+  // ToolSearch lädt nur die Beschreibung von Werkzeugen (z. B. die Lyricster-Werkzeuge), es tut selbst nichts
+  if (tool === 'ToolSearch') return answer('allow', 'Werkzeuge nachladen');
 
   if (tool === 'Read' || tool === 'NotebookRead') {
     const p = abs(inp.file_path || inp.notebook_path);

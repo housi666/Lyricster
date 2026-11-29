@@ -1,5 +1,10 @@
-Lyricster · Changelog · v0.2.9.1 · Build 52 · 2026-11-29
+Lyricster · Changelog · v0.2.9.2 · Build 53 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.9.2 · Build 53 · 29.11.2026 19:23
+- Fix (Bildschirmfoto Housi, erster echter Lauf mit Claude 2.1.330, angemeldet): Claude Code lädt MCP-Werkzeuge erst über ToolSearch nach; der Rechte-Hook hat ToolSearch gesperrt, deshalb kam Claude nicht an status, pruefbilder und render. ToolSearch ist jetzt erlaubt (lädt nur Beschreibungen) und steht in --allowedTools; Bash bleibt gesperrt (getestet)
+- Anweisungen an Claude: Lyricster rendert bisher nur die Textspur auf Schwarz, der Hintergrund kommt mit Phase E (Housi fragte Claude nach dem Hintergrund)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.9.2-Build53.exe (SHA-256 5a79b754…881559); Build 52 automatisch in den Papierkorb
 
 v0.2.9.1 · Build 52 · 29.11.2026 18:39
 - Wunsch Housi: Lautstärkeregler. Oben in der Kopfleiste (0 bis 100 %, 5er-Schritte, Doppelklick = 100 %), gespeichert in den Einstellungen (volume). Gilt für alle Videos in der App (auch neu eingefügte, beim Abspielen gesetzt) und für das TapTool: Startwert über ?vol=, Änderungen per Nachricht an den Rahmen; im TapTool laufen Song und Latenz-Klicks über einen gemeinsamen Lautstärke-Knoten. Kurve quadratisch, damit der Regler sich gleichmässig anfühlt
