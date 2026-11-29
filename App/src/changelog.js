@@ -1,8 +1,12 @@
-// Lyricster · v0.2.9.0 · Build 51 · 2026-11-29
+// Lyricster · v0.2.9.1 · Build 52 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.9.1', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Lautstärkeregler oben in der Kopfleiste: gilt für Videos und Entwürfe in der App und für Song und Klicks im TapTool, bleibt gespeichert. Doppelklick setzt auf 100 %' },
+    { type: 'besser', text: 'Die Kopfleiste bricht in schmalen Fenstern in zwei Zeilen um, statt Knöpfe abzuschneiden' }
+  ] },
   { version: '0.2.9.0', date: '2026-11-29', items: [
     { type: 'neu', text: 'Claude in der App: Knopf «Claude» in der Projektansicht öffnet rechts ein Gespräch pro Song. Sag in Worten, was im Video anders werden soll; Claude stellt das Effekt-Drehbuch ein, macht Prüfbilder und schaut sie an' },
     { type: 'neu', text: 'Läuft über dein installiertes Claude Code mit deinem Abo. Ist es noch nicht angemeldet, öffnet «Bei Claude anmelden» die Anmeldung' },

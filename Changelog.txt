@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.2.9.0 · Build 51 · 2026-11-29
+Lyricster · Changelog · v0.2.9.1 · Build 52 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.9.1 · Build 52 · 29.11.2026 18:39
+- Wunsch Housi: Lautstärkeregler. Oben in der Kopfleiste (0 bis 100 %, 5er-Schritte, Doppelklick = 100 %), gespeichert in den Einstellungen (volume). Gilt für alle Videos in der App (auch neu eingefügte, beim Abspielen gesetzt) und für das TapTool: Startwert über ?vol=, Änderungen per Nachricht an den Rahmen; im TapTool laufen Song und Latenz-Klicks über einen gemeinsamen Lautstärke-Knoten. Kurve quadratisch, damit der Regler sich gleichmässig anfühlt
+- Getestet in der App (Kopie von Scheissegal): Einstellung gespeichert, TapTool-Adresse mit vol=40, Video-Lautstärke 0,16 bei 40 %, Anzeige «Stumm 0 %»; TapTool lädt und zeigt die Welle wie vorher. Gehört habe ich es nicht, bitte kurz mit Ton prüfen
+- Kopfleiste: Knöpfe schrumpfen nicht mehr, in schmalen Fenstern (unter rund 1100 px) bricht sie in zwei Zeilen um; die Claude-Leiste richtet sich nach der echten Höhe der Kopfleiste
+- RoadMap Zukunft: Implementierung Carbon Design (Housi), mit offenen Fragen (Vorbild oder Bibliothek, Abweichungen vom Regelwerk)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.9.1-Build52.exe (SHA-256 1d817fa8…4c6ea8); Build 51 automatisch in den Papierkorb
 
 v0.2.9.0 · Build 51 · 29.11.2026 18:10
 - Phase D: Claude in der App. Knopf «Claude» in der Projektansicht öffnet rechts eine Leiste mit dem Gespräch zum Song (Verlauf pro Song in %APPDATA%\Lyricster\Chats, «Neue Unterhaltung» leert ihn)
