@@ -40,6 +40,7 @@ FAHRPLAN
 [x] App Phase C2 Rest: Bass und Gitarre (Chugs, Vibration), Screams Wort für Wort aus der Gesangsspur, aktuelle Zeile mittig (Build 50). Phase C2 abgeschlossen
 [x] App Phase D: Claude in der App (Build 51): Gespräch pro Song, Rechte-Hook, Werkzeuge Status, Prüfbilder, Render mit Freigabe
 [ ] Housi meldet sich einmal in Claude Code an («Bei Claude anmelden») und probiert Claude in der App an Scheissegal aus
+[ ] App Phase E: fertiges Video ohne Magix (Hintergrund, Textspur, Tiefenkarte). Ausgangswerte aus Housis Magix-Test 29.11.2026 (Scheissegal_Hintergrund + Tiefenkarte): Spuren Hintergrund / Textspur Black Box 90/80 / Tiefenkarte als Schwarz/Weissmaske / Hintergrund-Kopie; Schwellwert Video 1 = 60, Video 2 = 76, Video-Level 100 (55/75 verschluckt Wörter, 65/85 zeigt kaum etwas). Regel: Zeilen höchstens anschneiden, nie ganz verdecken (ausser Nachbilder und Effekte)
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
 EIGENE EINTRÄGE
