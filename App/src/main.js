@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.4.2 · Build 41 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -26,7 +26,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null, projects: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, window: null, projects: null, lastVersion: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -137,10 +137,20 @@ const LINKS = {
   tiktok: 'https://www.tiktok.com/@housi_666',
   github: `https://github.com/${APP.repo}/releases`
 };
-ipcMain.handle('app:info', async () => ({ app: APP, changelog: CHANGELOG, legal: LEGAL, settings, hudSteps: HUD_STEPS, dark: nativeTheme.shouldUseDarkColors }));
+// Regelwerk E14: nach einem Update zeigt Lyricster beim ersten Start einmal die Neuheiten der neuesten Version
+let newsChecked = false, showNews = false;
+ipcMain.handle('app:info', async () => {
+  if (!newsChecked) {
+    newsChecked = true;
+    const now = APP.version + '/' + APP.build;
+    showNews = !!settings.lastVersion && settings.lastVersion !== now;   // Erstinstallation: nichts zeigen
+    if (settings.lastVersion !== now) { settings.lastVersion = now; saveSettings(); }
+  }
+  return { app: APP, changelog: CHANGELOG, legal: LEGAL, settings, hudSteps: HUD_STEPS, dark: nativeTheme.shouldUseDarkColors, showNews };
+});
 ipcMain.handle('app:ffmpeg', () => ffmpegInfo());
 ipcMain.handle('app:setting', (_e, key, value) => {
-  if (!(key in DEFAULTS) || key === 'window') return settings;
+  if (!(key in DEFAULTS) || key === 'window' || key === 'lastVersion' || key === 'projects') return settings;
   if (key === 'theme' && !['system', 'light', 'dark'].includes(value)) value = 'system';
   if (key === 'autoUpdate') value = !!value;
   if (key === 'hud') value = HUD_STEPS.includes(Number(value)) ? Number(value) : 100;

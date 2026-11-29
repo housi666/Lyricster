@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.4.2 · Build 41 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -147,6 +147,14 @@
   }
   function showChangelog() { openModal('Changelog', true).append(changelogTree()); }
   $('b-changelog').onclick = showChangelog;
+  // Regelwerk E14: Neuheiten nach einem Update (nur die neueste Version)
+  if (INFO.showNews && INFO.changelog.length) {
+    const v = INFO.changelog[0], b = openModal('Neu in Lyricster');
+    const box = el('div', 'cl news'); box.append(el('h3', null, 'v' + v.version + ' · Build ' + APP.build + ' · ' + v.date));
+    const ul = el('ul'); for (const it of v.items) { const li = el('li'); li.append(el('span', 'ty ' + it.type, it.type), document.createTextNode(it.text)); ul.append(li); }
+    const row = el('div', 'row end'); row.append(btn('Ganzer Changelog', 'news-all', showChangelog));
+    box.append(ul); b.append(box, row);
+  }
 
   // Rechtstexte mit zwei Reitern
   function showLegal(tab) {
