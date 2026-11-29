@@ -1,4 +1,4 @@
-// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
+// Lyricster · v0.2.8.0 · Build 50 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -198,18 +198,22 @@ window.addEventListener('lyr-ready', () => {
     const hook = field('Hook', fx.hook || '', 'Zeilen mit diesem Wort bekommen den Hook-Auftritt');
     const rot = field('Rote Wörter', (fx.rot || []).join(', '), 'mit Komma getrennt, z. B. Mässer, Bluet');
     const silben = field('Silbenzeilen im Schluss', (fx.silben || []).join(' | '), 'mit | getrennt; Bindestrich trennt Silben, z. B. so scheiss e-gal');
+    const wfw = field('Wort für Wort (Screams)', Array.isArray(fx.wortfuerwort) ? fx.wortfuerwort.join(', ') : (fx.wortfuerwort === 'aus' ? 'aus' : ''), 'leer = automatisch bei lauten Zeilen · Songteile mit Komma, z. B. Breakdown, Chorus 3 · aus = nie; braucht eine Gesangsspur');
     const logo = btn(fx.logo === false ? 'Logo am Anfang: aus' : 'Logo am Anfang: ein', 'tog fx-logo', () => { logo.classList.toggle('on'); logo.firstChild.textContent = logo.classList.contains('on') ? 'Logo am Anfang: ein' : 'Logo am Anfang: aus'; });
     logo.classList.toggle('on', fx.logo !== false);
     // Effekte aus den Stems (Phase C2b): Kick pumpt, Snare ruckt, Becken blitzt am Rand, Drop = Druckwelle, Glow atmet mit dem Gesang
-    const used = ['drums', 'snare', 'effekt', 'gesang'].filter(r => s.audios.some(f => s.roles[f] === r));
+    const used = ['drums', 'snare', 'effekt', 'gesang', 'bass', 'gitarre'].filter(r => s.audios.some(f => s.roles[f] === r));
     const evOn = fx.ereignisse !== false;
     const ev = btn('', 'tog fx-ev', () => { ev.classList.toggle('on'); ev.firstChild.textContent = evText(ev.classList.contains('on')); });
     const evText = on => 'Effekte aus den Stems: ' + (on ? 'ein' : 'aus');
     ev.textContent = evText(evOn); ev.classList.toggle('on', evOn); ev.disabled = !used.length;
-    const rowB = el('div', 'row'); rowB.append(logo, ev);
+    const mid = btn('', 'tog fx-mid', () => { mid.classList.toggle('on'); mid.firstChild.textContent = midText(mid.classList.contains('on')); });
+    const midText = on => 'Aktuelle Zeile in der Mitte: ' + (on ? 'ein' : 'aus');
+    mid.textContent = midText(fx.mittig !== false); mid.classList.toggle('on', fx.mittig !== false);
+    const rowB = el('div', 'row'); rowB.append(logo, ev, mid);
     box.append(grid, rowB, el('p', 'dim small', used.length
-      ? 'Benutzt werden die Spuren mit der Rolle ' + used.map(r => ({ drums: 'Drums (Kick, Snare, Becken)', snare: 'Snare', effekt: 'Effekt (Drops)', gesang: 'Gesang (Glow)' })[r]).join(', ') + '. Rollen stellst du unter Audio ein.'
-      : 'Keine Stems mit den Rollen Drums, Snare, Effekt oder Gesang: die Effekte folgen dem Beat aus dem Master.'));
+      ? 'Benutzt werden die Spuren mit der Rolle ' + used.map(r => ({ drums: 'Drums (Kick, Snare, Becken)', snare: 'Snare', effekt: 'Effekt (Drops)', gesang: 'Gesang (Glow, Wort für Wort)', bass: 'Bass (Chugs)', gitarre: 'Gitarre (Chugs, Vibration)' })[r]).join(', ') + '. Rollen stellst du unter Audio ein.'
+      : 'Keine Stems mit den Rollen Drums, Snare, Effekt, Gesang, Bass oder Gitarre: die Effekte folgen dem Beat aus dem Master.'));
     // Songteile: Art pro Teil (automatisch nach dem Namen oder fest)
     const names = [...new Set((s.text && s.text.names) || [])];
     const teile = {};
@@ -229,7 +233,7 @@ window.addEventListener('lyr-ready', () => {
     const row = el('div', 'row');
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
-      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), teile: t })));
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t })));
       toast('Drehbuch gespeichert');
     }));
     box.append(row);

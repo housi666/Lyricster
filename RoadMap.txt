@@ -1,4 +1,4 @@
-Lyricster · v0.2.7.0 · Build 49 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.2.8.0 · Build 50 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -37,7 +37,7 @@ FAHRPLAN
 [x] App Phase C2a: Beat-Raster aus der Click-Spur (Tempowechsel) und Effekt-Drehbuch pro Song (Build 48); Scheissegal mit Drehbuch weiterhin identisch mit B22
 [x] App Phase C2b: Ereignisse aus den Stems (Kick, Snare, Becken aus Drums; Snare-Spur; Drops aus Effekt; Gesang) mit Effekten (Build 49)
 [ ] Housi prüft einen Entwurf von Scheissegal mit Click und Stems und sagt, was zu viel oder zu wenig ist
-[ ] Später in C2: Bass und Gitarre (Chugs, Breakdowns), Wort-für-Wort bei Screams aus der Gesangsspur
+[x] App Phase C2 Rest: Bass und Gitarre (Chugs, Vibration), Screams Wort für Wort aus der Gesangsspur, aktuelle Zeile mittig (Build 50). Phase C2 abgeschlossen
 [ ] App Phase D: Claude in der App
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
 
@@ -51,6 +51,7 @@ Wichtig
 - Projekte (F10, Housi 2026-11-29): jeder Song ist ein frei gewählter Ordner, egal wo (zum Beispiel im Musikprojekt). Lyricster merkt sich nur die Liste, liest Unterordner mit, verschiebt und löscht nichts; Renders und Videos kommen in den Unterordner Render. Grund: Housi komponiert selbst und will alle Dateien eines Songs zusammenhalten
 - Spuren vom Song (F14, erledigt 29.11.2026): Housis Stems liegen im Ordner Tracks und passen auf den Cut-Master. Lyricster nutzt die Rollen Drums (Kick, Snare, Becken), Snare (SNARE BOMB), Effekt (BassDrop) und Gesang (VOCALS); Bass und Gitarre folgen
 - Tempowechsel (F13, erledigt 29.11.2026): Die Click-Spur von Scheissegal zeigt 160 bpm bis 1:55,5, 100 bpm bis 2:55,5, dann wieder 160 bpm; jeder vierte Klick betont (4/4). Lyricster nimmt jeden Klick als Schlag, sobald eine Audiodatei die Rolle Click hat. Housis Stems (Tracks) sind schon auf den Cut-Master angepasst (alle 4:02,5)
+- Layout (Housi 29.11.2026): Sind zwei Zeilen zu sehen (Hook oben, Doppelzeile), steht die aktuelle Zeile in der Mitte; was vorher kam, rückt nach oben. Drehbuch "mittig": false = altes Verhalten (nur für Vergleiche mit B22)
 - Renderformate (Housi 2026-11-29): Entwürfe brauchen kein 4K. «Entwurf 720p» (30 fps, mit Ton, rund 2,5 Minuten) zum Anschauen, «Final 4K60» für das fertige Video
 - Regelwerk P8 (Überschriften 44 px/700), P9 (Kopfzeilen), P20/P21/P28 (Projektkarten glänzend, Klick-Rückmeldung auf allen Klickflächen) umgesetzt (Build 40). Ausnahme P9: Housis Grafiken (Logo, Icon, Schriftzug als SVG) bleiben unverändert ohne Kopfzeile
 - Regelwerk-Entscheide Housi (29.11.2026, F12): P10 keine Funktionen.txt, weil noch nicht veröffentlicht (Repo trotzdem öffentlich) · O4 Akzentfarbe Gold · E14 nach einem Update beim ersten Start die Neuheiten zeigen · P21 Knöpfe bleiben wie Kreuzung (weisser Rand beim Klick)
@@ -74,7 +75,6 @@ F7 Regelwerk: «Regelwerk-Vorschlag Lyricvideos.txt» auf Stand 29.11.2026 gebra
 F8 Desktop-App Lyricster mit Installer, Import von Audio, Bildern und Videos und Claude als Assistent drin? (Idee Housi, 28.11.2026) → Konzept steht in Konzept.md (Electron, NSIS-Installer, Update über GitHub housi666/Lyricster, Varianten für Claude, fertiges Video ohne Chroma Key, Phasen A bis F). Entschieden (Housi, 28.11.2026): Claude über das Abo, Ziel ganz ohne Magix, Claude vor dem fertigen Video, Repo housi666/Lyricster öffentlich und Ordner als Git-Repo, Claude wählt Effekte nur aus (neue per Update). Offen: F8.5, F8.6, F8.8, F8.9
 
 ZUKUNFT
-- Wort-für-Wort-Animation bei Screams, Effekte auf Breakdowns
 - Überarbeitung der Farben und des Auftritts der App (Housi 29.11.2026: «das wirkt alles langweilig»). Ansatz: Gold als Akzent stärker einsetzen, Flächen mit mehr Tiefe (Verläufe, Glanz, Licht wie im Video), Projektkarten mit Hintergrundbild des Songs, lebendigere Fortschritts- und Render-Anzeigen. Vorher Vorschläge als Bildschirmfotos zur Auswahl; Regelwerk O1 (Layoutraster, Komponenten) dabei mitdenken
 
 ERLEDIGT
