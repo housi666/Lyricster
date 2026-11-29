@@ -1,8 +1,12 @@
-// Lyricster · v0.2.4.1 · Build 40 · 2026-11-29
+// Lyricster · v0.2.4.2 · Build 41 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.2.4.2', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Nach einem Update zeigt Lyricster beim ersten Start, was neu ist' },
+    { type: 'besser', text: 'Akzentfarbe von Lyricster ist Gold (Name in der Kopfzeile, Hervorhebungen, Rahmen beim Überfahren)' }
+  ] },
   { version: '0.2.4.1', date: '2026-11-29', items: [
     { type: 'besser', text: 'Nach Regelwerk: grosse Überschriften, glänzende Projektkarten, Klick-Rückmeldung auch auf Prüfbildern und Changelog-Zeilen' },
     { type: 'intern', text: 'Regelwerk (Rev. 52) geprüft: Kopfzeilen in allen Dateien, RoadMap mit erledigten Phasen' }

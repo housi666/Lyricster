@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.2.4.1 · Build 40 · 2026-11-29
+Lyricster · Changelog · v0.2.4.2 · Build 41 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.2.4.2 · Build 41 · 29.11.2026 01:39
+- F12 entschieden (Housi): P10 keine Funktionen.txt, weil Lyricster noch nicht veröffentlicht ist; O4 Akzentfarbe Gold; E14 Neuheiten nach Update; P21 Knöpfe bleiben wie Kreuzung
+- Neu: Akzentfarbe Gold (#d4af37 dunkel, #a8831f hell): Name in der Kopfzeile, Rahmen beim Überfahren der Projektkarten, Fokus- und Eingaberahmen, Überschrift der Neuheiten
+- Neu (E14): Nach einem Update zeigt Lyricster beim ersten Start einmal die neueste Version aus dem Changelog, mit Knopf «Ganzer Changelog». Bei einer Erstinstallation erscheint nichts
+- Regelwerk-Vorschlag Lyricvideos.txt auf Stand 29.11.2026 gebracht (Songordner, Renderformate, nie überschreiben, App, Abweichungen P18, E15, P21, P10, O4) und Housi als Prompt für Claude gegeben (F7)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.2.4.2-Build41.exe (180 MB, SHA-256 8c163522…d21145); Build 40 automatisch in den Papierkorb
 
 v0.2.4.1 · Build 40 · 29.11.2026 01:31
 - Regelwerk geprüft (Rules\Regelwerk.md, Rev. 52, Punkt für Punkt). Eingehalten: P15, E2, E3/P26, O5, P1, P14, P23, P2, P3, P12, E14, E12, E13, P19, P29, P25, E1, E5, E8, E9, P30, O2. Bewusste, von Housi freigegebene Abweichungen: P18 (HUD-Grösse statt Mausrad-Zoom) und E15 (nur neueste Version behalten)
