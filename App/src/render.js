@@ -1,4 +1,4 @@
-// Lyricster · v0.2.7.0 · Build 49 · 2026-11-29
+// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
 // Render-Warteschlange (Phase C): startet Tools/render.js mit dem Node der App, liest den Fortschritt, bricht ab,
 // prüft das Ergebnis (Bildanzahl, Länge, Schwarz auf Y=16). Ein Auftrag nach dem anderen.
 'use strict';
@@ -40,8 +40,10 @@ function next() {
   if (j.audio) args.push('--audio', j.audio);
   if (j.click) args.push('--click', j.click);
   if (j.stems) args.push('--stems', JSON.stringify(j.stems));
+  if (j.bg) args.push('--bg', j.bg);                 // Phase E: fertiges Video mit Hintergrund
+  if (j.bg && j.depth) args.push('--depth', j.depth);
   if (j.kind === 'frames') args.push('--frames', j.times.join(','));
-  else { args.push('--build', 'B' + CFG.build); if (j.format === 'entwurf') args.push('--format', 'entwurf'); }
+  else { args.push('--build', 'B' + CFG.build); if (j.format === 'entwurf' || j.format === 'textspur') args.push('--format', j.format); }
   j.state = 'läuft'; j.started = Date.now(); j.message = 'Effektdatei wird berechnet …'; j.label = 'Effekte'; emit();
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', LYR_FFMPEG: CFG.ffmpeg, LYR_PROGRESS: '1' };
   child = spawn(process.execPath, args, { cwd: CFG.toolsRoot, env, windowsHide: true });
@@ -53,7 +55,7 @@ function next() {
       if (!isFinite(p)) return;   // ffmpeg meldet am Anfang time=N/A
       // Anteile: Textspur 4K60 ist der grösste Teil, Vorschau danach, Prüfbilder einzeln
       j.frac = j.kind === 'frames' ? j.frac : label === 'Entwurf' ? 0.04 + 0.96 * p : label === '4K60' ? 0.04 + 0.86 * p : 0.9 + 0.1 * p;
-      j.label = label === '4K60' ? 'Textspur 4K60' : label === 'Vorschau' ? 'Vorschau 1080p' : label === 'Entwurf' ? 'Entwurf 720p' : label;
+      j.label = label === '4K60' ? (j.files && j.files.video ? 'Video 4K60' : 'Textspur 4K60') : label === 'Vorschau' ? 'Vorschau 1080p' : label === '1080p' ? 'Video 1080p' : label === 'Entwurf' ? 'Entwurf 720p' : label;
       j.speed = speed;
       const el = (Date.now() - j.started) / 1000;
       j.eta = j.frac > 0.06 ? Math.max(0, el / j.frac - el) : null;
@@ -78,7 +80,7 @@ function next() {
     } else if (code === 0) {
       j.state = 'fertig'; j.frac = 1;
       j.message = j.kind === 'frames' ? j.times.length + ' Prüfbild(er) fertig' : 'Fertig, wird geprüft …';
-      if (j.kind === 'full' && j.files) { emit(); try { j.check = check(path.join(j.dir, 'Render', j.files.master), j.files.fps || 60); j.message = j.check.ok ? 'Fertig und geprüft' : 'Fertig, Prüfung mit Hinweisen'; } catch (e) { j.message = 'Fertig, Prüfung ging nicht: ' + e.message; } }
+      if (j.kind === 'full' && j.files) { emit(); try { j.check = check(path.join(j.dir, 'Render', j.files.master), j.files.fps || 60, !!j.files.video); j.message = j.check.ok ? 'Fertig und geprüft' : 'Fertig, Prüfung mit Hinweisen'; } catch (e) { j.message = 'Fertig, Prüfung ging nicht: ' + e.message; } }
     } else {
       // die eigentliche Meldung zeigen, nicht die technischen Zeilen darunter (at …, Node.js …, ^)
       const useful = log.split('\n').map(x => x.trim()).filter(x => x && !/^(at |Node\.js|\^|\w:\\.*:\d+$|\[)/.test(x) && !/^\s*if \(/.test(x));
@@ -90,7 +92,8 @@ function next() {
 }
 
 // Prüfung nach dem Render: Bildanzahl, Länge, Schwarz im ersten Bild auf Y=16 (Studio-Pegel, BT.709)
-function check(file, fps) {
+// video = mit Hintergrund (Phase E): dort gibt es kein reines Schwarz zu prüfen
+function check(file, fps, video) {
   const r = spawnSync(CFG.ffmpeg, ['-hide_banner', '-i', file, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-'], { windowsHide: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const err = r.stderr || '';
   const dm = err.match(/Duration: (\d+):(\d+):([\d.]+)/), fm = [...err.matchAll(/frame=\s*(\d+)/g)].pop();
@@ -102,8 +105,8 @@ function check(file, fps) {
   const ymin = Number(((y2.stderr || '').match(/YMIN=(\d+)/) || [])[1]);
   const expect = duration ? Math.round(duration * fps) : null;
   const okFrames = frames && expect ? Math.abs(frames - expect) <= 1 : false;
-  const okBlack = ymin === 16 && ymax === 16;
-  return { ok: okFrames && okBlack, frames, expectFrames: expect, duration, ymin, ymax, size: fs.statSync(file).size };
+  const okBlack = video || (ymin === 16 && ymax === 16);
+  return { ok: okFrames && okBlack, video: !!video, frames, expectFrames: expect, duration, ymin, ymax, size: fs.statSync(file).size };
 }
 
 module.exports = { setup, add, cancel, state, busy };

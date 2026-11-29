@@ -1,5 +1,5 @@
-// Lyricster · Renderer · v0.2.8.0 · Build 50 · 2026-11-29
-// Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
+// Lyricster · Renderer · v0.2.10.0 · Build 54 · 2026-11-29
+// Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
 //   node Tools/render.js Scheissegal                 ganze Textspur in 4K60 + Vorschau 1080p mit Ton
@@ -12,6 +12,9 @@
 //   --click <Datei>      Click-Spur: jeder Klick ein Schlag (Tempowechsel), lautere Klicks = Takt-Eins
 //   --stems <JSON>       Stems als {"drums":[…],"snare":[…],"effekt":[…],"gesang":[…],"bass":[…],"gitarre":[…]}
 //   --effekte <Datei>    Effekt-Drehbuch (Standard: <Songordner>/<Song>_Effekte.json, sonst Standardwerte)
+//   --bg <Bild>          Hintergrund: fertiges Video statt Textspur (Text mit echter Transparenz auf dem Bild)
+//   --depth <Bild>       Tiefenkarte (hell = nah): Vordergrund liegt über dem Text, Drehbuch "tiefe" {von, bis}
+//   --format textspur    trotz Hintergrund die Textspur auf Schwarz (für Magix)
 //   --build B39          Build im Dateinamen (Standard B22); gibt es die Datei schon, kommt -2, -3 … dazu
 //   Umgebung: LYR_FFMPEG = Pfad zu ffmpeg (App), LYR_PROGRESS=1 = Fortschritt als Zeilen «@@progress …» (App)
 //
@@ -27,7 +30,10 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth'].map(n => opt(n)).filter(v => typeof v === 'string'));
+// Phase E: fertiges Video mit Hintergrund (echte Transparenz statt Chroma Key) und Tiefenkarte (Text hinter dem Vordergrund)
+const BG_FILE = typeof opt('bg') === 'string' && fs.existsSync(opt('bg')) ? path.resolve(opt('bg')) : null;
+const DEPTH_FILE = BG_FILE && typeof opt('depth') === 'string' && fs.existsSync(opt('depth')) ? path.resolve(opt('depth')) : null;
 const DIR_ARG = typeof opt('dir') === 'string' ? path.resolve(opt('dir')) : null;
 const song = typeof opt('name') === 'string' ? opt('name') : DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
 const SONG_DIR = DIR_ARG || path.join(ROOT, 'Songs', song);
@@ -308,6 +314,15 @@ const FX = (() => { let f = {}; try { f = JSON.parse(fs.readFileSync(FX_FILE, 'u
   return { titel: song, logo: true, hook: song, rot: [], silben: [], teile: {}, stufen: {}, ...f }; })();
 const normTxt = x => String(x || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-zäöüéèàß' -]/g, '').replace(/\s+/g, ' ').trim();
 const MITTIG = FX.mittig !== false;   // aktuelle Zeile in der Mitte (Standard); "mittig": false = Verhalten bis Build 49
+// Tiefe (Phase E): "tiefe": {"von": 60, "bis": 76} in Prozent der Helligkeit der Tiefenkarte; darunter liegt der Text vorne,
+// darüber das Bild, dazwischen weicher Übergang. Werte wie Schwellwert Video 1/2 in Magix (Housis Test 29.11.2026: 60/76). "tiefe": false = aus
+const TIEFE = (() => {
+  if (!DEPTH_FILE || FX.tiefe === false) return null;
+  const t = FX.tiefe && typeof FX.tiefe === 'object' ? FX.tiefe : {};
+  const num = (v, d) => Number.isFinite(Number(v)) ? Number(v) : d;
+  const von = Math.min(99, Math.max(0, num(t.von, 60))), bis = Math.min(100, Math.max(von + 1, num(t.bis, 76)));
+  return { von, bis };
+})();
 const RED = (FX.rot || []).map(w => String(w).toLowerCase().replace(/[^a-zäöü]/g, ''));
 const isRed = w => RED.includes(w.toLowerCase().replace(/[^a-zäöü]/g, ''));
 const words = text => text.split(/\s+/).filter(Boolean);
@@ -842,6 +857,32 @@ const fontsRel = (() => { const r = path.relative(OUT_DIR, path.join(__dirname, 
 const subF = assName => `subtitles=${assName}:fontsdir=${fontsRel}`;
 const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
+// ---------- Ebenen für das fertige Video (Phase E) ----------
+// Einmal vorbereitet (Render/Ebenen): Hintergrund in Zielgrösse, und der Vordergrund = dasselbe Bild, ausgeschnitten mit der
+// Tiefenkarte (hell = nah). Pro Bild legt ffmpeg nur noch: Hintergrund → Text (libass, echte Transparenz) → Vordergrund.
+async function layers(ff, w, h) {
+  const dir = path.join(OUT_DIR, 'Ebenen'); fs.mkdirSync(dir, { recursive: true });
+  const fit = `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},setsar=1`;
+  const bg = path.join(dir, `hintergrund_${w}x${h}.png`), fg = path.join(dir, `vordergrund_${w}x${h}.png`);
+  await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', BG_FILE, '-vf', `${fit},format=rgb24`, '-frames:v', '1', '-update', '1', bg], OUT_DIR, 'Hintergrund');
+  let hasFg = false;
+  if (TIEFE) {
+    const lo = TIEFE.von * 2.55, span = Math.max(1, (TIEFE.bis - TIEFE.von) * 2.55);
+    await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', BG_FILE, '-i', DEPTH_FILE, '-filter_complex',
+      `[0:v]${fit},format=rgb24[b];[1:v]${fit},format=gray,lut=y='clip((val-${lo.toFixed(2)})*255/${span.toFixed(2)},0,255)'[m];[b][m]alphamerge,format=rgba`,
+      '-frames:v', '1', '-update', '1', fg], OUT_DIR, 'Vordergrund');
+    hasFg = true;
+  }
+  return {
+    count: hasFg ? 2 : 1,
+    inputs: (fps, dur) => [bg, ...(hasFg ? [fg] : [])].flatMap(f => ['-loop', '1', '-framerate', String(fps), '-t', dur.toFixed(3), '-i', f]),
+    // pre: Filter vor dem Text (z. B. Zeitversatz für Prüfbilder, mit Komma am Ende), post: danach (mit Komma am Anfang)
+    graph: (pre, assName, post) => hasFg
+      ? `[0:v]${pre}format=rgb24,${subF(assName)}[t];[1:v]${pre}format=rgba[f];[t][f]overlay=format=rgb${post}`
+      : `[0:v]${pre}format=rgb24,${subF(assName)}${post}`
+  };
+}
+
 (async () => {
   const assName = `${song}_Textspur.ass`, assFile = path.join(OUT_DIR, assName);
   console.log(`Lyricster Renderer · ${song} · ${LINES.length} Zeilen · ${timing.bpm} bpm, erster Schlag ${BEAT.phase.toFixed(3)} s · Länge ${cs(DUR * 1000)}`);
@@ -855,12 +896,19 @@ const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc'
   console.log(`Effektdatei: ${assName} (${st.events} Ereignisse, Text in ${st.used} von ${st.frames} Bildern)`);
   if (opt('ass')) return;
   const ff = findFfmpeg();
+  const FORMAT = typeof opt('format') === 'string' ? opt('format') : 'final';
+  // Mit Hintergrund (Phase E): Text direkt auf das Bild statt auf Schwarz; «textspur» erzwingt die Textspur für Magix
+  const withBg = !!BG_FILE && FORMAT !== 'textspur';
+  if (withBg) console.log('Hintergrund: ' + path.basename(BG_FILE) + (TIEFE ? ` · Tiefenkarte ${path.basename(DEPTH_FILE)} (Tiefe ${TIEFE.von} bis ${TIEFE.bis})` : ''));
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
+    const L = withBg ? await layers(ff, W, H) : null;
     for (const s of String(frames).split(',').map(Number)) {
       const f = Math.round(s * FPS), T = (f / FPS).toFixed(4), name = `bild_${s.toFixed(2).padStart(7, '0')}.png`;
-      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=0.05,format=rgb24`, '-vf', `setpts=PTS+${T}/TB,${subF(assName)},scale=1280:720`, '-frames:v', '1', '-update', '1', path.relative(OUT_DIR, path.join(dir, name))], OUT_DIR, name);
+      const out = path.relative(OUT_DIR, path.join(dir, name));
+      if (L) await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', ...L.inputs(FPS, 0.05), '-filter_complex', L.graph(`setpts=PTS+${T}/TB,`, assName, ',scale=1280:720'), '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
+      else await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=0.05,format=rgb24`, '-vf', `setpts=PTS+${T}/TB,${subF(assName)},scale=1280:720`, '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
     }
     console.log('Prüfbilder in ' + dir); return;
   }
@@ -868,15 +916,34 @@ const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc'
   // Gibt es die Datei schon, kommt -2, -3 … dazu: es wird nie etwas überschrieben
   const BUILD = typeof opt('build') === 'string' ? opt('build').replace(/[^A-Za-z0-9-]/g, '') : 'B22';
   // Entwurf (Housi 2026-11-29): schnell zum Anschauen, 720p mit 30 Bildern pro Sekunde, mit Ton, eine Datei
-  if (opt('format') === 'entwurf') {
+  const TOYUV = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
+  if (FORMAT === 'entwurf') {
     let sx = '';
     for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
     const draft = `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`;
-    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master: draft, fps: 30 }));
-    await run(ff, ['-n', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${DUR.toFixed(3)},format=rgb24`, '-i', path.relative(OUT_DIR, wavPath),
-      '-map', '0:v', '-map', '1:a', '-vf', `${subF(assName)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf');
+    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master: draft, fps: 30, video: withBg }));
+    const L = withBg ? await layers(ff, 1280, 720) : null;
+    const vin = L ? L.inputs(30, DUR) : ['-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${DUR.toFixed(3)},format=rgb24`];
+    const ai = L ? L.count : 1;
+    await run(ff, ['-n', '-hide_banner', ...vin, '-i', path.relative(OUT_DIR, wavPath),
+      ...(L ? ['-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]'), '-map', '[v]'] : ['-map', '0:v', '-vf', `${subF(assName)},${TOYUV}`]), '-map', ai + ':a',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', DUR.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf');
     console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
+    return;
+  }
+  // Fertiges Video (Phase E): 4K60 mit Ton und dazu 1080p mit Ton, beide mit Hintergrund. Nie überschreiben
+  if (withBg) {
+    let sx = '';
+    for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Video_4K60_${BUILD}${sx}.mp4`)) || fs.existsSync(path.join(OUT_DIR, `${song}_Video_1080p_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
+    const master = `${song}_Video_4K60_${BUILD}${sx}.mp4`, small = `${song}_Video_1080p_${BUILD}${sx}.mp4`;
+    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: small, video: true }));
+    const L = await layers(ff, W, H);
+    await run(ff, ['-n', '-hide_banner', ...L.inputs(FPS, DUR), '-i', path.relative(OUT_DIR, wavPath),
+      '-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]'), '-map', '[v]', '-map', L.count + ':a',
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '120', '-bf', '2', ...COLOR, '-c:a', 'aac', '-b:a', '320k', '-t', DUR.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
+    await run(ff, ['-n', '-hide_banner', '-i', master, '-map', '0:v', '-map', '0:a', '-vf', 'scale=1920:1080:flags=lanczos',
+      '-c:v', 'libx264', '-preset', 'fast', '-crf', '19', ...COLOR, '-c:a', 'copy', '-movflags', '+faststart', small], OUT_DIR, '1080p');
+    console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, small)}`);
     return;
   }
   let suffix = '';
