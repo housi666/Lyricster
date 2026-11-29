@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · Renderer · v0.2.5.0 · Build 42 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur: 3840x2160, 60 fps, weisser Text mit Glow auf Schwarz (Chroma Key in Magix).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -7,6 +7,8 @@
 //   node Tools/render.js Scheissegal --ass            nur die Effektdatei (.ass) schreiben
 //   --dir <Songordner>   Song aus einem frei gewählten Ordner (Name = Ordnername), sonst Songs/<Song>
 //   --format entwurf     schneller Entwurf 720p30 mit Ton statt 4K60 und Vorschau
+//   --name <Song>        Songname, wenn der Ordner anders heisst (Dateien <Song>_Timing.json usw.)
+//   --audio <Datei>      Haupt-Audio mit vollem Pfad (auch aus einem anderen Ordner)
 //   --build B39          Build im Dateinamen (Standard B22); gibt es die Datei schon, kommt -2, -3 … dazu
 //   Umgebung: LYR_FFMPEG = Pfad zu ffmpeg (App), LYR_PROGRESS=1 = Fortschritt als Zeilen «@@progress …» (App)
 //
@@ -22,9 +24,9 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio'].map(n => opt(n)).filter(v => typeof v === 'string'));
 const DIR_ARG = typeof opt('dir') === 'string' ? path.resolve(opt('dir')) : null;
-const song = DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
+const song = typeof opt('name') === 'string' ? opt('name') : DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
 const SONG_DIR = DIR_ARG || path.join(ROOT, 'Songs', song);
 const OUT_DIR = path.join(SONG_DIR, 'Render');
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -87,7 +89,7 @@ function findAudio(name) {
   }
   throw new Error('Audiodatei «' + name + '» nicht gefunden in ' + SONG_DIR);
 }
-const wavPath = findAudio(timing.audio);
+const wavPath = typeof opt('audio') === 'string' && fs.existsSync(opt('audio')) ? path.resolve(opt('audio')) : findAudio(timing.audio);
 
 // ---------- Beats aus der WAV ----------
 function analyse(file, bpm) {

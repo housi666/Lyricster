@@ -1,4 +1,4 @@
-Lyricster · v0.2.4.2 · Build 41 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.2.5.0 · Build 42 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -33,6 +33,7 @@ FAHRPLAN
 [x] App Phase B: Projekte und Import gebaut (Build 35): Projektliste mit Stand, neues Projekt, Import per Ziehen oder Knopf, Audio-Messung mit Tempo-Auswahl, Hintergrund und Tiefenkarte, Projektordner in den Einstellungen (2026-11-29)
 [x] App Phase B: Projekte als frei gewählte Songordner umgebaut (Build 38)
 [x] App Phase C1: TapTool und Renderer in der App (Build 39): TapTool als Ansicht für jeden Songordner, Prüfbilder, Entwurf 720p und Final 4K60 mit Fortschritt, Abbrechen und Prüfung. Textspur Scheissegal aus der App Byte für Byte identisch mit B22 (2026-11-29)
+[x] App: Ein Song aus mehreren Ordnern, Songname frei, Rollen für Audiodateien (Build 42, Housi 29.11.2026)
 [ ] App Phase C2: Renderer aufteilen in Engine und Effekt-Drehbuch pro Song (Voraussetzung für Claude in der App, Phase D); dazu Tempowechsel (F13): Beat-Raster pro Abschnitt statt einem festen Tempo, und Ereignisse aus MIDI und Stems (F14)
 [ ] App Phase D: Claude in der App
 [ ] Alpha: Scheissegal als erstes ganzes Lyricvideo
@@ -48,6 +49,7 @@ Wichtig
 - Renderformate (Housi 2026-11-29): Entwürfe brauchen kein 4K. «Entwurf 720p» (30 fps, mit Ton, rund 2,5 Minuten) zum Anschauen, «Final 4K60» für das fertige Video
 - Regelwerk P8 (Überschriften 44 px/700), P9 (Kopfzeilen), P20/P21/P28 (Projektkarten glänzend, Klick-Rückmeldung auf allen Klickflächen) umgesetzt (Build 40). Ausnahme P9: Housis Grafiken (Logo, Icon, Schriftzug als SVG) bleiben unverändert ohne Kopfzeile
 - Regelwerk-Entscheide Housi (29.11.2026, F12): P10 keine Funktionen.txt, weil noch nicht veröffentlicht (Repo trotzdem öffentlich) · O4 Akzentfarbe Gold · E14 nach einem Update beim ersten Start die Neuheiten zeigen · P21 Knöpfe bleiben wie Kreuzung (weisser Rand beim Klick)
+- Songs aus mehreren Ordnern (Housi 29.11.2026): Hauptordner, in den Lyricster schreibt (Text, Timing, Projektdatei, Render), plus beliebig viele weitere Ordner nur zum Lesen. Songname frei, Vorschlag bei «Lyric Video» u. ä. der übergeordnete Ordner. Jede Audiodatei hat eine Rolle (Master, Click, Drums, Snare, Bass, Gitarre, Gesang, Effekt, nicht verwenden); der Click ist der Kandidat für die Tempowechsel (F13)
 - Abweichung von Regelwerk E15 (Housi, 2026-11-29): In Versionen/ bleibt nur der neueste Installer, ältere kommen beim Bauen in den Papierkorb. Auf GitHub nimmt Housi alte Releases selbst herunter
 - Abweichung von Regelwerk P18 (Housi, 2026-11-28): kein Zoom per Mausrad und keine Skalierung mit dem Fenster. Das Fenster bleibt, wie Housi es zieht oder maximiert (Vollbild bleibt Vollbild); die Grösse der Oberfläche stellt Housi in Einstellungen > HUD-Grösse in Prozent ein (75 bis 200 %)
 - Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)

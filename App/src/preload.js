@@ -1,4 +1,4 @@
-// Lyricster · v0.2.4.0 · Build 39 · 2026-11-29
+// Lyricster · v0.2.5.0 · Build 42 · 2026-11-29
 // Schmale Schnittstelle zwischen Oberfläche und Hauptprozess (contextIsolation, kein Node in der Oberfläche)
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
@@ -19,6 +19,11 @@ contextBridge.exposeInMainWorld('lyr', {
     addDialog: () => ipcRenderer.invoke('prj:addDialog'),
     add: dirs => ipcRenderer.invoke('prj:add', dirs),
     remove: id => ipcRenderer.invoke('prj:remove', id),
+    setName: (id, name) => ipcRenderer.invoke('prj:setName', id, name),
+    audioRole: (id, rel, role) => ipcRenderer.invoke('prj:audioRole', id, rel, role),
+    addFolderDialog: id => ipcRenderer.invoke('prj:addFolderDialog', id),
+    removeFolder: (id, key) => ipcRenderer.invoke('prj:removeFolder', id, key),
+    drop: (id, paths) => ipcRenderer.invoke('prj:drop', id, paths),
     relink: id => ipcRenderer.invoke('prj:relink', id),
     reveal: id => ipcRenderer.invoke('prj:reveal', id),
     openFile: (id, rel) => ipcRenderer.invoke('prj:openFile', id, rel),
