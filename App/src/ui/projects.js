@@ -1,4 +1,4 @@
-// Lyricster · v0.2.10.0 · Build 54 · 2026-11-29
+// Lyricster · v0.3.0.0 · Build 56 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -9,6 +9,7 @@ window.addEventListener('lyr-ready', () => {
 
   const mmss = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const mediaUrl = (id, rel, thumb) => 'lyr-media://song/' + id + '/' + rel.split('/').map(encodeURIComponent).join('/') + (thumb ? '?thumb=1' : '');
+  const SEC = ['#e8a33d', '#ff2d78', '#9040f0', '#2a6bff', '#1ba3a8', '#22b04a'];   // Farben wie StageMate
   const chip = (text, cls) => el('span', 'chip' + (cls ? ' ' + cls : ''), text);
   async function call(p) { const r = await p; if (!r.ok) { toast(r.error || 'Fehler'); throw new Error(r.error); } return r.data; }
 
@@ -21,6 +22,7 @@ window.addEventListener('lyr-ready', () => {
     if (!list.length) grid.append(el('div', 'empty', 'Noch keine Projekte. Leg im Explorer für deinen Song einen Ordner an und füge ihn mit «Ordner hinzufügen» hinzu, oder zieh den Ordner hierher.'));
     for (const s of list) {
       const c = el('button', 'pcard' + (s.missing ? ' missing' : '')); c.dataset.id = s.id;
+      c.style.setProperty('--sec', SEC[list.indexOf(s) % SEC.length]);   // jede Karte in ihrer Farbe (wie StageMate)
       const chips = el('div', 'chips');
       if (s.missing) chips.append(chip('Ordner nicht gefunden', 'no'));
       else chips.append(
