@@ -1,5 +1,13 @@
-Lyricster · Changelog · v0.3.6.0 · Build 63 · 2026-11-29
+Lyricster · Changelog · v0.3.7.0 · Build 64 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.7.0 · Build 64 · 29.11.2026 23:10
+- Wunsch Housi: Länge des Videos nacharbeiten, z. B. wenn die Tonspur am Anfang oder Ende keinen Ton hat. Drehbuch «schnitt»: {auto, start, ende, ein, aus}
+- Renderer: Ausschnitt [t0, t1]. auto misst mit ffmpeg silencedetect (unter -50 dB länger als 0,4 s) die Stille am Anfang und Ende und lässt 0,25 s vorne und 0,8 s hinten als Reserve (Ausklingen); start/ende überschreiben. Bild: alle Ebenen bekommen den Zeitversatz t0 (wie bei den Prüfbildern), danach setpts=PTS-STARTPTS, Ein- und Ausblenden mit fade. Ton: -ss t0 -t Länge, afade. Das Timing und die Effektdateien bleiben unverändert. Fortschritt rechnet mit der Länge des Ausschnitts
+- Gilt für Entwurf und Video 4K60 (und damit 1080p); die Textspur für Magix bleibt ganz, damit sie in Magix zur vollen Tonspur passt
+- App: Kasten «Schnitt» im Bereich Video und Textspur: Automatik ein/aus, Start und Ende (m:ss,cc oder Sekunden), Einblenden und Ausblenden in Sekunden, Anzeige «Ton von … bis …» (gleiche Messung im Hauptprozess, zwischengespeichert) und die daraus folgende Länge; Speichern ins Drehbuch. Claude kennt das Feld
+- Getestet: Messung an Housis Cut-MP3 (3,84 s Stille am Anfang, nur gelesen) und an der WAV (keine Stille); App-Kasten mit Start 0:05, Ende 3:50,5, Ausblenden 3 s ergibt {start 5, ende 230.5, aus 3}; ganzer Entwurf mit Kopie von Housis Timing, Cut-MP3, auto, 1 s ein, 3 s aus (3:58,91 = 4:02,50 minus 3,59 s, 7167 Bilder; Ton am Anfang -63 dB, dann -14 dB, am Schluss ausgeblendet; Bild bei 16,41 s gleich wie Prüfbild bei Song-Zeit 20,0 s, also synchron)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.7.0-Build64.exe (SHA-256 859720da…67e609); Build 63 automatisch in den Papierkorb
 
 v0.3.6.0 · Build 63 · 29.11.2026 22:51
 - Wunsch Housi: Kategorien in der Projektansicht (Housi wählte «Projektansicht eines Songs»). Statt der langen Seite eine Übersicht mit Kacheln im StageMate-Stil (Farbe des Bereichs, Symbol, Titel, zwei Zeilen Stand, Punkt grün/gelb/rot): Ordner (Anzahl, fehlender Ordner), Audio (Master, bpm, Spuren), Text und Timing (Zeilen, Songteile, getippt), Text schreiben (öffnet das Schreibwerkzeug), Effekte und Atmosphäre (Drehbuch, eingeschaltete Ebenen), Video und Textspur (laufender Render mit Fortschritt oder letzte Datei), Bilder (Hintergrund, Tiefenkarte), Videos, Claude (öffnet die Leiste)

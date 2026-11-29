@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -301,6 +301,19 @@ ipcMain.handle('rnd:full', safe((id, format) => {
   return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full', format: ['entwurf', 'textspur'].includes(format) ? format : 'final', ...prj.layerPaths(id) });
 }));
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
+// Schnitt: wo im Master Ton ist (gleiche Messung wie im Renderer: unter -50 dB länger als 0,4 s gilt als Stille)
+const silenceCache = new Map();
+ipcMain.handle('rnd:silence', safe(id => {
+  const f = prj.audioPath(id); if (!f || !fs.existsSync(f)) return null;
+  const key = f + '|' + fs.statSync(f).mtimeMs; if (silenceCache.has(key)) return silenceCache.get(key);
+  const r = require('child_process').spawnSync(ffmpegPath(), ['-hide_banner', '-nostats', '-i', f, '-af', 'silencedetect=noise=-50dB:d=0.4', '-f', 'null', '-'], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+  const e = r.stderr || '', dm = /Duration: (\d+):(\d+):([\d.]+)/.exec(e), dur = dm ? Number(dm[1]) * 3600 + Number(dm[2]) * 60 + Number(dm[3]) : null;
+  const starts = [...e.matchAll(/silence_start: ([\d.]+)/g)].map(m => Number(m[1])), ends = [...e.matchAll(/silence_end: ([\d.]+)/g)].map(m => Number(m[1]));
+  let a = 0, b = dur;
+  if (starts.length && starts[0] < 0.05 && ends.length) a = ends[0];
+  if (dur && starts.length && (ends.length < starts.length || ends[ends.length - 1] >= dur - 0.05)) b = starts[starts.length - 1];
+  const out = { dur, a, b }; silenceCache.set(key, out); return out;
+}));
 // ---------- Schreibwerkzeug (Build 60): Text schreiben, reparieren, importieren, als PDF und DOCX exportieren ----------
 ipcMain.handle('txt:get', safe(id => prj.readLineText(id)));
 ipcMain.handle('txt:save', safe((id, text, mtime) => prj.saveLineText(id, String(text || ''), Number(mtime) || 0, APP)));

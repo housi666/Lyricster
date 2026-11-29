@@ -1,4 +1,4 @@
-// Lyricster · v0.3.6.0 · Build 63 · 2026-11-29
+// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -388,6 +388,7 @@ window.addEventListener('lyr-ready', () => {
     r2.append(...btns);
     if (run) r2.append(btn('Abbrechen', 'r-cancel', () => R.cancel(run.id)));
     right.append(r2);
+    right.append(cutBox(s));
     if (run) right.append(el('div', 'dim small', run.message + (run.eta ? ' · noch etwa ' + fmtTime(run.eta) : '')));
     const last = mine.filter(j => j.kind === 'full' && j.check).pop();
     if (last) right.append(el('div', 'dim small', 'Zuletzt: ' + (last.format === 'entwurf' ? 'Entwurf 720p30' : last.check && last.check.video ? 'Video 4K60' : 'Textspur 4K60')));
@@ -407,6 +408,45 @@ window.addEventListener('lyr-ready', () => {
     }
     grid.append(left, right); box.append(grid);
   }
+  // ---------- Schnitt (Housi 29.11.2026): Stille abschneiden, Start und Ende von Hand, Ein- und Ausblenden ----------
+  // Zeiten als «1:02,5», «62.5» oder «62,5»; gilt für Entwurf und Video, nicht für die Textspur für Magix
+  const toSec = v => { v = String(v || '').trim().replace(',', '.'); if (!v) return ''; const m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(v); const x = m ? Number(m[1]) * 60 + Number(m[2]) : Number(v); return Number.isFinite(x) ? x : ''; };
+  const showT = x => x === null || x === undefined || x === '' ? '' : Math.floor(x / 60) + ':' + (x % 60).toFixed(2).padStart(5, '0').replace('.', ',');
+  const silence = new Map();
+  function cutBox(s) {
+    const c = (s.fx && s.fx.schnitt) || {}, box = el('div', 'cutbox');
+    box.append(el('div', 'lbl', 'Schnitt (Entwurf und Video; die Textspur für Magix bleibt ganz). Dein Timing bleibt, wie es ist'));
+    const auto = btn('', 'tog cut-auto', () => { auto.classList.toggle('on'); auto.firstChild.textContent = autoTxt(); calc(); });
+    const autoTxt = () => 'Stille am Anfang und Ende abschneiden: ' + (auto.classList.contains('on') ? 'ein' : 'aus');
+    auto.textContent = 'x'; auto.classList.toggle('on', !!c.auto); auto.firstChild.textContent = autoTxt();
+    const f = (lbl, val, ph) => { const w = el('label', 'cutf'); const i = el('input', 'inp'); i.value = val; i.placeholder = ph; w.append(el('span', 'dim small', lbl), i); i.addEventListener('input', () => calc()); return [w, i]; };
+    const [wS, iS] = f('Start', c.start != null ? showT(c.start) : '', 'auto oder 0:00');
+    const [wE, iE] = f('Ende', c.ende != null ? showT(c.ende) : '', 'auto oder Songende');
+    const [wI, iI] = f('Einblenden (s)', c.ein || '', '0');
+    const [wA, iA] = f('Ausblenden (s)', c.aus || '', '0');
+    const grid = el('div', 'cutgrid'); grid.append(wS, wE, wI, wA);
+    const info = el('div', 'dim small cutinfo', 'Ton wird gemessen …');
+    const save = btn('Schnitt speichern', 'cut-save', async () => {
+      refresh(await call(api.fx(s.id, { schnitt: { auto: auto.classList.contains('on'), start: toSec(iS.value), ende: toSec(iE.value), ein: iI.value, aus: iA.value } })));
+      toast('Schnitt gespeichert; gilt ab dem nächsten Entwurf oder Video');
+    });
+    const row = el('div', 'row'); row.append(auto, save);
+    box.append(row, grid, info);
+    // Anzeige: gemessener Ton und daraus der Ausschnitt (gleiche Regel wie im Renderer: 0,25 s vorne, 0,8 s hinten Reserve)
+    function calc() {
+      const m = silence.get(s.id); if (!m) return;
+      if (!m.dur) { info.textContent = 'Kein Audio zum Messen'; return; }
+      let t0 = 0, t1 = m.dur;
+      if (auto.classList.contains('on')) { t0 = Math.max(0, m.a - 0.25); t1 = Math.min(m.dur, m.b + 0.8); }
+      const a = toSec(iS.value), b = toSec(iE.value);
+      if (a !== '') t0 = Math.max(0, Math.min(m.dur - 1, a));
+      if (b !== '') t1 = Math.max(t0 + 1, Math.min(m.dur, b));
+      info.textContent = `Ton von ${showT(m.a)} bis ${showT(m.b)} (Datei ${showT(m.dur)}) · Video von ${showT(t0)} bis ${showT(t1)}, Länge ${showT(t1 - t0)}`;
+    }
+    if (silence.has(s.id)) calc(); else R.silence(s.id).then(r => { if (r.ok && r.data) { silence.set(s.id, r.data); calc(); } else info.textContent = 'Ton konnte nicht gemessen werden'; });
+    return box;
+  }
+
   // Vorschlag für Prüfbilder: Mitte der ersten Zeile, eine Zeile in der Mitte, die letzte Zeile
   function defaultTimes(s) {
     const d = s.audio && s.audio.duration ? s.audio.duration : 0;

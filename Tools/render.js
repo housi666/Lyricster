@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.3.0 · Build 59 · 2026-11-29
+// Lyricster · Renderer · v0.3.7.0 · Build 64 · 2026-11-29
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -1067,12 +1067,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 }
 
 // ---------- ffmpeg ----------
-function run(ff, args, cwd, label) {
+function run(ff, args, cwd, label, total = DUR) {
   return new Promise((res, rej) => {
     const p = spawn(ff, args, { cwd }); let last = '', tail = '';
     p.stderr.on('data', d => { const s = d.toString(); tail = (tail + s).slice(-3000); const m = s.match(/time=(\S+).*speed=\s*(\S+)/); if (m && m[1] !== last) { last = m[1];
-      if (process.env.LYR_PROGRESS) { const t = m[1].split(':').map(Number); process.stdout.write(`@@progress ${label.trim()} ${(t[0] * 3600 + t[1] * 60 + t[2]).toFixed(2)} ${DUR.toFixed(2)} ${m[2]}\n`); }
-      else process.stdout.write(`\r${label} ${m[1]} von ${cs(DUR * 1000)}  (${m[2]})   `); } });
+      if (process.env.LYR_PROGRESS) { const t = m[1].split(':').map(Number); process.stdout.write(`@@progress ${label.trim()} ${(t[0] * 3600 + t[1] * 60 + t[2]).toFixed(2)} ${total.toFixed(2)} ${m[2]}\n`); }
+      else process.stdout.write(`\r${label} ${m[1]} von ${cs(total * 1000)}  (${m[2]})   `); } });
     p.on('close', c => { process.stdout.write('\n'); c ? rej(new Error(`ffmpeg ${label} Fehler ${c}\n${tail}`)) : res(); });
   });
 }
@@ -1138,6 +1138,30 @@ async function layers(ff, w, h) {
     }
   };
 }
+// ---------- Schnitt (Housi 29.11.2026) ----------
+// Drehbuch "schnitt": {"auto": true, "start": null, "ende": null, "ein": 0, "aus": 2}
+// auto = Stille am Anfang und Ende abschneiden (ffmpeg silencedetect, unter -50 dB länger als 0,4 s), mit Reserve 0,25 s vorne
+// und 0,8 s hinten (Ausklingen); start/ende in Sekunden überschreiben die Messung. ein/aus = Ein- und Ausblenden in Sekunden.
+// Das Timing bleibt unverändert: Bild und Ton werden gleich verschoben.
+function silenceRange(ff, file) {
+  const r = spawnSync(ff, ['-hide_banner', '-nostats', '-i', file, '-af', 'silencedetect=noise=-50dB:d=0.4', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const e = r.stderr || '', starts = [...e.matchAll(/silence_start: ([\d.]+)/g)].map(m => Number(m[1])), ends = [...e.matchAll(/silence_end: ([\d.]+)/g)].map(m => Number(m[1]));
+  let a = 0, b = DUR;
+  if (starts.length && starts[0] < 0.05 && ends.length) a = ends[0];                       // Stille gleich am Anfang
+  if (starts.length && (ends.length < starts.length || ends[ends.length - 1] >= DUR - 0.05)) b = starts[starts.length - 1];   // Stille bis zum Schluss
+  return { a, b };
+}
+function cutRange(ff) {
+  const c = FX.schnitt && typeof FX.schnitt === 'object' ? FX.schnitt : {};
+  const num = v => v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v);
+  let t0 = 0, t1 = DUR, how = 'ganzer Song';
+  if (c.auto) { const s = silenceRange(ff, wavPath); t0 = Math.max(0, s.a - 0.25); t1 = Math.min(DUR, s.b + 0.8); how = 'Stille abgeschnitten'; }
+  if (num(c.start) !== null) { t0 = Math.max(0, Math.min(DUR - 1, num(c.start))); how = c.auto ? 'Start von Hand, Ende gemessen' : 'von Hand'; }
+  if (num(c.ende) !== null) { t1 = Math.max(t0 + 1, Math.min(DUR, num(c.ende))); how = num(c.start) !== null || !c.auto ? 'von Hand' : 'Ende von Hand, Start gemessen'; }
+  if (t1 - t0 < 1) { t0 = 0; t1 = DUR; how = 'ganzer Song (Schnitt ungültig)'; }
+  const fade = v => { const n = num(v); return n === null ? 0 : Math.max(0, Math.min(10, Math.round(n * 100) / 100)); };
+  return { t0, t1, ein: fade(c.ein), aus: fade(c.aus), how };
+}
 // Effektdateien der Atmosphäre (Glut, Asche) pro Lage; werden im Hauptteil geschrieben, wenn ein Hintergrund da ist
 const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
 
@@ -1163,6 +1187,14 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
     if (n) { ATMO_ASS[lage] = name; console.log(`Atmosphäre ${lage}: ${name} (${n} Teilchen-Stücke)`); }
   }
   if (withBg) { const on = Object.entries(ATMO).filter(([, v]) => v).map(([k, v]) => `${k} ${Math.round(v.staerke * 100)} % ${v.lage}`); if (on.length) console.log('Atmosphäre: ' + on.join(', ')); }
+  // Schnitt (Housi 29.11.2026): Ausschnitt [t0, t1] des Songs, Ein- und Ausblenden. Gilt für Entwurf und Video, nicht für die Textspur (Magix)
+  const CUT = cutRange(ff);
+  if (CUT.t0 > 0.01 || CUT.t1 < DUR - 0.01 || CUT.ein || CUT.aus) console.log(`Schnitt: ${cs(CUT.t0 * 1000)} bis ${cs(CUT.t1 * 1000)} (${CUT.how})${CUT.ein ? ', einblenden ' + CUT.ein + ' s' : ''}${CUT.aus ? ', ausblenden ' + CUT.aus + ' s' : ''}`);
+  const CD = CUT.t1 - CUT.t0, CPRE = CUT.t0 > 0.001 ? `setpts=PTS+${CUT.t0.toFixed(3)}/TB,` : '';
+  const vFades = d => `${CUT.ein ? `,fade=t=in:st=0:d=${CUT.ein}` : ''}${CUT.aus ? `,fade=t=out:st=${Math.max(0, d - CUT.aus).toFixed(3)}:d=${CUT.aus}` : ''}`;
+  const aFades = d => [CUT.ein ? `afade=t=in:st=0:d=${CUT.ein}` : '', CUT.aus ? `afade=t=out:st=${Math.max(0, d - CUT.aus).toFixed(3)}:d=${CUT.aus}` : ''].filter(Boolean).join(',');
+  const AIN = () => [...(CUT.t0 > 0.001 ? ['-ss', CUT.t0.toFixed(3)] : []), '-t', CD.toFixed(3), '-i', path.relative(OUT_DIR, wavPath)];
+  const AF = () => aFades(CD) ? ['-af', aFades(CD)] : [];
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
@@ -1186,11 +1218,11 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
     const draft = `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`;
     if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master: draft, fps: 30, video: withBg }));
     const L = withBg ? await layers(ff, 1280, 720) : null;
-    const vin = L ? L.inputs(30, DUR) : ['-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${DUR.toFixed(3)},format=rgb24`];
-    const ai = L ? L.count : 1;
-    await run(ff, ['-n', '-hide_banner', ...vin, '-i', path.relative(OUT_DIR, wavPath),
-      ...(L ? ['-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]', 30, DUR), '-map', '[v]'] : ['-map', '0:v', '-vf', `${subF(assName)},${TOYUV}`]), '-map', ai + ':a',
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', DUR.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf');
+    const vin = L ? L.inputs(30, CD) : ['-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${CD.toFixed(3)},format=rgb24`];
+    const ai = L ? L.count : 1, vpost = ',setpts=PTS-STARTPTS' + vFades(CD);
+    await run(ff, ['-n', '-hide_banner', ...vin, ...AIN(),
+      ...(L ? ['-filter_complex', L.graph(CPRE, assName, vpost + ',' + TOYUV + '[v]', 30, CD), '-map', '[v]'] : ['-map', '0:v', '-vf', `${CPRE}${subF(assName)}${vpost},${TOYUV}`]), '-map', ai + ':a', ...AF(),
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf', CD);
     console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
     return;
   }
@@ -1201,11 +1233,11 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
     const master = `${song}_Video_4K60_${BUILD}${sx}.mp4`, small = `${song}_Video_1080p_${BUILD}${sx}.mp4`;
     if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: small, video: true }));
     const L = await layers(ff, W, H);
-    await run(ff, ['-n', '-hide_banner', ...L.inputs(FPS, DUR), '-i', path.relative(OUT_DIR, wavPath),
-      '-filter_complex', L.graph('', assName, ',' + TOYUV + '[v]', FPS, DUR), '-map', '[v]', '-map', L.count + ':a',
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '120', '-bf', '2', ...COLOR, '-c:a', 'aac', '-b:a', '320k', '-t', DUR.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
+    await run(ff, ['-n', '-hide_banner', ...L.inputs(FPS, CD), ...AIN(),
+      '-filter_complex', L.graph(CPRE, assName, ',setpts=PTS-STARTPTS' + vFades(CD) + ',' + TOYUV + '[v]', FPS, CD), '-map', '[v]', '-map', L.count + ':a', ...AF(),
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '120', '-bf', '2', ...COLOR, '-c:a', 'aac', '-b:a', '320k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', master], OUT_DIR, '4K60 ', CD);
     await run(ff, ['-n', '-hide_banner', '-i', master, '-map', '0:v', '-map', '0:a', '-vf', 'scale=1920:1080:flags=lanczos',
-      '-c:v', 'libx264', '-preset', 'fast', '-crf', '19', ...COLOR, '-c:a', 'copy', '-movflags', '+faststart', small], OUT_DIR, '1080p');
+      '-c:v', 'libx264', '-preset', 'fast', '-crf', '19', ...COLOR, '-c:a', 'copy', '-movflags', '+faststart', small], OUT_DIR, '1080p', CD);
     console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, small)}`);
     return;
   }

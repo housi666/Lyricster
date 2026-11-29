@@ -1,8 +1,12 @@
-// Lyricster · v0.3.6.0 · Build 63 · 2026-11-29
+// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.7.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Schnitt: Im Bereich «Video und Textspur» schneidest du Stille am Anfang und Ende automatisch ab, setzt Start und Ende von Hand (z. B. 0:05 bis 3:50,5) und lässt das Video ein- und ausblenden. Lyricster zeigt, wo im Master wirklich Ton ist und wie lang das Video wird' },
+    { type: 'neu', text: 'Dein Timing bleibt dabei unverändert; Bild und Ton werden gemeinsam verschoben. Gilt für Entwurf und Video, die Textspur für Magix bleibt ganz' }
+  ] },
   { version: '0.3.6.0', date: '2026-11-29', items: [
     { type: 'besser', text: 'Projektansicht in Kategorien: Die Übersicht zeigt farbige Kacheln (Ordner, Audio, Text und Timing, Text schreiben, Effekte und Atmosphäre, Video und Textspur, Bilder, Videos, Claude) mit dem Stand und einem Punkt grün, gelb oder rot. Ein Klick öffnet den Bereich als eigene Seite, «‹ Übersicht» führt zurück' }
   ] },
