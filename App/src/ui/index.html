@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.5.0 · Build 62 · 2026-11-29 -->
+<!-- Lyricster · v0.3.6.0 · Build 63 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -58,14 +58,15 @@
   </div>
   <div class="mono" id="pv-dir"></div>
   <div class="dim small">Klick auf den Namen ändert den Songnamen. Dateien legst du im Explorer in einen Ordner des Songs (dann «Aktualisieren»). Ziehst du Dateien ins Fenster, kopiert Lyricster sie in den Hauptordner; ziehst du einen Ordner hinein, wird er ein weiterer Ordner des Songs.</div>
+  <div class="ptiles" id="pv-tiles"></div>
   <div class="panels">
-    <section class="panel wide" data-sec="slate"><h3 class="sh">Ordner</h3><div id="pv-folders"></div></section>
-    <section class="panel" data-sec="teal"><h3 class="sh">Audio</h3><div id="pv-audio"></div></section>
-    <section class="panel" data-sec="blue"><h3 class="sh">Text und Timing</h3><div id="pv-text"></div></section>
-    <section class="panel wide" data-sec="violet"><h3 class="sh">Effekte (Drehbuch)</h3><div id="pv-fx"></div></section>
-    <section class="panel wide" data-sec="pink"><h3 class="sh">Video und Textspur</h3><div id="pv-render"></div></section>
-    <section class="panel wide" data-sec="amber"><h3 class="sh">Bilder</h3><div class="thumbs" id="pv-images"></div></section>
-    <section class="panel wide" data-sec="green"><h3 class="sh">Videos</h3><div id="pv-videos"></div></section>
+    <section class="panel wide" data-sec="slate" data-cat="ordner"><h3 class="sh">Ordner</h3><div id="pv-folders"></div></section>
+    <section class="panel" data-sec="teal" data-cat="audio"><h3 class="sh">Audio</h3><div id="pv-audio"></div></section>
+    <section class="panel" data-sec="blue" data-cat="text"><h3 class="sh">Text und Timing</h3><div id="pv-text"></div></section>
+    <section class="panel wide" data-sec="violet" data-cat="effekte"><h3 class="sh">Effekte und Atmosphäre (Drehbuch)</h3><div id="pv-fx"></div></section>
+    <section class="panel wide" data-sec="pink" data-cat="video"><h3 class="sh">Video und Textspur</h3><div id="pv-render"></div></section>
+    <section class="panel wide" data-sec="amber" data-cat="bilder"><h3 class="sh">Bilder</h3><div class="thumbs" id="pv-images"></div></section>
+    <section class="panel wide" data-sec="green" data-cat="videos"><h3 class="sh">Videos</h3><div id="pv-videos"></div></section>
   </div>
   <aside id="chat" data-sec="violet">
     <div class="ch-head"><b>Claude</b><span class="grow"></span><button id="ch-new" title="Verlauf dieses Songs leeren und neu beginnen">Neue Unterhaltung</button><button id="ch-close" class="close">Schliessen</button></div>

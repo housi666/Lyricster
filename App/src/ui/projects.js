@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.6.0 · Build 63 · 2026-11-29
 // Oberfläche Phase B: Projekte als frei gewählte Songordner (F10). Liste, Ordner hinzufügen (Dialog oder Ziehen),
 // Projektansicht, Import, Audio-Messung, Hintergrund und Tiefenkarte, aus Liste entfernen, neu verknüpfen.
 'use strict';
@@ -37,7 +37,7 @@ window.addEventListener('lyr-ready', () => {
     }
   }
   $('b-projects').onclick = showList;
-  $('pv-back').onclick = showList;
+  $('pv-back').onclick = () => cat ? openCat(null) : showList();
 
   async function addFolders(promise) {
     const r = await promise;
@@ -60,7 +60,7 @@ window.addEventListener('lyr-ready', () => {
 
   // ---------- Projektansicht ----------
   async function openProject(id) {
-    show('project');
+    show('project'); openCat(null);
     current = await call(api.open(id));
     paint();
     if (current.audio && (!current.audio.measured || (!current.click && current.audios.some(f => current.roles[f] === 'click')))) measure(true);
@@ -88,8 +88,49 @@ window.addEventListener('lyr-ready', () => {
     b.append(inp, msg, row); setTimeout(() => { inp.focus(); inp.select(); }, 50);
   };
 
+  // ---------- Kategorien (Housi 29.11.2026): Übersicht mit Kacheln, jede öffnet ihren Bereich als eigene Seite ----------
+  let cat = null;   // offener Bereich, null = Übersicht
+  function openCat(k) {
+    cat = k;
+    $('project').classList.toggle('cat-open', !!k);
+    document.querySelectorAll('#project .panel').forEach(p => p.classList.toggle('active', p.dataset.cat === k));
+    $('pv-back').firstChild.textContent = k ? '‹ Übersicht' : '‹ Projekte';
+    $('project').scrollTop = 0;
+  }
+  function paintTiles(s) {
+    const box = $('pv-tiles'); box.replaceChildren();
+    const fx = s.fx || {}, at = fx.atmo || {};
+    const atOn = Object.entries(at).filter(([, v]) => v && v.an).map(([k]) => ({ nebel: 'Nebel', glut: 'Glut', asche: 'Asche', regen: 'Regen', schnee: 'Schnee', blaetter: 'Blätter', kraehen: 'Krähen', fledermaeuse: 'Fledermäuse', schatten: 'Schatten', blitze: 'Blitze', laser: 'Laser' })[k] || k);
+    const run = (RS.jobs || []).find(j => j.projectId === s.id && (j.state === 'läuft' || j.state === 'wartet'));
+    const lastVid = (s.renders || [])[0];
+    const T = [
+      ['ordner', 'slate', '📁', 'Ordner', [(s.folders || []).length + ' Ordner' + ((s.folders || []).some(f => f.missing) ? ' · einer fehlt' : '')], (s.folders || []).some(f => f.missing) ? 'no' : 'ok'],
+      ['audio', 'teal', '🎵', 'Audio', s.audio ? [label(s.audio.file).split(/[\/›]/).pop().trim(), (s.audio.bpm ? s.audio.bpm + ' bpm' : 'noch nicht gemessen') + (s.audios.length > 1 ? ' · ' + s.audios.length + ' Spuren' : '')] : ['Noch kein Audio'], s.audio ? 'ok' : 'no'],
+      ['text', 'blue', '⏱', 'Text und Timing', s.text ? [s.text.lines + ' Zeilen in ' + s.text.sections + ' Songteilen', s.timing ? 'Timing ' + s.timing.done + '/' + s.timing.total : 'noch nicht getippt'] : ['Noch kein Text'], !s.text ? 'no' : s.timing && s.timing.done >= s.timing.total ? 'ok' : 'half'],
+      ['schreiben', 'amber', '✍', 'Text schreiben', ['Textblatt, PDF und DOCX', 'Import und Aufräumen'], null],
+      ['effekte', 'violet', '✨', 'Effekte und Atmosphäre', [fx.exists ? 'eigenes Drehbuch' : 'Standardwerte', atOn.length ? atOn.slice(0, 4).join(', ') + (atOn.length > 4 ? ' …' : '') : 'keine Atmosphäre'], fx.exists ? 'ok' : 'half'],
+      ['video', 'pink', '🎬', 'Video und Textspur', run ? [run.message || 'rendert …'] : lastVid ? [lastVid.file.replace(/^Render\//, ''), 'zuletzt gerendert'] : [s.background ? 'Video mit Hintergrund' : 'Textspur auf Schwarz', 'noch nichts gerendert'], run ? 'half' : lastVid ? 'ok' : null],
+      ['bilder', 'amber', '🖼', 'Bilder', [s.background ? 'Hintergrund ✓' : (s.images.length ? s.images.length + ' Bild(er), kein Hintergrund' : 'Keine Bilder'), s.depthMap ? 'Tiefenkarte ✓' : 'keine Tiefenkarte'], s.background ? 'ok' : s.images.length ? 'half' : 'no'],
+      ['videos', 'green', '📼', 'Videos', [(s.videos || []).length ? s.videos.length + ' Video(s) im Ordner' : 'Keine Videos im Ordner'], null],
+      ['claude', 'violet', '🤖', 'Claude', ['im Gespräch einstellen', 'Prüfbilder, Drehbuch, Text'], null]
+    ];
+    for (const [k, sec, ico, title, lines, state] of T) {
+      const c = el('button', 'ptile'); c.dataset.sec = sec;
+      const h = el('div', 'pt-h'); h.append(el('span', 'pt-ic', ico), el('span', 'pt-t', title));
+      if (state) h.append(el('span', 'pt-dot ' + state));
+      c.append(h); for (const l of lines) c.append(el('div', 'pt-l', l));
+      c.onclick = () => {
+        if (k === 'schreiben') return window.dispatchEvent(new CustomEvent('lyr-write', { detail: s }));
+        if (k === 'claude') { if (!document.body.classList.contains('chat-on')) $('pv-claude').click(); return; }
+        openCat(k);
+      };
+      box.append(c);
+    }
+  }
+
   function paint() {
     const s = current; if (!s) return;
+    paintTiles(s);
     window.dispatchEvent(new CustomEvent('lyr-project', { detail: s.id }));   // für die Claude-Leiste
     $('pv-name').textContent = s.name;
     $('pv-name').title = 'Klick: Songnamen ändern';
@@ -411,7 +452,7 @@ window.addEventListener('lyr-ready', () => {
       if (j && j.state === 'fertig') toast(j.name + ': ' + j.message);
       if (j && j.state === 'fehler') toast(j.name + ': ' + j.message);
       if (current && !$('project').hidden) refresh(await call(api.open(current.id)));
-    } else if (current && !$('project').hidden) paintRender();
+    } else if (current && !$('project').hidden) { paintRender(); if (!cat) paintTiles(current); }
   });
   R.state().then(r => { if (r.ok) { RS = r.data; lastDone = RS.jobs.filter(j => j.state !== 'läuft' && j.state !== 'wartet').length; paintBar(); } });
 
