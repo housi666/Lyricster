@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
+// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -196,7 +196,19 @@ ipcMain.handle('prj:open', safe(id => prj.open(id, APP)));
 ipcMain.handle('prj:role', safe((id, role, rel) => prj.setRole(id, role, rel, APP)));
 ipcMain.handle('prj:bpm', safe((id, bpm) => prj.setBpm(id, bpm, APP)));
 ipcMain.handle('prj:analyse', safe(id => prj.analyse(id, APP)));
-ipcMain.handle('prj:import', safe((id, files) => prj.importFiles(id, (files || []).filter(f => typeof f === 'string'), APP, sendProgress)));
+ipcMain.handle('prj:import', safe((id, files, target) => prj.importFiles(id, (files || []).filter(f => typeof f === 'string'), APP, sendProgress, typeof target === 'string' ? target : 'auto')));
+// Import in zwei Schritten (Housi 29.11.2026): Dateien wählen, dann den Zielordner
+ipcMain.handle('prj:pickFiles', safe(async id => {
+  const all = [...prj.EXT.audio, ...prj.EXT.image, ...prj.EXT.video, ...prj.EXT.text].map(e => e.slice(1));
+  const r = await dialog.showOpenDialog(win, { title: 'Dateien für den Song wählen', defaultPath: app.getPath('downloads'), properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Audio, Bilder, Videos, Text', extensions: all }] });
+  return r.canceled ? null : r.filePaths;
+}));
+ipcMain.handle('prj:targets', safe(id => prj.importTargets(id)));
+ipcMain.handle('prj:pickDir', safe(async id => {
+  const r = await dialog.showOpenDialog(win, { title: 'Zielordner wählen oder neu anlegen', defaultPath: prj.dirOf(id) || undefined, properties: ['openDirectory', 'createDirectory'] });
+  return r.canceled || !r.filePaths.length ? null : r.filePaths[0];
+}));
 ipcMain.handle('prj:importDialog', safe(async id => {
   const all = [...prj.EXT.audio, ...prj.EXT.image, ...prj.EXT.video, ...prj.EXT.text].map(e => e.slice(1));
   const r = await dialog.showOpenDialog(win, { title: 'Dateien in den Songordner kopieren', defaultPath: app.getPath('downloads'), properties: ['openFile', 'multiSelections'],
@@ -223,15 +235,14 @@ ipcMain.handle('prj:addFolderDialog', safe(async id => {
   let s = null; for (const d of r.filePaths) s = prj.addFolder(id, d);
   return s;
 }));
-// In die Projektansicht gezogen: Ordner werden weitere Ordner, Dateien werden in den Hauptordner kopiert
+// In die Projektansicht gezogen: Ordner werden weitere Ordner; Dateien gibt es zurück, damit Housi den Zielordner wählt
 ipcMain.handle('prj:drop', safe(async (id, paths) => {
   const list = (paths || []).filter(p => typeof p === 'string');
   const dirs = list.filter(p => { try { return fs.statSync(p).isDirectory(); } catch (_) { return false; } });
   const files = list.filter(p => !dirs.includes(p));
   const errors = [];
   for (const d of dirs) { try { prj.addFolder(id, d); } catch (e) { errors.push(path.basename(d) + ': ' + e.message); } }
-  const imp = files.length ? await prj.importFiles(id, files, APP, sendProgress) : { results: [], status: prj.status(id) };
-  return { results: imp.results, status: prj.status(id), folders: dirs.length - errors.length, errors };
+  return { results: [], files, status: prj.status(id), folders: dirs.length - errors.length, errors };
 }));
 ipcMain.handle('prj:relink', safe(async id => {
   const r = await dialog.showOpenDialog(win, { title: 'Neuen Ort des Songordners wählen', properties: ['openDirectory'] });

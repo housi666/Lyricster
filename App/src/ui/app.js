@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
+// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -64,6 +64,8 @@
       '<b>Ohne Internet</b> läuft alles ausser Claude, Update suchen und den Links unter Support.'
     ],
     'Projekt': [
+      '<b>Dateien holen:</b> «Kopieren …» oder Dateien ins Fenster ziehen, dann den Zielordner wählen (automatisch, Hauptordner, Unterordner oder ein Ordner nach Wahl). Doppeltes wird nicht kopiert.',
+      '<b>Name ändern:</b> Knopf neben dem Songnamen; die Dateien von Lyricster werden mit umbenannt.',
       '<b>Song hinzufügen:</b> Unter «Projekte» einen Ordner wählen oder ins Fenster ziehen. Ein Song kann aus mehreren Ordnern kommen (z. B. Tracks an einem anderen Ort).',
       '<b>Übersicht mit Kacheln:</b> Jede Kachel zeigt den Stand (Punkt grün, gelb, rot) und öffnet ihren Bereich als eigene Seite. «‹ Übersicht» führt zurück.',
       '<b>Audio:</b> Die Spur mit der Rolle <b>Master</b> ist der Ton im Video. Click, Drums, Snare, Bass, Gitarre, Gesang und Effekt steuern nur die Effekte (Click: Tempowechsel).',

@@ -1,4 +1,4 @@
-// Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
+// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
 // Projekte pro Song (Phase B, Konzept.md 2.2 und 2.3).
 // - Housi wählt für jeden Song einen Hauptordner, egal wo (F10). Dort schreibt Lyricster <Song>.txt (TapTool),
 //   <Song>_Timing.json (TapTool), <Song>_Projekt.json und Render/.
@@ -336,10 +336,10 @@ function saveLineText(id, text, baseMtime, APP) {
 }
 // Weitere Ordner (nur lesen)
 function addFolder(id, dir) {
-  const e = need(id), d = checkDir(dir);
-  if (d.toLowerCase() === e.dir.toLowerCase()) throw new Error('Das ist schon der Hauptordner');
-  if ((d + path.sep).toLowerCase().startsWith((e.dir + path.sep).toLowerCase())) throw new Error('Dieser Ordner liegt im Hauptordner und wird schon mitgelesen');
-  if ((e.extra || []).some(x => x.dir.toLowerCase() === d.toLowerCase())) return status(id);
+  const e = need(id), d = checkDir(dir), main = path.resolve(e.dir);   // Pfade normalisiert vergleichen (/ und \)
+  if (path.resolve(d).toLowerCase() === main.toLowerCase()) throw new Error('Das ist schon der Hauptordner');
+  if ((path.resolve(d) + path.sep).toLowerCase().startsWith((main + path.sep).toLowerCase())) throw new Error('Dieser Ordner liegt im Hauptordner und wird schon mitgelesen');
+  if ((e.extra || []).some(x => path.resolve(x.dir).toLowerCase() === path.resolve(d).toLowerCase())) return status(id);
   saveEntry(id, { extra: [...(e.extra || []), { key: keyFor(d), dir: d }] });
   return status(id);
 }
@@ -398,27 +398,50 @@ function setAudioRole(id, rel, role, APP) {
 
 // ---------- Import: kopieren, nie überschreiben (immer in den Hauptordner) ----------
 async function sameFile(a, b) { try { const [x, y] = await Promise.all([fsp.stat(a), fsp.stat(b)]); return x.size === y.size; } catch (_) { return false; } }
-async function importFiles(id, sources, APP, progress) {
-  const e = need(id), dir = e.dir;
+// Zielordner für den Import (Housi 29.11.2026): Hauptordner, seine Unterordner (erste Ebene) und die weiteren Ordner
+function importTargets(id) {
+  const e = need(id), out = [{ dir: e.dir, label: 'Hauptordner', main: true }];
+  try { for (const d of fs.readdirSync(e.dir, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith('.') && !SKIP_DIRS.has(d.name.toLowerCase())) out.push({ dir: path.join(e.dir, d.name), label: d.name }); } catch (_) {}
+  for (const x of e.extra || []) if (fs.existsSync(x.dir)) out.push({ dir: x.dir, label: path.basename(x.dir) + ' (weiterer Ordner)' });
+  return out;
+}
+// Pfad einer Datei im Projekt: relativ zum Hauptordner oder «@Schlüssel/…» in einem weiteren Ordner
+function projRel(e, abs) {
+  const inside = (d, p) => path.resolve(p).toLowerCase().startsWith((path.resolve(d) + path.sep).toLowerCase());
+  if (inside(e.dir, abs)) return path.relative(path.resolve(e.dir), path.resolve(abs)).split(path.sep).join('/');
+  const x = (e.extra || []).find(y => inside(y.dir, abs));
+  return x ? '@' + x.key + '/' + path.relative(path.resolve(x.dir), path.resolve(abs)).split(path.sep).join('/') : path.basename(abs);
+}
+// target: «auto» (Audio und Text in den Hauptordner, Bilder und Videos nach Medien/) oder ein Ordner nach Wahl.
+// Bei einem Ordner nach Wahl wird nur kopiert, was nicht schon dort liegt; liegt er ausserhalb des Projekts, kommt er als weiterer Ordner dazu
+async function importFiles(id, sources, APP, progress, target) {
+  let e = need(id); const dir = e.dir;
+  const auto = !target || target === 'auto', tdir = auto ? null : path.resolve(String(target));
+  if (tdir && !fs.existsSync(tdir)) throw new Error('Zielordner nicht gefunden: ' + tdir);
   const out = [];
   for (const src of sources) {
     const kind = kindOf(src), base = path.basename(src), abs = path.resolve(src);
     if (!kind) { out.push({ file: base, ok: false, msg: 'Dateityp wird nicht unterstützt' }); continue; }
-    if ([dir, ...(e.extra || []).map(x => x.dir)].some(d => abs.toLowerCase().startsWith((d + path.sep).toLowerCase()))) { out.push({ file: base, ok: true, kind, msg: 'liegt schon im Projekt' }); continue; }
-    // Audio und Text in den Hauptordner, Bilder und Videos nach Medien/
-    const targetDir = kind === 'audio' || kind === 'text' ? dir : path.join(dir, MEDIA);
+    if (auto && [dir, ...(e.extra || []).map(x => x.dir)].some(d => abs.toLowerCase().startsWith((path.resolve(d) + path.sep).toLowerCase()))) { out.push({ file: base, ok: true, kind, msg: 'liegt schon im Projekt' }); continue; }
+    if (tdir && path.dirname(abs).toLowerCase() === tdir.toLowerCase()) { out.push({ file: base, ok: true, kind, msg: 'liegt schon im Zielordner' }); continue; }
+    // automatisch: Audio und Text in den Hauptordner, Bilder und Videos nach Medien/; sonst in den gewählten Ordner
+    const targetDir = tdir || (kind === 'audio' || kind === 'text' ? dir : path.join(dir, MEDIA));
     await fsp.mkdir(targetDir, { recursive: true });
     let target = path.join(targetDir, base);
     if (fs.existsSync(target)) {
-      if (await sameFile(src, target)) { out.push({ file: path.relative(dir, target).split(path.sep).join('/'), ok: true, kind, msg: 'schon vorhanden' }); continue; }
+      if (await sameFile(src, target)) { out.push({ file: target, ok: true, kind, msg: 'schon vorhanden' }); continue; }
       const ext = path.extname(base), stem = path.basename(base, ext);
       for (let i = 2; fs.existsSync(target); i++) target = path.join(targetDir, `${stem} (${i})${ext}`);
     }
     progress && progress({ file: base });
     try { await fsp.copyFile(src, target, fs.constants.COPYFILE_EXCL); }
     catch (err) { out.push({ file: base, ok: false, msg: err.code === 'ENOENT' ? 'Datei nicht gefunden' : 'Kopieren ging nicht (' + (err.code || err.message) + ')' }); continue; }
-    out.push({ file: path.relative(dir, target).split(path.sep).join('/'), ok: true, kind, msg: 'kopiert' });
+    out.push({ file: target, ok: true, kind, msg: 'kopiert' });
   }
+  // Zielordner ausserhalb des Projekts: als weiteren Ordner aufnehmen, damit Lyricster die Dateien findet
+  const inProj = d => [dir, ...(e.extra || []).map(x => x.dir)].map(p => path.resolve(p).toLowerCase()).some(p => d.toLowerCase() === p || d.toLowerCase().startsWith(p + path.sep));
+  if (tdir && !inProj(tdir)) { addFolder(id, tdir); e = need(id); }
+  for (const r of out) if (r.ok && path.isAbsolute(r.file)) r.file = projRel(e, r.file);
   // Bild mit «depth»/«tiefe» im Namen wird Tiefenkarte, das erste andere Bild Hintergrund (wenn noch keins gesetzt)
   const st = status(id), proj = readProject(id), patch = {};
   for (const r of out.filter(r => r.ok && r.kind === 'image')) {
@@ -525,5 +548,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { importTargets, readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

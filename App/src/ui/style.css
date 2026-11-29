@@ -1,4 +1,4 @@
-/* Lyricster · v0.3.7.0 · Build 64 · 2026-11-29
+/* Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -315,3 +315,5 @@ html:not(.light) .ptile { background:linear-gradient(180deg, color-mix(in srgb, 
 .cutbox { margin:12px 0 4px; padding:8px 12px 10px; border:1px dashed color-mix(in srgb, var(--sec, #ff2d78) 45%, var(--line)); border-radius:10px; }
 .cutgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; } .cutf { display:flex; flex-direction:column; gap:3px; } .cutf .inp { font-size:13.5px; padding:6px 9px; }
 .cut-auto { --c:#ff2d78; } .cut-save { --c:#2ee66b; } .cutinfo { margin-top:6px; }
+#pv-rename { --c:#e8a33d; padding:5px 12px; font-size:12px; align-self:center; }
+.tlist { display:flex; flex-direction:column; gap:6px; margin:8px 0; } .tgt-row { display:flex; align-items:center; gap:10px; } .tgt { --c:#4d8dff; min-width:200px; } .tgt-row .small { overflow-wrap:anywhere; }

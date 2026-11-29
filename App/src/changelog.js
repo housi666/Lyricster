@@ -1,8 +1,13 @@
-// Lyricster · v0.3.7.3 · Build 67 · 2026-11-29
+// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.8.0', date: '2026-11-29', items: [
+    { type: 'neu', text: 'Import mit Zielordner: Nach «Kopieren …» oder dem Ziehen von Dateien ins Fenster fragt Lyricster «Wohin kopieren?»: automatisch, Hauptordner, ein Unterordner, ein weiterer Ordner des Songs oder ein anderer Ordner nach Wahl. Was schon im Zielordner liegt, wird nicht kopiert; ein Ordner ausserhalb kommt als weiterer Ordner zum Song' },
+    { type: 'besser', text: 'Knopf «Name ändern» neben dem Songnamen (bisher nur per Klick auf den Namen)' },
+    { type: 'fix', text: 'Ordner im Hauptordner wurden nicht als solche erkannt, wenn der Pfad mit / statt \\ gespeichert war' }
+  ] },
   { version: '0.3.7.3', date: '2026-11-29', items: [
     { type: 'neu', text: 'Zurück- und Vor-Tasten an der Maus (und Browser-Tasten der Tastatur): Zurück schliesst ein offenes Fenster oder geht eine Stufe zurück (Bereich → Übersicht → Projekte → Start, TapTool und Schreibwerkzeug → Projekt), Vor geht wieder dorthin. Funktioniert auch über dem TapTool' }
   ] },
