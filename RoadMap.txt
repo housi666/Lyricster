@@ -1,4 +1,4 @@
-Lyricster · v0.3.7.0 · Build 64 · 2026-11-29 · Pre-Alpha
+Lyricster · v0.3.7.1 · Build 65 · 2026-11-29 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk

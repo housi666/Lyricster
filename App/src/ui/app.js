@@ -1,4 +1,4 @@
-// Lyricster · v0.3.4.0 · Build 60 · 2026-11-29
+// Lyricster · v0.3.7.1 · Build 65 · 2026-11-29
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -58,20 +58,51 @@
   // Tipps nach Regelwerk P19: Kategorien, zuerst Allgemein; Hinweis auf Claude/KI (P12); Changelog auch hier (E14)
   const TIPS = {
     'Allgemein': [
-      '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text tippen, Effekte, fertiges Video. Die App wird in Phasen gebaut, jetzt ist Phase C (TapTool und Renderer in der App).',
-      '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. Später arbeitet Claude auch direkt in der App mit.',
-      '<b>Deine Songs</b> bleiben, wo sie sind. Deinstallieren oder Updaten löscht nichts davon.',
-      '<b>TapTool und Renderer</b> sind in der Projektansicht: «TapTool öffnen» zum Tippen, «Prüfbilder machen» und «Textspur rendern …» unter Textspur. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'
+      '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text schreiben, Timing tippen, Effekte einstellen, fertiges Video mit Hintergrund, ganz ohne Magix.',
+      '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. In der App hilft Claude auf Wunsch mit (Knopf «Claude»).',
+      '<b>Deine Songs</b> bleiben, wo sie sind. Lyricster merkt sich nur die Ordner. Deinstallieren oder Updaten löscht nichts davon; vor jedem Speichern legt Lyricster eine Sicherung in <b>Sicherung/</b> an.',
+      '<b>Ohne Internet</b> läuft alles ausser Claude, Update suchen und den Links unter Support.'
+    ],
+    'Projekt': [
+      '<b>Song hinzufügen:</b> Unter «Projekte» einen Ordner wählen oder ins Fenster ziehen. Ein Song kann aus mehreren Ordnern kommen (z. B. Tracks an einem anderen Ort).',
+      '<b>Übersicht mit Kacheln:</b> Jede Kachel zeigt den Stand (Punkt grün, gelb, rot) und öffnet ihren Bereich als eigene Seite. «‹ Übersicht» führt zurück.',
+      '<b>Audio:</b> Die Spur mit der Rolle <b>Master</b> ist der Ton im Video. Click, Drums, Snare, Bass, Gitarre, Gesang und Effekt steuern nur die Effekte (Click: Tempowechsel).',
+      '<b>Bilder:</b> Ein Bild als <b>Hintergrund</b> wählen macht aus der Textspur das fertige Video; eine <b>Tiefenkarte</b> (hell = nah) lässt Text hinter Bäume oder Figuren gehen.'
+    ],
+    'Text': [
+      '<b>Text schreiben:</b> Kachel «Text schreiben». Eine Zeile = eine Einblendung, <b># Chorus 1</b> = Songteil, Leerzeile = neue Strophe auf dem Textblatt, // = Notiz.',
+      '<b>Textblatt:</b> PDF und DOCX im Layout deiner Vorlage (Titel und Datum oben, bpm und Stimmung auf Seite 1). «Heute» setzt das heutige Datum.',
+      '<b>Import und Aufräumen:</b> TXT, DOCX und PDF lassen sich importieren. «Aufräumen» erkennt Songteile und entfernt Akkorde und Aufzählungszeichen; du siehst vorher, was sich ändert.',
+      '<b>Version:</b> Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1 …). Die erste Zahl bestimmst du im Feld «Version».',
+      '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst.'
+    ],
+    'Effekte': [
+      '<b>Drehbuch:</b> Kachel «Effekte und Atmosphäre»: Titel, Hook, rote Wörter, Art der Songteile, Wort für Wort, Tiefe.',
+      '<b>Atmosphäre:</b> Nebel, Glut, Asche, Regen, Schnee, Blätter, Krähen, Fledermäuse, Schatten, Blitze und Laser. Pro Ebene Stärke, Lage (hinter dem Text, vor dem Text hinter Bäumen, ganz vorne) und Songteile per Klick.',
+      '<b>Zurückhaltend:</b> Lieber wenige Ebenen gleichzeitig. Mit «Prüfbilder machen» siehst du in Sekunden, wie es aussieht.'
+    ],
+    'Video': [
+      '<b>Prüfbilder</b> zuerst, dann <b>Entwurf 720p</b> (wenige Minuten) zum Anschauen, am Schluss <b>Video 4K60</b> mit Ton (dazu 1080p).',
+      '<b>Schnitt:</b> Stille am Anfang und Ende automatisch abschneiden, Start und Ende von Hand, Ein- und Ausblenden. Das Timing bleibt unverändert.',
+      '<b>Textspur für Magix</b> gibt es weiterhin, falls ein Song doch in Magix muss (Text auf Schwarz, immer der ganze Song).',
+      '<b>Nie überschrieben:</b> Fertige Dateien tragen die Build-Nummer im Namen; gibt es sie schon, kommt -2, -3 dazu. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'
+    ],
+    'Claude': [
+      '<b>Claude in der App</b> nutzt dein installiertes Claude Code mit deinem Abo. Beim ersten Mal «Bei Claude anmelden».',
+      '<b>Was Claude darf:</b> in den Ordnern des Songs lesen, Drehbuch und Zeilendatei ändern (vorher gesichert). Das Timing ändert nur du im TapTool.',
+      '<b>Renders</b> fragt Claude nur an; du gibst sie im Gespräch frei. «Claude räumt auf» im Schreibwerkzeug ordnet einen Text.'
     ],
     'Bedienung': [
-      '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift, Knöpfe und Fenster in Lyricster sind (75 bis 200 %).',
-      '<b>Fenster:</b> Ziehen an der Ecke ändert Breite und Höhe frei, maximiert bleibt maximiert. Grösse, Lage und Vollbild bleiben beim nächsten Start erhalten.',
-      '<b>Hell oder Dunkel:</b> oben rechts oder in den Einstellungen umschalten. «Wie Windows» folgt der Einstellung von Windows.',
-      '<b>Fenster schliessen:</b> <kbd>Esc</kbd> oder ein Klick neben das Fenster.'
+      '<b>Lautstärke:</b> Regler oben in der Kopfleiste, gilt für Videos und das TapTool. Doppelklick setzt 100 %.',
+      '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift und Knöpfe sind (75 bis 200 %).',
+      '<b>Fenster:</b> Ziehen an der Ecke ändert die Grösse frei, maximiert bleibt maximiert. Grösse und Lage bleiben beim nächsten Start erhalten.',
+      '<b>Hell oder Dunkel:</b> oben rechts oder in den Einstellungen; «Wie Windows» folgt Windows.',
+      '<b>Speichern</b> im Schreibwerkzeug auch mit <kbd>Strg</kbd>+<kbd>S</kbd>. Fenster schliessen mit <kbd>Esc</kbd> oder Klick daneben.'
     ],
     'Update': [
       '<b>Nur auf Knopfdruck:</b> Lyricster sucht nur, wenn du «Update suchen» drückst oder «Automatische Updates» einschaltest (Standard: aus).',
-      '<b>Sicher:</b> Heruntergeladen und installiert wird nie von selbst. Nach dem Download prüft Lyricster die Prüfsumme (SHA-256), erst dann lässt sich installieren.'
+      '<b>Sicher:</b> Heruntergeladen und installiert wird nie von selbst. Nach dem Download prüft Lyricster die Prüfsumme (SHA-256), erst dann lässt sich installieren.',
+      '<b>Lokal:</b> Ohne GitHub installierst du einfach die neue Setup-Datei; Songs und Einstellungen bleiben.'
     ],
     'Changelog': null
   };
