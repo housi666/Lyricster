@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.7.1 · Build 65 · 2026-11-29
+Lyricster · Changelog · v0.3.7.2 · Build 66 · 2026-11-29
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.7.2 · Build 66 · 29.11.2026 23:26
+- Housi: auch die Hilfe im TapTool prüfen. Alle beschriebenen Tasten mit den Tastenbelegungen im Code verglichen (B, Leertaste, F, Umschalt+F, V, Enter, Pfeile, Rücktaste, L, Q/W/A/S, E, Alt, T, Umschalt+Enter, Esc, Strg+Z): stimmen
+- Nachgeführt: Textfenster (alle Kopfangaben mit @, Leerzeile = Strophe auf dem Textblatt, Version zählt hoch, Hinweis auf «Text schreiben», Strg+S übernimmt ebenfalls); Tastenleiste ergänzt um Strg+S (Stand speichern) und «Laden»
+- TapTool-Kopf ohne «LC»-Symbol (wie in der App seit Build 56)
+- Angesehen im TapTool der App (Kopie von Scheissegal)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.7.2-Build66.exe (SHA-256 bf478e8e…c0947f); Build 65 automatisch in den Papierkorb
 
 v0.3.7.1 · Build 65 · 29.11.2026 23:21
 - Frage Housi «sind die Tipps aktuell?»: nein, sie standen auf Phase C (Build 32 bis 38): «Phase C», «Claude arbeitet später in der App mit», «Textspur rendern …». Neu gegliedert nach P19 (zuerst Allgemein): Allgemein (KI-Hinweis P12, Songs bleiben, Sicherung, offline), Projekt (Ordner, Kacheln, Master und Stems, Hintergrund und Tiefenkarte), Text (Schreibwerkzeug, Textblatt, Import und Aufräumen, Version, TapTool), Effekte (Drehbuch, Atmosphäre), Video (Prüfbilder, Entwurf, Video 4K60, Schnitt, Textspur für Magix, nie überschrieben), Claude (Abo, Rechte, Freigabe), Bedienung (Lautstärke, HUD, Fenster, Hell/Dunkel, Strg+S), Update (dazu lokal installieren), Changelog

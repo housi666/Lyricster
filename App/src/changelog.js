@@ -1,8 +1,12 @@
-// Lyricster · v0.3.7.1 · Build 65 · 2026-11-29
+// Lyricster · v0.3.7.2 · Build 66 · 2026-11-29
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.7.2', date: '2026-11-29', items: [
+    { type: 'besser', text: 'TapTool-Hilfe nachgeführt: Textfenster nennt alle Kopfangaben (@datum, @stimmung, @kuenstler, @version), Leerzeile = Strophe, dass die Version hochzählt und Strg+S; Tastenleiste mit Strg+S und «Laden»' },
+    { type: 'besser', text: 'TapTool: oben links ohne «LC», wie in der App' }
+  ] },
   { version: '0.3.7.1', date: '2026-11-29', items: [
     { type: 'besser', text: 'Tipps auf den neuesten Stand gebracht und neu gegliedert: Allgemein, Projekt, Text, Effekte, Video, Claude, Bedienung, Update (unter anderem Kacheln, Schreibwerkzeug, Atmosphäre, Schnitt, Claude, Lautstärke, offline)' }
   ] },

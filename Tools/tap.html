@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.5.0 · Build 62 · 2026-11-29 -->
+<!-- Lyricster · v0.3.7.2 · Build 66 · 2026-11-29 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -155,14 +155,15 @@
 <div id="textwin" class="modal"><div class="box wide">
   <h2>Text bearbeiten</h2>
   <p>Eine Zeile = eine Einblendung · <code># Name</code> beginnt einen Songteil · <code>//</code> = Notiz, wird nicht angezeigt ·
-     <code>@audio</code> und <code>@bpm</code> oben stehen lassen. Getippte Zeiten bleiben an ihren Zeilen, auch wenn du Tippfehler
-     korrigierst, Zeilen teilst oder zusammenfügst. <kbd>Strg</kbd>+<kbd>Enter</kbd> übernimmt, <kbd>Esc</kbd> bricht ab.</p>
+     Leerzeile = neue Strophe auf dem Textblatt · Kopfangaben mit <code>@</code> (<code>@audio</code>, <code>@bpm</code>, <code>@datum</code>, <code>@stimmung</code>, <code>@kuenstler</code>, <code>@version</code>) oben stehen lassen.
+     Getippte Zeiten bleiben an ihren Zeilen, auch wenn du Tippfehler korrigierst, Zeilen teilst oder zusammenfügst. Jede gespeicherte Änderung zählt die Version hoch (1.0, 1.1 …).
+     Bequemer mit Vorschau, PDF und DOCX: in Lyricster «Text schreiben». <kbd>Strg</kbd>+<kbd>Enter</kbd> oder <kbd>Strg</kbd>+<kbd>S</kbd> übernimmt, <kbd>Esc</kbd> bricht ab.</p>
   <textarea id="tarea" spellcheck="false"></textarea>
   <div id="tinfo"></div>
   <div class="row"><button id="tapply">Übernehmen</button><button id="tclose">Abbrechen</button></div>
 </div></div>
 <header>
-  <span class="logo icon" title="Lyricster"></span><b>TapTool</b><span id="songname"></span>
+  <b>TapTool</b><span id="songname"></span>
   <button id="editbtn" class="tog on" title="Taste B · Aus = Schutz vor Verklickern, Leertaste spielt ab">Bearbeiten</button>
   <button id="textbtn" title="Ganzen Text bearbeiten (Songteile, neue Fassung einfügen …)">Text</button>
   <button id="play" title="Enter">▶ Abspielen</button>
@@ -198,7 +199,8 @@
   Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
   (<kbd>Alt</kbd> beim Ziehen kehrt es kurz um) · Klick in die Welle springt dorthin · Speichert automatisch<br>
   Text: Doppelklick auf eine Zeile oder <kbd>T</kbd> bearbeiten (<kbd>Enter</kbd> übernehmen, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> an der Cursorstelle teilen, <kbd>Esc</kbd> abbrechen) ·
-  Doppelklick auf einen Songteil benennt ihn um · <kbd>Strg</kbd>+<kbd>Z</kbd> letzte Textänderung zurück · Knopf «Text» für den ganzen Text
+  Doppelklick auf einen Songteil benennt ihn um · <kbd>Strg</kbd>+<kbd>Z</kbd> letzte Textänderung zurück · Knopf «Text» für den ganzen Text<br>
+  <kbd>Strg</kbd>+<kbd>S</kbd> Stand unter einem Namen speichern · «Laden» holt einen gespeicherten Stand oder eine automatische Sicherung zurück
 </footer>
 
 <script src="/Tools/shine.js"></script>
