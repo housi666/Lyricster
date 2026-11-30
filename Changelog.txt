@@ -1,5 +1,10 @@
-Lyricster · Changelog · v0.3.11.0 · Build 73 · 2026-11-30
+Lyricster · Changelog · v0.3.11.1 · Build 74 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.11.1 · Build 74 · 30.11.2026 22:51
+- Hinweis Housi: das bunte LC-Icon ging vergessen. Das App-Symbol (build/icon.png: Taskleiste, Fenster, Startmenü, Installer) war seit Build 32 hellgrau; tools/icon.js färbt das LC jetzt mit dem Lyricster-Verlauf (#e8a33d → #ff2d78 → #9040f0 → #2a6bff → #1ba3a8, wie --logo-grad). Der Verlauf liegt über der LC-Breite im Koordinatensystem des Pfads, weil der Pfad den ganzen Schriftzug enthält
+- Zusätzlich ausserhalb des Projekts: Desktop\Claude\Icons\LC.svg im gleichen Verlauf, passend zu HG.svg. Icon.svg im Projekt und Housis Icons\Lyricster.svg unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.11.1-Build74.exe (SHA-256 93372fda…0f523d); Build 73 automatisch in den Papierkorb
 
 v0.3.11.0 · Build 73 · 30.11.2026 12:51
 - Wunsch Housi: Rückgängig und Wiederherstellen mit Strg+Z und Strg+R im TapTool. Ein gemeinsamer Verlauf für alles, was gespeichert wird (Zeiten, Feinkorrektur, Verschieben, Marker, Alles neu, Stand laden, Text); schnelle Änderungen innert 0,5 s zählen als ein Schritt. Strg+R, Strg+Y und Strg+Umschalt+Z stellen wieder her; Strg+R lädt die Seite nicht mehr neu. Bis 200 Schritte, gilt bis zum Neuladen; eine neue Änderung nach Rückgängig verwirft die Wiederherstellen-Schritte
