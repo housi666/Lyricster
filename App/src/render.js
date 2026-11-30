@@ -54,13 +54,15 @@ function next() {
       const p = Math.min(1, Number(t) / Math.max(0.01, Number(tot)));
       if (!isFinite(p)) return;   // ffmpeg meldet am Anfang time=N/A
       // Anteile: Textspur 4K60 ist der grösste Teil, Vorschau danach, Prüfbilder einzeln
-      j.frac = j.kind === 'frames' ? j.frac : label === 'Entwurf' ? 0.04 + 0.96 * p : label === '4K60' ? 0.04 + 0.86 * p : 0.9 + 0.1 * p;
-      j.label = label === '4K60' ? (j.files && j.files.video ? 'Video 4K60' : 'Textspur 4K60') : label === 'Vorschau' ? 'Vorschau 1080p' : label === '1080p' ? 'Video 1080p' : label === 'Entwurf' ? 'Entwurf 720p' : label;
+      j.frac = j.kind === 'frames' ? j.frac : label === 'Entwurf' ? 0.04 + 0.86 * p : label === '4K60' ? 0.04 + 0.86 * p : 0.9 + 0.1 * p;
+      j.label = label === '4K60' ? (j.files && j.files.video ? 'Video 4K60' : 'Textspur 4K60') : label === 'Vorschau' ? 'Vorschau 1080p' : label === '1080p' ? 'Video 1080p' : label === 'Entwurf' ? 'Entwurf 720p' : label === 'Ton' ? 'Ton anfügen' : label;
       j.speed = speed;
       const el = (Date.now() - j.started) / 1000;
       j.eta = j.frac > 0.06 ? Math.max(0, el / j.frac - el) : null;
       j.message = j.label + ' · ' + Math.round(j.frac * 100) + ' %';
       emit();
+    } else if (line.startsWith('@@parts ')) {
+      try { j.parts = JSON.parse(line.slice(8)); } catch (_) {}   // Stücke beim gleichzeitigen Rendern (Build 76)
     } else if (line.startsWith('@@files ')) {
       try { j.files = JSON.parse(line.slice(8)); } catch (_) {}
     } else if (line.trim()) {
@@ -76,7 +78,7 @@ function next() {
     if (j.cancelled) {
       j.state = 'abgebrochen'; j.message = 'abgebrochen';
       // Angefangene Dateien dieses Auftrags entfernen (die Namen waren neu, es gab sie vorher nicht)
-      if (j.files) for (const f of [j.files.master, j.files.preview].filter(Boolean)) { try { fs.rmSync(path.join(j.dir, 'Render', f), { force: true }); } catch (_) {} }
+      if (j.files) for (const f of [j.files.master, j.files.preview, ...(j.parts || []), j.files.master + '.liste.txt'].filter(Boolean)) { try { fs.rmSync(path.join(j.dir, 'Render', f), { force: true }); } catch (_) {} }
     } else if (code === 0) {
       j.state = 'fertig'; j.frac = 1;
       j.message = j.kind === 'frames' ? j.times.length + ' Prüfbild(er) fertig' : 'Fertig, wird geprüft …';

@@ -1,4 +1,4 @@
-Lyricster · v0.3.11.2 · Build 75 · 2026-11-30 · Pre-Alpha
+Lyricster · v0.3.12.0 · Build 76 · 2026-12-01 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -42,7 +42,7 @@ FAHRPLAN
 [ ] Housi meldet sich einmal in Claude Code an («Bei Claude anmelden») und probiert Claude in der App an Scheissegal aus
 [x] App Phase E Teil 1 (Build 54): fertiges Video ohne Magix mit Standbild als Hintergrund, echte Transparenz, Text hinter dem Vordergrund über die Tiefenkarte (Drehbuch «tiefe»), Video 4K60 und 1080p mit Ton, Prüfbilder und Entwurf mit Hintergrund. Ursprünglicher Eintrag: Ausgangswerte aus Housis Magix-Test 29.11.2026 (Scheissegal_Hintergrund + Tiefenkarte): Spuren Hintergrund / Textspur Black Box 90/80 / Tiefenkarte als Schwarz/Weissmaske / Hintergrund-Kopie; Schwellwert Video 1 = 60, Video 2 = 76, Video-Level 100 (55/75 verschluckt Wörter, 65/85 zeigt kaum etwas). Regel: Zeilen höchstens anschneiden, nie ganz verdecken (ausser Nachbilder und Effekte)
 [ ] Housi rendert Scheissegal als Video 4K60 aus Lyricster und vergleicht mit Magix
-[ ] Phase E Rest: Zeilen nie ganz verdecken (Regel automatisch prüfen und Zeile anheben), Video als Hintergrund, langsamer Zoom und Parallax (optional pro Song), Grafikkarte beim Kodieren (NVENC/AMF) prüfen
+[ ] Phase E Rest: Zeilen nie ganz verdecken (Regel automatisch prüfen und Zeile anheben), Video als Hintergrund, langsamer Zoom und Parallax (optional pro Song). Erledigt in Build 76: Grafikkarte beim Kodieren, Rendern in Stücken gleichzeitig (rund 2,4-mal schneller). Noch offen: Nebel schneller rechnen (rund 30 % der Bildzeit)
 [x] App Phase E2 Teil 1 (Build 57): Atmosphäre-Ebenen Nebel, Glut/Funken (Schwall bei Drops), Asche; pro Ebene Stärke, Lage hinter/vor dem Text, Songteile; Drehbuch «atmo» (Idee Housi 29.11.2026: vorgefertigte animierte Ebenen statt Video)
 [x] App Phase E2 Teil 2 (Build 58): Regen, Schnee, Blätter, Krähen und Fledermäuse (Schwärme mit Flügelschlag, auch bei Drops), Schatten; Lage «mitte» (vor dem Text, hinter dem Vordergrund der Tiefenkarte)
 [x] App Phase E2 Teil 3 (Build 59): Blitze, Laserstrahlen (im Takt), Songteile per Klick wählen (Housi 29.11.2026)
