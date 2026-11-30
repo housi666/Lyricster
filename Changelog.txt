@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.8.1 · Build 69 · 2026-11-30
+Lyricster · Changelog · v0.3.9.0 · Build 70 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.9.0 · Build 70 · 30.11.2026 06:05
+- Wunsch Housi: im TapTool mehrere Zeilen markieren und verschieben. Auswahl: Klick = eine Zeile (wie bisher, spult dorthin), Umschalt+Klick = Bereich ab dem Anker, Strg+Klick = einzeln dazu/weg, Umschalt+↑/↓ erweitert, Esc hebt auf. Markierte Zeilen in der Liste hellblau mit Strich, in Übersicht und Zoom blau; oben «N Zeilen markiert»
+- Verschieben: markierten Block im Zoom ziehen nimmt alle markierten Zeilen mit (gleiche Abstände, Marker innerhalb wandern mit, Einrasten an Ende der Zeile davor / Anfang der Zeile danach, Alt kehrt um); Tasten Y/X (physisch die Tasten links unten, auf der Schweizer Tastatur Y und X) verschieben die Auswahl um 10 ms, mit Umschalt 50 ms; Q/W/A/S wirken auf alle markierten Zeilen. Bei «Bearbeiten aus» gesperrt wie die übrigen Änderungstasten
+- Hilfe im TapTool und Tipps ergänzt
+- Getestet mit dem TapTool im Browser an einer Kopie (eigener Testserver): Umschalt-Klick 2–4, Strg-Klick 6 dazu, Esc; bei «Bearbeiten aus» keine Änderung; mit Bearbeiten 3× Umschalt+X = +150 ms nur für 2–4, Y = −10 ms, Ziehen im Zoom +0,4 s für alle drei, gespeichert in der Kopie; Kopie danach zurückgesetzt. Housis echtes Timing unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.9.0-Build70.exe (SHA-256 a667e243…f89d5f); Build 69 automatisch in den Papierkorb
 
 v0.3.8.1 · Build 69 · 30.11.2026 00:11
 - Wunsch Housi: erwähnen, dass das Programm selbstverständlich auch ohne KI und Internet läuft. Startbildschirm: eigene Zeile unter dem Hinweis («Lyricster läuft selbstverständlich ganz ohne KI und ohne Internet. Claude und Updates sind freiwillige Zusätze.»); Tipps: erster Punkt unter Allgemein (ersetzt den bisherigen Punkt «Ohne Internet»); Nutzungsbedingungen Abschnitt 1: Absatz zu KI und Internet, Fassung vom 30. November 2026

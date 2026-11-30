@@ -1,4 +1,4 @@
-// Lyricster · v0.3.8.1 · Build 69 · 2026-11-30
+// Lyricster · v0.3.9.0 · Build 70 · 2026-11-30
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -76,7 +76,8 @@
       '<b>Textblatt:</b> PDF und DOCX im Layout deiner Vorlage (Titel und Datum oben, bpm und Stimmung auf Seite 1). «Heute» setzt das heutige Datum.',
       '<b>Import und Aufräumen:</b> TXT, DOCX und PDF lassen sich importieren. «Aufräumen» erkennt Songteile und entfernt Akkorde und Aufzählungszeichen; du siehst vorher, was sich ändert.',
       '<b>Version:</b> Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1 …). Die erste Zahl bestimmst du im Feld «Version».',
-      '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst.'
+      '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst.',
+      '<b>Mehrere Zeilen verschieben:</b> Im TapTool mit Umschalt+Klick einen Bereich markieren (Strg+Klick einzeln), dann den markierten Block im Zoom ziehen oder Y / X drücken.'
     ],
     'Effekte': [
       '<b>Drehbuch:</b> Kachel «Effekte und Atmosphäre»: Titel, Hook, rote Wörter, Art der Songteile, Wort für Wort, Tiefe.',

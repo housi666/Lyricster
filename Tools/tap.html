@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.7.2 · Build 66 · 2026-11-29 -->
+<!-- Lyricster · v0.3.9.0 · Build 70 · 2026-11-30 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -122,6 +122,8 @@
   #latency p { color:var(--dim); margin:6px 0 14px; }
   #beats { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:14px 0; }
   #beats div { height:28px; border-radius:4px; background:#2a3038; font:12px Consolas,monospace; display:flex; align-items:center; justify-content:center; color:var(--dim); }
+  tr.line.sel td { background:rgba(77,163,255,.14); }
+  tr.line.sel td.n { box-shadow:inset 3px 0 0 #4da3ff; }
   #beats div.count { background:#22262c; }
   #beats div.now { outline:2px solid var(--acc); }
   #beats div.hit { background:#1f4a32; color:var(--fg); }
@@ -194,7 +196,8 @@
   <kbd>Enter</kbd> Abspielen/Pause · <kbd>←</kbd> <kbd>→</kbd> 3 s zurück/vor ·
   <kbd>Rücktaste</kbd> letzte Zeile nochmals tippen ·
   <kbd>↑</kbd> <kbd>↓</kbd> Zeile wählen · <kbd>L</kbd> gewählte Zeile anhören<br>
-  Feinkorrektur der gewählten Zeile: <kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später
+  Mehrere Zeilen: <kbd>Umschalt</kbd>+Klick oder <kbd>Umschalt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> Bereich, <kbd>Strg</kbd>+Klick einzeln dazu/weg · <kbd>Y</kbd> <kbd>X</kbd> Auswahl früher/später (10 ms, mit <kbd>Umschalt</kbd> 50 ms) · markierten Block im Zoom ziehen verschiebt alle · <kbd>Esc</kbd> Auswahl aufheben<br>
+  Feinkorrektur der gewählten Zeile(n): <kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später
   (10 ms, mit <kbd>Umschalt</kbd> 50 ms)<br>
   Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
   (<kbd>Alt</kbd> beim Ziehen kehrt es kurz um) · Klick in die Welle springt dorthin · Speichert automatisch<br>
@@ -372,6 +375,7 @@ async function save() {
 
 // ---------- Liste ----------
 function renderList() {
+  if (!sel.has(cur)) { sel = new Set([cur]); anchor = cur; }
   const tb = $('list');
   tb.innerHTML = '';
   let sec = null;
@@ -384,7 +388,7 @@ function renderList() {
       const c = r.insertCell(); c.colSpan = 5; c.textContent = sec || '–';
     }
     const r = tb.insertRow();
-    r.className = 'line' + (i === cur ? ' cur' : '') + (l.start != null && l.end != null ? ' done' : '');
+    r.className = 'line' + (i === cur ? ' cur' : '') + (sel.size > 1 && sel.has(i) ? ' sel' : '') + (l.start != null && l.end != null ? ' done' : '');
     r.dataset.i = i;
     const n = r.insertCell(); n.className = 'n'; n.textContent = i + 1;
     const t1 = r.insertCell(); t1.className = 't'; t1.textContent = fmt(l.start);
@@ -392,16 +396,30 @@ function renderList() {
     const tx = r.insertCell(); tx.className = 'text'; tx.textContent = l.text;
     const ac = r.insertCell(); ac.className = 'act';
     if (i === cur && editing && !l.pending) rowButtons(ac, i);
-    r.onclick = () => { select(i); if (l.start != null) seek(l.start - 1); };
+    r.onclick = e => {
+      if (e.shiftKey) { select(i, 'range'); return; }
+      if (e.ctrlKey || e.metaKey) { select(i, 'toggle'); return; }
+      select(i); if (l.start != null) seek(l.start - 1);
+    };
   });
   const real = lines.filter(l => !l.pending);
   const done = real.filter(l => l.start != null && l.end != null).length;
   $('progress').textContent = done + ' / ' + real.length + ' Zeilen';
-  $('markcount').textContent = markers.length ? markers.length + ' Marker' : '';
+  $('markcount').textContent = (markers.length ? markers.length + ' Marker' : '') + (sel.size > 1 ? (markers.length ? ' · ' : '') + sel.size + ' Zeilen markiert (Y/X verschieben, Esc aufheben)' : '');
   updateBig();
 }
-function select(i) {
-  cur = Math.max(0, Math.min(lines.length - 1, i));
+// Mehrfachauswahl (Housi 30.11.2026): Klick = eine Zeile, Umschalt = Bereich ab dem Anker, Strg = einzeln dazu/weg
+let sel = new Set(), anchor = 0;
+function selected() { const a = [...sel].filter(i => i >= 0 && i < lines.length).sort((x, y) => x - y); return a.length ? a : [cur]; }
+function select(i, mode) {
+  i = Math.max(0, Math.min(lines.length - 1, i));
+  if (mode === 'range') { sel = new Set(); for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) sel.add(k); cur = i; }
+  else if (mode === 'toggle') {
+    if (sel.size <= 1 && !sel.has(cur)) sel = new Set([cur]);
+    if (sel.has(i) && sel.size > 1) { sel.delete(i); if (cur === i) cur = [...sel].pop(); } else { sel.add(i); cur = i; }
+    anchor = i;
+  }
+  else { cur = i; sel = new Set([i]); anchor = i; }
   renderList();
   const row = document.querySelector('tr.line.cur');
   if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -454,7 +472,7 @@ document.addEventListener('keydown', e => {
   if (!editing) {
     // Bearbeiten aus: Leertaste spielt ab, alles was Zeiten oder Text ändert ist gesperrt
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) toggle(); return; }
-    if (['KeyF', 'Backspace', 'KeyQ', 'KeyW', 'KeyA', 'KeyS', 'KeyT'].includes(e.code)) {
+    if (['KeyF', 'Backspace', 'KeyQ', 'KeyW', 'KeyA', 'KeyS', 'KeyT', 'KeyZ', 'KeyX'].includes(e.code)) {
       e.preventDefault();
       if (!e.repeat) flash('Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)');
       return;
@@ -479,8 +497,11 @@ document.addEventListener('keydown', e => {
     case 'Enter': e.preventDefault(); toggle(); break;
     case 'ArrowLeft': e.preventDefault(); seek(pos() - 3); break;
     case 'ArrowRight': e.preventDefault(); seek(pos() + 3); break;
-    case 'ArrowUp': e.preventDefault(); select(cur - 1); break;
-    case 'ArrowDown': e.preventDefault(); select(cur + 1); break;
+    case 'ArrowUp': e.preventDefault(); select(cur - 1, e.shiftKey ? 'range' : undefined); break;
+    case 'ArrowDown': e.preventDefault(); select(cur + 1, e.shiftKey ? 'range' : undefined); break;
+    case 'Escape': if (sel.size > 1) { e.preventDefault(); select(cur); } break;
+    case 'KeyZ': moveSel(-step); break;   // Schweizer Tastatur: Y
+    case 'KeyX': moveSel(step); break;
     case 'Backspace': {
       e.preventDefault();
       if (heldIdx >= 0) return;
@@ -514,10 +535,25 @@ document.addEventListener('keyup', e => {
   scheduleSave();
 });
 function nudge(edge, d) {
-  const L = lines[cur];
-  if (!L || L[edge] == null) return;
-  L[edge] = Math.max(0, L[edge] + d);
-  if (L.end != null && L.end < L.start + 0.05) L.end = L.start + 0.05;
+  let changed = false;
+  for (const i of selected()) {
+    const L = lines[i];
+    if (!L || L[edge] == null) continue;
+    L[edge] = Math.max(0, L[edge] + d);
+    if (L.end != null && L.end < L.start + 0.05) L.end = L.start + 0.05;
+    changed = true;
+  }
+  if (changed) { renderList(); scheduleSave(); }
+}
+// Markierte Zeilen gemeinsam verschieben (Anfang und Ende, Marker darin wandern mit)
+function moveSel(d) {
+  const idx = selected().filter(i => lines[i].start != null);
+  if (!idx.length) return;
+  const first = Math.min(...idx.map(i => lines[i].start));
+  if (first + d < 0) d = -first;
+  const spans = idx.map(i => [lines[i].start, lines[i].end != null ? lines[i].end : lines[i].start]);
+  markers = markers.map(m => spans.some(([a, b]) => m >= a && m <= b) ? m + d : m);
+  for (const i of idx) { lines[i].start += d; if (lines[i].end != null) lines[i].end += d; }
   renderList(); scheduleSave();
 }
 
@@ -792,10 +828,11 @@ function lineBlocks(g, W, H, t0, t1, withText, dpr) {
     const end = l.end != null ? l.end : (heldIdx === i ? Math.max(l.start, pos() - lagSec() * rate) : l.start + 0.05);
     if (end < t0 || l.start > t1) return;
     const x0 = X(l.start), x1 = X(end);
-    g.fillStyle = i === cur ? 'rgba(77,163,255,.40)' : 'rgba(62,207,110,.22)';
+    const hi = i === cur || (sel.size > 1 && sel.has(i));
+    g.fillStyle = i === cur ? 'rgba(77,163,255,.40)' : hi ? 'rgba(77,163,255,.28)' : 'rgba(62,207,110,.22)';
     g.fillRect(x0, 0, Math.max(1, x1 - x0), H);
     if (withText) {
-      g.fillStyle = i === cur ? '#4da3ff' : '#3ecf6e';
+      g.fillStyle = hi ? '#4da3ff' : '#3ecf6e';
       g.fillRect(x0 - dpr, 0, 2 * dpr, H);
       g.fillRect(x1 - dpr, 0, 2 * dpr, H);
       g.fillStyle = '#e8e8e8';
@@ -907,8 +944,18 @@ $('zoom').addEventListener('mousedown', e => {
   e.preventDefault();
   if (playing) pause();
   drag = { ...hit, x0: e.clientX, w };
-  if (hit.kind === 'move') { drag.s0 = lines[hit.i].start; drag.e0 = lines[hit.i].end; }
-  if (hit.kind !== 'marker') { cur = hit.i; renderList(); }
+  if (hit.kind === 'move' && sel.size > 1 && sel.has(hit.i)) {
+    // ganze Auswahl mitnehmen
+    const idx = selected().filter(i => lines[i].start != null && lines[i].end != null);
+    drag.group = idx.map(i => ({ i, s0: lines[i].start, e0: lines[i].end }));
+    drag.first = Math.min(...drag.group.map(g => g.s0)); drag.last = Math.max(...drag.group.map(g => g.e0));
+    drag.lo = Math.min(...idx); drag.hi = Math.max(...idx);
+    drag.marks = markers.map((m, k) => ({ k, m })).filter(o => drag.group.some(g => o.m >= g.s0 && o.m <= g.e0));
+    cur = hit.i; renderList();
+  } else {
+    if (hit.kind === 'move') { drag.s0 = lines[hit.i].start; drag.e0 = lines[hit.i].end; }
+    if (hit.kind !== 'marker') { cur = hit.i; sel = new Set([hit.i]); anchor = hit.i; renderList(); }
+  }
   $('zoom').className = 'dragging';
 });
 window.addEventListener('mousemove', e => {
@@ -924,6 +971,20 @@ window.addEventListener('mousemove', e => {
   const thr = 12 / drag.w * ZOOM_SPAN;
   const useSnap = snap !== e.altKey;
   if (drag.kind === 'marker') { markers[drag.i] = Math.max(0, drag.v + d); return; }
+  if (drag.group) {
+    // Gruppe: Einrasten an den Rändern der Auswahl (Ende der Zeile davor, Anfang der Zeile danach)
+    const P = prevTimed(drag.lo), N = nextTimed(drag.hi), len = drag.last - drag.first;
+    let s = Math.max(0, drag.first + d);
+    if (useSnap) {
+      const toPrev = P ? P.end - s : Infinity, toNext = N ? N.start - (s + len) : Infinity;
+      if (Math.abs(toPrev) < thr && Math.abs(toPrev) <= Math.abs(toNext)) s = P.end;
+      else if (Math.abs(toNext) < thr) s = N.start - len;
+    }
+    const D = Math.max(0, s) - drag.first;
+    for (const g of drag.group) { lines[g.i].start = g.s0 + D; lines[g.i].end = g.e0 + D; }
+    for (const o of drag.marks) markers[o.k] = o.m + D;
+    return;
+  }
   const L = lines[drag.i], P = prevTimed(drag.i), N = nextTimed(drag.i);
 
   if (drag.kind === 'move') {
