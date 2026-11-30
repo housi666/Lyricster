@@ -76,7 +76,7 @@ function next() {
     if (j.cancelled) {
       j.state = 'abgebrochen'; j.message = 'abgebrochen';
       // Angefangene Dateien dieses Auftrags entfernen (die Namen waren neu, es gab sie vorher nicht)
-      if (j.files) for (const f of [j.files.master, j.files.preview]) { try { fs.rmSync(path.join(j.dir, 'Render', f), { force: true }); } catch (_) {} }
+      if (j.files) for (const f of [j.files.master, j.files.preview].filter(Boolean)) { try { fs.rmSync(path.join(j.dir, 'Render', f), { force: true }); } catch (_) {} }
     } else if (code === 0) {
       j.state = 'fertig'; j.frac = 1;
       j.message = j.kind === 'frames' ? j.times.length + ' Prüfbild(er) fertig' : 'Fertig, wird geprüft …';

@@ -459,7 +459,7 @@ window.addEventListener('lyr-ready', () => {
     const depthOn = !!s.depthMap && (s.fx || {}).tiefe !== false;
     const b = openModal(video ? 'Video rendern' : 'Textspur rendern');
     b.append(el('p', null, video
-        ? 'Lyricster rendert das fertige Video von «' + s.name + '»: Hintergrund, Text' + (depthOn ? ', Vordergrund aus der Tiefenkarte' : '') + ' und Ton, in 4K mit 60 Bildern pro Sekunde, danach dasselbe in 1080p. Das dauert auf deinem Rechner etwa 20 bis 40 Minuten. Du kannst dabei weiterarbeiten. Zum schnellen Anschauen reicht «Entwurf 720p».'
+        ? 'Lyricster rendert das fertige Video von «' + s.name + '»: Hintergrund, Text' + (depthOn ? ', Vordergrund aus der Tiefenkarte' : '') + ' und Ton, in 4K mit 60 Bildern pro Sekunde. Das dauert auf deinem Rechner etwa 20 bis 40 Minuten. Du kannst dabei weiterarbeiten. Zum schnellen Anschauen reicht «Entwurf 720p».'
         : 'Lyricster rendert die Textspur von «' + s.name + '» (Text auf Schwarz, für Chroma Key in Magix) in 4K mit 60 Bildern pro Sekunde und danach eine Vorschau 1080p mit Ton. Das dauert auf deinem Rechner rund 12 bis 25 Minuten.'),
       el('p', null, 'Die Dateien kommen in den Ordner Render, mit der Build-Nummer im Namen. Bestehende Dateien werden nie überschrieben. Am Schluss prüft Lyricster Bildanzahl und Länge' + (video ? '.' : ' und das Schwarz.')));
     const row = el('div', 'row end');

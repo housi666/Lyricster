@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.11.1 · Build 74 · 2026-11-30
+Lyricster · Changelog · v0.3.11.2 · Build 75 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.11.2 · Build 75 · 30.11.2026 23:07
+- Wunsch Housi: die 1080p-Kopie beim «Video 4K60» erübrigt sich, zum Entwerfen reicht der Entwurf 720p. Tools/render.js macht mit Hintergrund nur noch <Song>_Video_4K60_<Build>.mp4 (der Schritt «1080p», Skalierung aus dem 4K-Video, ist weg); Fortschritt und Prüfung wie bisher. Die Textspur für Magix behält ihre Vorschau 1080p mit Ton, weil die Textspur selbst keinen Ton hat
+- Rückfrage vor dem Render und Tipp ohne «danach dasselbe in 1080p»; Abbrechen löscht nur noch die angefangene 4K-Datei
+- Bestehende *_Video_1080p_B70.mp4 bleiben, wo sie sind (kann Housi selbst löschen)
+- Getestet an der Kopie mit kurzem Schnitt (20–22 s): Video 4K60 in 33 s, nur Scheissegal_Video_4K60_B75test.mp4 entstanden, keine 1080p-Datei; Testdatei danach gelöscht. Housis echte Dateien unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.11.2-Build75.exe (SHA-256 d94b81cb…2d4530); Build 74 automatisch in den Papierkorb
 
 v0.3.11.1 · Build 74 · 30.11.2026 22:51
 - Hinweis Housi: das bunte LC-Icon ging vergessen. Das App-Symbol (build/icon.png: Taskleiste, Fenster, Startmenü, Installer) war seit Build 32 hellgrau; tools/icon.js färbt das LC jetzt mit dem Lyricster-Verlauf (#e8a33d → #ff2d78 → #9040f0 → #2a6bff → #1ba3a8, wie --logo-grad). Der Verlauf liegt über der LC-Breite im Koordinatensystem des Pfads, weil der Pfad den ganzen Schriftzug enthält

@@ -1226,19 +1226,17 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
     console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
     return;
   }
-  // Fertiges Video (Phase E): 4K60 mit Ton und dazu 1080p mit Ton, beide mit Hintergrund. Nie überschreiben
+  // Fertiges Video (Phase E): 4K60 mit Ton und Hintergrund. Nie überschreiben. Die 1080p-Kopie entfällt seit Build 75 (Housi: zum Anschauen reicht der Entwurf 720p)
   if (withBg) {
     let sx = '';
-    for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Video_4K60_${BUILD}${sx}.mp4`)) || fs.existsSync(path.join(OUT_DIR, `${song}_Video_1080p_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
-    const master = `${song}_Video_4K60_${BUILD}${sx}.mp4`, small = `${song}_Video_1080p_${BUILD}${sx}.mp4`;
-    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: small, video: true }));
+    for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Video_4K60_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
+    const master = `${song}_Video_4K60_${BUILD}${sx}.mp4`;
+    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, video: true }));
     const L = await layers(ff, W, H);
     await run(ff, ['-n', '-hide_banner', ...L.inputs(FPS, CD), ...AIN(),
       '-filter_complex', L.graph(CPRE, assName, ',setpts=PTS-STARTPTS' + vFades(CD) + ',' + TOYUV + '[v]', FPS, CD), '-map', '[v]', '-map', L.count + ':a', ...AF(),
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '120', '-bf', '2', ...COLOR, '-c:a', 'aac', '-b:a', '320k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', master], OUT_DIR, '4K60 ', CD);
-    await run(ff, ['-n', '-hide_banner', '-i', master, '-map', '0:v', '-map', '0:a', '-vf', 'scale=1920:1080:flags=lanczos',
-      '-c:v', 'libx264', '-preset', 'fast', '-crf', '19', ...COLOR, '-c:a', 'copy', '-movflags', '+faststart', small], OUT_DIR, '1080p', CD);
-    console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, small)}`);
+    console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}`);
     return;
   }
   let suffix = '';
