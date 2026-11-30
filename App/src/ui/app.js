@@ -1,4 +1,4 @@
-// Lyricster · v0.3.11.1 · Build 74 · 2026-11-30
+// Lyricster · v0.3.11.2 · Build 75 · 2026-11-30
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -88,7 +88,7 @@
       '<b>Zurückhaltend:</b> Lieber wenige Ebenen gleichzeitig. Mit «Prüfbilder machen» siehst du in Sekunden, wie es aussieht.'
     ],
     'Video': [
-      '<b>Prüfbilder</b> zuerst, dann <b>Entwurf 720p</b> (wenige Minuten) zum Anschauen, am Schluss <b>Video 4K60</b> mit Ton (dazu 1080p).',
+      '<b>Prüfbilder</b> zuerst, dann <b>Entwurf 720p</b> (wenige Minuten) zum Anschauen, am Schluss <b>Video 4K60</b> mit Ton.',
       '<b>Schnitt:</b> Stille am Anfang und Ende automatisch abschneiden, Start und Ende von Hand, Ein- und Ausblenden. Das Timing bleibt unverändert.',
       '<b>Textspur für Magix</b> gibt es weiterhin, falls ein Song doch in Magix muss (Text auf Schwarz, immer der ganze Song).',
       '<b>Nie überschrieben:</b> Fertige Dateien tragen die Build-Nummer im Namen; gibt es sie schon, kommt -2, -3 dazu. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'

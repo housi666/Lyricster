@@ -1,8 +1,11 @@
-// Lyricster · v0.3.11.1 · Build 74 · 2026-11-30
+// Lyricster · v0.3.11.2 · Build 75 · 2026-11-30
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.11.2', date: '2026-11-30', items: [
+    { type: 'besser', text: '«Video 4K60» macht nur noch das 4K-Video. Die zusätzliche 1080p-Kopie entfällt, zum Anschauen gibt es den Entwurf 720p. Das spart ein paar Minuten und rund 130 MB pro Render' }
+  ] },
   { version: '0.3.11.1', date: '2026-11-30', items: [
     { type: 'besser', text: 'Das App-Symbol (Taskleiste, Startmenü, Installer) zeigt das LC jetzt im bunten Lyricster-Verlauf wie Schriftzug und Logo' }
   ] },
