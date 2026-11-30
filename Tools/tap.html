@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.9.0 · Build 70 · 2026-11-30 -->
+<!-- Lyricster · v0.3.10.0 · Build 71 · 2026-11-30 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -197,6 +197,7 @@
   <kbd>Rücktaste</kbd> letzte Zeile nochmals tippen ·
   <kbd>↑</kbd> <kbd>↓</kbd> Zeile wählen · <kbd>L</kbd> gewählte Zeile anhören<br>
   Mehrere Zeilen: <kbd>Umschalt</kbd>+Klick oder <kbd>Umschalt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> Bereich, <kbd>Strg</kbd>+Klick einzeln dazu/weg · <kbd>Y</kbd> <kbd>X</kbd> Auswahl früher/später (10 ms, mit <kbd>Umschalt</kbd> 50 ms) · markierten Block im Zoom ziehen verschiebt alle · <kbd>Esc</kbd> Auswahl aufheben<br>
+  In der Welle: <kbd>Umschalt</kbd>+Klick auf eine Zeile Bereich, <kbd>Strg</kbd>+Klick einzeln, <kbd>Umschalt</kbd> gedrückt ziehen = alle Zeilen darin markieren (mit <kbd>Strg</kbd> dazu) · <kbd>Umschalt</kbd>+Mausrad: Zoom enger/weiter (0,5 s bis ganzer Song)<br>
   Feinkorrektur der gewählten Zeile(n): <kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später
   (10 ms, mit <kbd>Umschalt</kbd> 50 ms)<br>
   Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
@@ -212,7 +213,9 @@ const SONG = new URLSearchParams(location.search).get('song');
 // In der App (Phase C) kommt jeder Song aus einem frei gewählten Ordner: id = Projekt-Kennung, song = Name des Songs
 const PID = new URLSearchParams(location.search).get('id') || SONG;
 const DIR = '/Songs/' + encodeURIComponent(PID || '') + '/';
-const ZOOM_SPAN = 8;          // Sekunden im Zoom-Fenster
+const ZOOM_KEY = 'lyricvideo.zoomSpan';
+let ZOOM_SPAN = 8;            // Sekunden im Zoom-Fenster (Umschalt+Mausrad: 0,5 s bis ganzer Song)
+try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); if (z > 0) ZOOM_SPAN = z; } catch {}
 const PEAK_STEP = 0.01;       // Auflösung der Wellenform in Sekunden
 const LAG_KEY = 'lyricvideo.lagMs';
 const $ = id => document.getElementById(id);
@@ -870,7 +873,13 @@ function draw() {
   const z0 = t - ZOOM_SPAN / 2, z1 = t + ZOOM_SPAN / 2;
   g2.clearRect(0, 0, zc.width, zc.height);
   g2.fillStyle = '#2a3038';
-  for (let s = Math.ceil(z0); s <= z1; s++) g2.fillRect((s - z0) / ZOOM_SPAN * zc.width, 0, d2, zc.height);
+  const grid = ZOOM_SPAN > 120 ? 10 : ZOOM_SPAN > 40 ? 5 : 1;
+  for (let s = Math.ceil(z0 / grid) * grid; s <= z1; s += grid) g2.fillRect((s - z0) / ZOOM_SPAN * zc.width, 0, d2, zc.height);
+  if (lasso) {
+    const a = (Math.min(lasso.a, lasso.b) - z0) / ZOOM_SPAN * zc.width, b = (Math.max(lasso.a, lasso.b) - z0) / ZOOM_SPAN * zc.width;
+    g2.fillStyle = 'rgba(77,163,255,.18)'; g2.fillRect(a, 0, b - a, zc.height);
+    g2.fillStyle = '#4da3ff'; g2.fillRect(a, 0, d2, zc.height); g2.fillRect(b - d2, 0, d2, zc.height);
+  }
   drawWave(g2, zc.width, zc.height, z0, z1);
   lineBlocks(g2, zc.width, zc.height, z0, z1, true, d2);
   markerLines(g2, zc.width, zc.height, z0, z1, d2, true);
@@ -882,9 +891,32 @@ function draw() {
 }
 
 // ---------- Maus ----------
+// Umschalt+Mausrad über Übersicht oder Zoom: Zoom-Fenster enger/weiter (Housi 30.11.2026)
+function setZoom(span) {
+  const max = Math.max(8, duration || 8);
+  ZOOM_SPAN = Math.min(max, Math.max(0.5, span));
+  try { localStorage.setItem(ZOOM_KEY, String(ZOOM_SPAN)); } catch {}
+  flash('Zoom: ' + (ZOOM_SPAN < 10 ? ZOOM_SPAN.toFixed(1).replace('.', ',') : Math.round(ZOOM_SPAN)) + ' s sichtbar');
+}
+for (const id of ['zoom', 'overview']) $(id).addEventListener('wheel', e => {
+  if (!e.shiftKey || drag) return;
+  e.preventDefault();
+  const dy = e.deltaY || e.deltaX;   // Umschalt macht aus dem Rad oft ein waagrechtes Rad
+  if (!dy) return;
+  setZoom(ZOOM_SPAN * Math.pow(1.0015, dy * (e.deltaMode === 1 ? 33 : 1)));
+}, { passive: false });
+
+// Zeile unter einem Zeitpunkt (für Auswahl per Klick in die Welle)
+function lineAt(t) { return lines.findIndex(l => l.start != null && l.end != null && t >= l.start && t <= l.end); }
+let lasso = null;
 $('overview').addEventListener('mousedown', e => {
   const r = e.currentTarget.getBoundingClientRect();
-  seek((e.clientX - r.left) / r.width * duration);
+  const t = (e.clientX - r.left) / r.width * duration;
+  if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    const i = lineAt(t);
+    if (i >= 0) { e.preventDefault(); select(i, e.shiftKey ? 'range' : 'toggle'); return; }
+  }
+  seek(t);
 });
 // Einrasten: Anfang an das Ende der vorherigen Zeile, Ende an den Anfang der nächsten (Magnet, 12 px)
 const SNAP_KEY = 'lyricvideo.snap';
@@ -940,6 +972,15 @@ function zoomHit(e) {
 
 $('zoom').addEventListener('mousedown', e => {
   const { hit, t, w } = zoomHit(e);
+  // Umschalt/Strg: markieren statt ziehen. Auf einer Zeile = Bereich bzw. einzeln, auf leerer Stelle mit Umschalt = Bereich aufziehen
+  if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    // Klick (kaum bewegt) = diese Zeile; Ziehen = Rahmen, alle Zeilen darin (mit Strg zur Auswahl dazu)
+    const i = hit && hit.kind !== 'marker' ? hit.i : lineAt(t);
+    if (playing) pause();
+    lasso = { a: t, b: t, x0: e.clientX, w, i, mode: e.shiftKey ? 'range' : 'toggle', add: !e.shiftKey || e.ctrlKey || e.metaKey, moved: false };
+    return;
+  }
   if (!hit || !editing) { seek(t); return; }
   e.preventDefault();
   if (playing) pause();
@@ -959,6 +1000,10 @@ $('zoom').addEventListener('mousedown', e => {
   $('zoom').className = 'dragging';
 });
 window.addEventListener('mousemove', e => {
+  if (lasso) {
+    if (Math.abs(e.clientX - lasso.x0) > 4) lasso.moved = true;
+    lasso.b = lasso.a + (e.clientX - lasso.x0) / lasso.w * ZOOM_SPAN; return;
+  }
   if (!drag) {
     if (e.target === $('zoom') && buf) {
       if (!editing) { $('zoom').className = ''; return; }
@@ -1010,6 +1055,20 @@ window.addEventListener('mousemove', e => {
   }
 });
 window.addEventListener('mouseup', () => {
+  if (lasso) {
+    const L = lasso; lasso = null;
+    if (!L.moved) { if (L.i >= 0) select(L.i, L.mode); return; }
+    const a = Math.min(L.a, L.b), b = Math.max(L.a, L.b);
+    const hit = lines.map((l, i) => i).filter(i => lines[i].start != null && lines[i].start < b && (lines[i].end != null ? lines[i].end : lines[i].start) > a);
+    if (hit.length) {
+      if (L.add && sel.size >= 1) { const base = sel.size > 1 || sel.has(cur) ? sel : new Set([cur]); hit.forEach(i => base.add(i)); sel = base; }
+      else sel = new Set(hit);
+      anchor = hit[0]; cur = hit[hit.length - 1];
+      hit.splice(0, hit.length, ...sel);
+      renderList(); flash(hit.length + (hit.length === 1 ? ' Zeile' : ' Zeilen') + ' markiert');
+    }
+    return;
+  }
   if (!drag) return;
   drag = null;
   $('zoom').className = '';
