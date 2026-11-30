@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.9.0 · Build 70 · 2026-11-30
+Lyricster · Changelog · v0.3.10.0 · Build 71 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.10.0 · Build 71 · 30.11.2026 12:24
+- Wunsch Housi: die grosse Wellenansicht im TapTool weit ein- und auszoomen, per Mausrad und Umschalt. Umschalt+Mausrad über Zoom oder Übersicht ändert die sichtbare Breite von 0,5 s bis zum ganzen Song (vorher fest 8 s), gespeichert wie das Einrasten; Sekundenraster bei grossem Zoom alle 5 bzw. 10 s
+- Mehrere Zeilen in der Wellenform markieren: Umschalt+Klick auf eine Zeile = Bereich ab dem Anker, Strg+Klick = einzeln dazu/weg, Umschalt gedrückt ziehen = Rahmen, alle Zeilen darin (mit Strg zur bestehenden Auswahl dazu); in der Übersicht Umschalt/Strg+Klick ebenso. Markieren geht auch bei «Bearbeiten aus», ändert keine Zeit
+- Hilfe im TapTool und Tipps ergänzt
+- Getestet im Browser an einer Kopie (eigener Testserver): Zoom 8 → 3,8 s → ganzer Song (238 s), Rahmen 19,6–25,5 s = Zeilen 5–7, Strg+Klick dazu/weg, Umschalt+Klick Bereich, Strg-Rahmen fügt hinzu, Zeiten beim Markieren unverändert; danach markierten Block gezogen, alle drei +0,224 s; Kopie zurückgesetzt. Housis echtes Timing unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.10.0-Build71.exe (SHA-256 30f99d68…35c973); Build 70 automatisch in den Papierkorb
 
 v0.3.9.0 · Build 70 · 30.11.2026 06:05
 - Wunsch Housi: im TapTool mehrere Zeilen markieren und verschieben. Auswahl: Klick = eine Zeile (wie bisher, spult dorthin), Umschalt+Klick = Bereich ab dem Anker, Strg+Klick = einzeln dazu/weg, Umschalt+↑/↓ erweitert, Esc hebt auf. Markierte Zeilen in der Liste hellblau mit Strich, in Übersicht und Zoom blau; oben «N Zeilen markiert»
