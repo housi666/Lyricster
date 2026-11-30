@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.10.0 · Build 71 · 2026-11-30
+Lyricster · Changelog · v0.3.10.1 · Build 72 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.10.1 · Build 72 · 30.11.2026 12:36
+- Wunsch Housi: in der Wellenform Rahmen ziehen mit der Maus und Greifen zum Verschieben der Ansicht. Linke Maustaste auf leerer Stelle (keine Zeile, kein Rand, kein Marker) zieht einen Rahmen, alle Zeilen darin werden markiert; nur Klick springt wie bisher dorthin. Auf Zeilen bleibt Ziehen = Verschieben; dort Rahmen mit Umschalt (Strg fügt hinzu)
+- Greifen: rechte oder mittlere Maustaste in der Wellenform ziehen verschiebt die Ansicht (spult mit, pausiert die Wiedergabe); bei «Bearbeiten aus» greift auch die linke Maustaste. Kontextmenü dort unterdrückt
+- Hilfe im TapTool und Tipps ergänzt
+- Getestet im Browser an einer Kopie: Rahmen von leerer Stelle 26,3 s bis 21 s = Zeilen 6–7, Klick auf leere Stelle springt dorthin, rechts greifen +50 px = −1,12 s, Mitte greifen −100 px = +2,24 s, bei «Bearbeiten aus» links greifen, Zeiten unverändert; Kopie zurückgesetzt. Housis echtes Timing unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.10.1-Build72.exe (SHA-256 e90e505a…e05e27); Build 71 automatisch in den Papierkorb
 
 v0.3.10.0 · Build 71 · 30.11.2026 12:24
 - Wunsch Housi: die grosse Wellenansicht im TapTool weit ein- und auszoomen, per Mausrad und Umschalt. Umschalt+Mausrad über Zoom oder Übersicht ändert die sichtbare Breite von 0,5 s bis zum ganzen Song (vorher fest 8 s), gespeichert wie das Einrasten; Sekundenraster bei grossem Zoom alle 5 bzw. 10 s

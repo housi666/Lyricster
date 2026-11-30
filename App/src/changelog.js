@@ -1,8 +1,12 @@
-// Lyricster · v0.3.10.0 · Build 71 · 2026-11-30
+// Lyricster · v0.3.10.1 · Build 72 · 2026-11-30
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.10.1', date: '2026-11-30', items: [
+    { type: 'neu', text: 'TapTool: in der Wellenform mit der Maus einen Rahmen ziehen (auf leerer Stelle, mit Umschalt überall) markiert alle Zeilen darin' },
+    { type: 'neu', text: 'TapTool: Ansicht greifen und verschieben mit rechter oder mittlerer Maustaste, bei «Bearbeiten aus» auch mit der linken' }
+  ] },
   { version: '0.3.10.0', date: '2026-11-30', items: [
     { type: 'neu', text: 'TapTool: Umschalt+Mausrad über der Wellenform zoomt weit hinein und hinaus, von 0,5 Sekunden bis zum ganzen Song. Die Einstellung bleibt gespeichert' },
     { type: 'neu', text: 'TapTool: mehrere Zeilen direkt in der Wellenform markieren. Umschalt+Klick für einen Bereich, Strg+Klick für einzelne, Umschalt gedrückt ziehen für alle Zeilen im Rahmen (mit Strg dazu)' }
