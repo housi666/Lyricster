@@ -1,8 +1,12 @@
-// Lyricster · v0.3.8.1 · Build 69 · 2026-11-30
+// Lyricster · v0.3.9.0 · Build 70 · 2026-11-30
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.9.0', date: '2026-11-30', items: [
+    { type: 'neu', text: 'TapTool: mehrere Zeilen markieren (Umschalt+Klick oder Umschalt+↑↓ für einen Bereich, Strg+Klick einzeln dazu oder weg, Esc hebt auf) und gemeinsam verschieben: markierten Block in der Zoom-Ansicht ziehen, oder Y / X (10 ms, mit Umschalt 50 ms). Abstände bleiben gleich, Marker darin wandern mit, Einrasten an den Rändern der Auswahl' },
+    { type: 'besser', text: 'TapTool: Q/W/A/S (Anfang und Ende fein) wirken auf alle markierten Zeilen' }
+  ] },
   { version: '0.3.8.1', date: '2026-11-30', items: [
     { type: 'besser', text: 'Klar gesagt: Lyricster läuft selbstverständlich ganz ohne KI und ohne Internet. Steht jetzt auf dem Startbildschirm, als erster Tipp und in den Nutzungsbedingungen; Claude und Updates sind freiwillige Zusätze' }
   ] },
