@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.10.0 · Build 71 · 2026-11-30 -->
+<!-- Lyricster · v0.3.10.1 · Build 72 · 2026-11-30 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -197,7 +197,7 @@
   <kbd>Rücktaste</kbd> letzte Zeile nochmals tippen ·
   <kbd>↑</kbd> <kbd>↓</kbd> Zeile wählen · <kbd>L</kbd> gewählte Zeile anhören<br>
   Mehrere Zeilen: <kbd>Umschalt</kbd>+Klick oder <kbd>Umschalt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> Bereich, <kbd>Strg</kbd>+Klick einzeln dazu/weg · <kbd>Y</kbd> <kbd>X</kbd> Auswahl früher/später (10 ms, mit <kbd>Umschalt</kbd> 50 ms) · markierten Block im Zoom ziehen verschiebt alle · <kbd>Esc</kbd> Auswahl aufheben<br>
-  In der Welle: <kbd>Umschalt</kbd>+Klick auf eine Zeile Bereich, <kbd>Strg</kbd>+Klick einzeln, <kbd>Umschalt</kbd> gedrückt ziehen = alle Zeilen darin markieren (mit <kbd>Strg</kbd> dazu) · <kbd>Umschalt</kbd>+Mausrad: Zoom enger/weiter (0,5 s bis ganzer Song)<br>
+  In der Welle: <kbd>Umschalt</kbd>+Klick auf eine Zeile Bereich, <kbd>Strg</kbd>+Klick einzeln, auf leerer Stelle (oder mit <kbd>Umschalt</kbd> überall) einen Rahmen ziehen = alle Zeilen darin markieren (mit <kbd>Strg</kbd> dazu) · rechte oder mittlere Maustaste ziehen = Ansicht greifen und verschieben · <kbd>Umschalt</kbd>+Mausrad: Zoom enger/weiter (0,5 s bis ganzer Song)<br>
   Feinkorrektur der gewählten Zeile(n): <kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später
   (10 ms, mit <kbd>Umschalt</kbd> 50 ms)<br>
   Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
@@ -970,8 +970,26 @@ function zoomHit(e) {
   return { hit: best, t, w: r.width };
 }
 
+// Greifen (rechte oder mittlere Maustaste, bei «Bearbeiten aus» auch links auf leerer Stelle): Ansicht verschieben
+let pan = null;
+$('zoom').addEventListener('contextmenu', e => e.preventDefault());
 $('zoom').addEventListener('mousedown', e => {
   const { hit, t, w } = zoomHit(e);
+  if (e.button === 1 || e.button === 2 || (e.button === 0 && !editing && !e.shiftKey && !e.ctrlKey && !e.metaKey)) {
+    e.preventDefault();
+    if (playing) pause();
+    pan = { x0: e.clientX, p0: pos(), w, t, moved: false };
+    $('zoom').className = 'dragging';
+    return;
+  }
+  if (e.button !== 0) return;
+  // Linke Maustaste auf leerer Stelle (keine Zeile, kein Rand, kein Marker): Rahmen aufziehen; nur Klick springt dorthin
+  if (!hit && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    if (playing) pause();
+    lasso = { a: t, b: t, x0: e.clientX, w, i: -1, seekT: t, add: false, moved: false };
+    return;
+  }
   // Umschalt/Strg: markieren statt ziehen. Auf einer Zeile = Bereich bzw. einzeln, auf leerer Stelle mit Umschalt = Bereich aufziehen
   if (e.shiftKey || e.ctrlKey || e.metaKey) {
     e.preventDefault();
@@ -1000,6 +1018,11 @@ $('zoom').addEventListener('mousedown', e => {
   $('zoom').className = 'dragging';
 });
 window.addEventListener('mousemove', e => {
+  if (pan) {
+    if (Math.abs(e.clientX - pan.x0) > 4) pan.moved = true;
+    if (pan.moved) seek(Math.max(0, Math.min(duration, pan.p0 - (e.clientX - pan.x0) / pan.w * ZOOM_SPAN)));
+    return;
+  }
   if (lasso) {
     if (Math.abs(e.clientX - lasso.x0) > 4) lasso.moved = true;
     lasso.b = lasso.a + (e.clientX - lasso.x0) / lasso.w * ZOOM_SPAN; return;
@@ -1055,9 +1078,14 @@ window.addEventListener('mousemove', e => {
   }
 });
 window.addEventListener('mouseup', () => {
+  if (pan) {
+    const P = pan; pan = null; $('zoom').className = '';
+    if (!P.moved) seek(P.t);
+    return;
+  }
   if (lasso) {
     const L = lasso; lasso = null;
-    if (!L.moved) { if (L.i >= 0) select(L.i, L.mode); return; }
+    if (!L.moved) { if (L.i >= 0) select(L.i, L.mode); else if (L.seekT != null) seek(L.seekT); return; }
     const a = Math.min(L.a, L.b), b = Math.max(L.a, L.b);
     const hit = lines.map((l, i) => i).filter(i => lines[i].start != null && lines[i].start < b && (lines[i].end != null ? lines[i].end : lines[i].start) > a);
     if (hit.length) {
