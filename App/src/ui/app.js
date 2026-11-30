@@ -1,4 +1,4 @@
-// Lyricster · v0.3.10.1 · Build 72 · 2026-11-30
+// Lyricster · v0.3.11.0 · Build 73 · 2026-11-30
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -77,6 +77,7 @@
       '<b>Import und Aufräumen:</b> TXT, DOCX und PDF lassen sich importieren. «Aufräumen» erkennt Songteile und entfernt Akkorde und Aufzählungszeichen; du siehst vorher, was sich ändert.',
       '<b>Version:</b> Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1 …). Die erste Zahl bestimmst du im Feld «Version».',
       '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst.',
+      '<b>Rückgängig im TapTool:</b> Strg+Z macht jede Änderung rückgängig (Zeiten, Marker, Verschieben, Text), Strg+R stellt sie wieder her.',
       '<b>Welle greifen:</b> Im TapTool mit rechter oder mittlerer Maustaste die Wellenform greifen und verschieben. Auf leerer Stelle ziehen markiert alle Zeilen im Rahmen.',
       '<b>Zoom im TapTool:</b> Umschalt+Mausrad über der Wellenform zoomt hinein und hinaus. Mit Umschalt gedrückt ziehen markierst du alle Zeilen im Rahmen.',
       '<b>Mehrere Zeilen verschieben:</b> Im TapTool mit Umschalt+Klick einen Bereich markieren (Strg+Klick einzeln), dann den markierten Block im Zoom ziehen oder Y / X drücken.'

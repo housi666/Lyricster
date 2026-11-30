@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.10.1 · Build 72 · 2026-11-30
+Lyricster · Changelog · v0.3.11.0 · Build 73 · 2026-11-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.11.0 · Build 73 · 30.11.2026 12:51
+- Wunsch Housi: Rückgängig und Wiederherstellen mit Strg+Z und Strg+R im TapTool. Ein gemeinsamer Verlauf für alles, was gespeichert wird (Zeiten, Feinkorrektur, Verschieben, Marker, Alles neu, Stand laden, Text); schnelle Änderungen innert 0,5 s zählen als ein Schritt. Strg+R, Strg+Y und Strg+Umschalt+Z stellen wieder her; Strg+R lädt die Seite nicht mehr neu. Bis 200 Schritte, gilt bis zum Neuladen; eine neue Änderung nach Rückgängig verwirft die Wiederherstellen-Schritte
+- Text wird beim Rückgängigmachen wieder in die .txt geschrieben (mit Schutz gegen Änderungen ausserhalb, Songtext-Version zählt weiter hoch). Ersetzt das bisherige Strg+Z nur für Text
+- Hilfe im TapTool und Tipps ergänzt
+- Getestet im Browser an einer Kopie: Feinkorrektur (3× Q = 1 Schritt), Auswahl verschieben, Marker, Zeile löschen; 4× rückgängig und 4× wiederhergestellt, jeder Zwischenstand stimmt genau, auch die Textdatei (76 ↔ 75 Zeilen); fünftes Rückgängig meldet «Nichts mehr»; Strg+R per Taste, Neuladen verhindert. Kopie (Timing und Text) zurückgesetzt. Housis echte Dateien unverändert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.11.0-Build73.exe (SHA-256 5b491782…b1cf93); Build 72 automatisch in den Papierkorb
 
 v0.3.10.1 · Build 72 · 30.11.2026 12:36
 - Wunsch Housi: in der Wellenform Rahmen ziehen mit der Maus und Greifen zum Verschieben der Ansicht. Linke Maustaste auf leerer Stelle (keine Zeile, kein Rand, kein Marker) zieht einen Rahmen, alle Zeilen darin werden markiert; nur Klick springt wie bisher dorthin. Auf Zeilen bleibt Ziehen = Verschieben; dort Rahmen mit Umschalt (Strg fügt hinzu)

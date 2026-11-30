@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.10.1 · Build 72 · 2026-11-30 -->
+<!-- Lyricster · v0.3.11.0 · Build 73 · 2026-11-30 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -203,7 +203,7 @@
   Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
   (<kbd>Alt</kbd> beim Ziehen kehrt es kurz um) · Klick in die Welle springt dorthin · Speichert automatisch<br>
   Text: Doppelklick auf eine Zeile oder <kbd>T</kbd> bearbeiten (<kbd>Enter</kbd> übernehmen, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> an der Cursorstelle teilen, <kbd>Esc</kbd> abbrechen) ·
-  Doppelklick auf einen Songteil benennt ihn um · <kbd>Strg</kbd>+<kbd>Z</kbd> letzte Textänderung zurück · Knopf «Text» für den ganzen Text<br>
+  Doppelklick auf einen Songteil benennt ihn um · <kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig, <kbd>Strg</kbd>+<kbd>R</kbd> wiederherstellen (Zeiten, Marker, Verschieben und Text) · Knopf «Text» für den ganzen Text<br>
   <kbd>Strg</kbd>+<kbd>S</kbd> Stand unter einem Namen speichern · «Laden» holt einen gespeicherten Stand oder eine automatische Sicherung zurück
 </footer>
 
@@ -324,6 +324,7 @@ async function init() {
   buildPeaks();
   setEdit(firstOpen >= 0, true);   // fertig getippte Songs starten geschützt
   renderList();
+  histInit();
   $('loading').remove();
   requestAnimationFrame(draw);
   if (new URLSearchParams(location.search).get('text') === '1') {
@@ -364,7 +365,8 @@ function buildData(label) {
   };
 }
 async function save() {
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); saveTimer = null;
+  histRecord();
   const data = buildData();
   try {
     const res = await fetch('/api/timing?song=' + encodeURIComponent(PID), { method: 'POST', body: JSON.stringify(data, null, 1) });
@@ -467,9 +469,9 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'KeyB') { if (!e.repeat) setEdit(!editing); return; }
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
-    e.preventDefault();
-    if (!e.repeat) editing ? undoText() : flash('Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)');
+  if ((e.ctrlKey || e.metaKey) && ['KeyZ', 'KeyR', 'KeyY'].includes(e.code)) {
+    e.preventDefault();   // Strg+R lädt sonst im Browser die Seite neu
+    if (!e.repeat) editing ? histGo(e.code === 'KeyZ' && !e.shiftKey ? -1 : 1) : flash('Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)');
     return;
   }
   if (!editing) {
@@ -1221,15 +1223,12 @@ async function writeText(text, base) {
   if (!res.ok) throw new Error(await res.text());
   return await res.text();   // der geschriebene Text (mit hochgezählter @version)
 }
-const undoStack = [];
 // Neuen Text samt neuer Zeilenliste übernehmen: erst die Datei schreiben, dann erst die Liste ersetzen
 async function commitText(newRaw, newLines, msg, newCur, base) {
   const text = Array.isArray(newRaw) ? newRaw.join(eol) : newRaw;
   let written = text;
   try { const w = await writeText(text, base != null ? base : rawText); if (w && w !== 'ok') written = w; }
   catch (e) { alert('Text speichern fehlgeschlagen: ' + e.message); renderList(); return false; }
-  undoStack.push({ text: rawText, lines: cloneLines(), cur });
-  if (undoStack.length > 30) undoStack.shift();
   setRaw(written);
   lines = newLines;
   relink();
@@ -1240,16 +1239,44 @@ async function commitText(newRaw, newLines, msg, newCur, base) {
   flash(msg);
   return true;
 }
-// Strg+Z: Text wie vor der letzten Änderung. Zeiten, die seither getippt wurden, bleiben (wo die Zeile noch passt).
-async function undoText() {
-  if (inl) return;
-  const u = undoStack.pop();
-  if (!u) { flash('Keine Textänderung zum Rückgängigmachen'); return; }
-  const nl = u.lines.map(l => ({ ...l }));
-  const now = cloneLines();
-  for (const { h, i, j } of alignLines(now, nl)) if (h === 3 && now[i].start != null) { nl[j].start = now[i].start; nl[j].end = now[i].end; }
-  if (await commitText(u.text, nl, 'Textänderung rückgängig gemacht', u.cur)) undoStack.pop();   // Rückgängig selbst nicht stapeln
-  else undoStack.push(u);
+// Rückgängig / Wiederherstellen (Housi 30.11.2026): ein Verlauf für alles, was gespeichert wird:
+// Zeiten, Marker, Verschieben, Text. Strg+Z zurück, Strg+R (oder Strg+Y) wieder vor. Bis 200 Schritte, gilt bis zum Neuladen.
+let hist = [], hi = -1, histBusy = false;
+const histNorm = s => s.replace(/^@version.*$/m, '');   // die hochgezählte Textversion zählt nicht als Änderung
+function histState() { return { text: rawText, lines: cloneLines(), markers: markers.slice(), cur }; }
+function histKey(s) { return JSON.stringify([histNorm(s.text), s.markers.map(m => Math.round(m * 1000)), s.lines.map(l => [l.section, l.text, l.start == null ? null : Math.round(l.start * 1000), l.end == null ? null : Math.round(l.end * 1000)])]); }
+function histInit() { const s = histState(); s.key = histKey(s); hist = [s]; hi = 0; }
+function histRecord() {
+  if (hi < 0) return;
+  const s = histState(); s.key = histKey(s);
+  if (s.key === hist[hi].key) return;
+  hist = hist.slice(0, hi + 1); hist.push(s);
+  if (hist.length > 201) hist.shift();
+  hi = hist.length - 1;
+}
+async function histGo(dir) {
+  if (histBusy || inl || heldIdx >= 0 || drag || hi < 0) return;
+  histBusy = true;
+  try {
+    if (saveTimer) await save();   // offene Änderung zuerst in den Verlauf
+    const k = hi + dir;
+    if (k < 0 || k >= hist.length) { flash(dir < 0 ? 'Nichts mehr rückgängig zu machen' : 'Nichts mehr wiederherzustellen'); return; }
+    const s = hist[k];
+    if (histNorm(s.text) !== histNorm(rawText)) {
+      let w;
+      try { w = await writeText(s.text, rawText); } catch (e) { alert('Text zurückschreiben fehlgeschlagen: ' + e.message); return; }
+      setRaw(w && w !== 'ok' ? w : s.text);
+    }
+    lines = s.lines.map(l => ({ ...l }));
+    markers = s.markers.slice();
+    relink();
+    hi = k;
+    cur = Math.max(0, Math.min(lines.length - 1, s.cur));
+    sel = new Set([cur]); anchor = cur;
+    renderList();
+    await save();
+    flash((dir < 0 ? 'Rückgängig' : 'Wiederhergestellt') + ' (' + hi + ' / ' + (hist.length - 1) + ')');
+  } finally { histBusy = false; }
 }
 
 // ---------- Text: Zeilen in der Liste bearbeiten ----------
