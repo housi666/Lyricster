@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.7.0 · Build 64 · 2026-11-29
+// Lyricster · Renderer · v0.3.12.0 · Build 76 · 2026-12-01
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -1076,6 +1076,23 @@ function run(ff, args, cwd, label, total = DUR) {
     p.on('close', c => { process.stdout.write('\n'); c ? rej(new Error(`ffmpeg ${label} Fehler ${c}\n${tail}`)) : res(); });
   });
 }
+// Mehrere ffmpeg gleichzeitig (Build 76): Fortschritt = Summe der fertigen Zeit aller Stücke. Schlägt eines fehl, werden die anderen beendet
+function runPar(ff, jobs, cwd, label, total) {
+  const done = jobs.map(() => 0), t0 = Date.now(), kids = [];
+  let last = 0;
+  const report = () => {
+    const sum = done.reduce((a, b) => a + b, 0), now = Date.now();
+    if (now - last < 400) return; last = now;
+    const speed = (sum / Math.max(0.001, (now - t0) / 1000)).toFixed(3) + 'x';
+    if (process.env.LYR_PROGRESS) process.stdout.write(`@@progress ${label.trim()} ${sum.toFixed(2)} ${total.toFixed(2)} ${speed}\n`);
+    else process.stdout.write(`\r${label} ${cs(sum * 1000)} von ${cs(total * 1000)}  (${speed}, ${jobs.length} Stücke gleichzeitig)   `);
+  };
+  return Promise.all(jobs.map((args, i) => new Promise((res, rej) => {
+    const p = spawn(ff, args, { cwd }); kids.push(p); let tail = '';
+    p.stderr.on('data', d => { const s = d.toString(); tail = (tail + s).slice(-3000); const m = s.match(/time=(\d+):(\d+):([\d.]+)/); if (m) { done[i] = +m[1] * 3600 + +m[2] * 60 + +m[3]; report(); } });
+    p.on('close', c => c ? rej(new Error(`ffmpeg ${label} Stück ${i + 1} Fehler ${c}\n${tail}`)) : res());
+  }))).then(() => process.stdout.write('\n'), e => { for (const k of kids) try { k.kill(); } catch (_) {} throw e; });
+}
 // Schriften relativ zum Render-Ordner; liegt der Song auf einem anderen Laufwerk, absolut mit maskiertem Doppelpunkt
 const fontsRel = (() => { const r = path.relative(OUT_DIR, path.join(__dirname, 'fonts')).replace(/\\/g, '/'); return path.isAbsolute(r) ? "'" + r.replace(':', '\\:') + "'" : r; })();
 const subF = assName => `subtitles=${assName}:fontsdir=${fontsRel}`;
@@ -1117,21 +1134,24 @@ async function layers(ff, w, h) {
   }
   return {
     count: files.length,
-    inputs: (fps, dur) => files.flatMap(f => ['-loop', '1', '-framerate', String(fps), '-t', dur.toFixed(3), '-i', f]),
+    // Jedes Bild nur einmal lesen (Build 76): früher «-loop 1» = PNG in jedem Bild neu dekodiert (4K: rund 25 ms pro Bild und Ebene).
+    // Jetzt eine Datei, im Filter wiederholt (src); Zeitstempel wie vorher N/fps, darum gleiche Bilder
+    inputs: (fps, dur) => files.flatMap(f => ['-framerate', String(fps), '-i', f]),
     // pre: Filter vor dem Text (z. B. Zeitversatz für Prüfbilder, mit Komma am Ende), post: danach (mit Komma am Anfang)
     // Reihenfolge: Hintergrund → Atmosphäre hinten → Text → Vordergrund (Tiefenkarte) → Atmosphäre vorne
     graph: (pre, assName, post, fps, dur) => {
-      const g = [`[0:v]${pre}format=rgb24[b0]`]; let cur = 'b0';
+      const I = k => `[${k}:v]loop=loop=-1:size=1:start=0,setpts=N,trim=duration=${dur.toFixed(3)},`;
+      const g = [`${I(0)}${pre}format=rgb24[b0]`]; let cur = 'b0';
       if (N) {
         const S = `${(0.8 * N.staerke).toFixed(3)}*${spanExpr(atmoSpans(N.teile))}`;
-        g.push(`[${fogIdx}:v]${pre}format=gray,split[n1][n2];[n1]crop=640:360:x='mod(t*16,1280)':y=0[c1];[n2]crop=640:360:x='mod(t*7+500,1280)':y=0[c2];` +
-          `[c1][c2]blend=all_mode=lighten[nz];[${fogIdx + 1}:v]${pre}format=gray[wg];[nz][wg]blend=all_mode=multiply,geq=lum='clip((lum(X,Y)-40)*1.5,0,255)*${S}',format=gray[fa];` +
+        g.push(`${I(fogIdx)}${pre}format=gray,split[n1][n2];[n1]crop=640:360:x='mod(t*16,1280)':y=0[c1];[n2]crop=640:360:x='mod(t*7+500,1280)':y=0[c2];` +
+          `[c1][c2]blend=all_mode=lighten[nz];${I(fogIdx + 1)}${pre}format=gray[wg];[nz][wg]blend=all_mode=multiply,geq=lum='clip((lum(X,Y)-40)*1.5,0,255)*${S}',format=gray[fa];` +
           `color=c=0x${N.farbe.slice(1)}:s=640x360:r=${fps}:d=${dur.toFixed(3)},${pre}format=rgb24[fc];[fc][fa]alphamerge,scale=${w}:${h}:flags=bicubic,format=rgba[fog]`);
         if (N.lage === 'hinten') { g.push(`[${cur}][fog]overlay=format=rgb[b1]`); cur = 'b1'; }
       }
       g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}${ATMO_ASS.mitte ? ',' + subF(ATMO_ASS.mitte) : ''}[t]`); cur = 't';
       if (N && N.lage === 'mitte') { g.push(`[${cur}][fog]overlay=format=rgb[tm]`); cur = 'tm'; }
-      if (hasFg) { g.push(`[1:v]${pre}format=rgba[f];[${cur}][f]overlay=format=rgb[t2]`); cur = 't2'; }
+      if (hasFg) { g.push(`${I(1)}${pre}format=rgba[f];[${cur}][f]overlay=format=rgb[t2]`); cur = 't2'; }
       if (N && N.lage === 'vorne') { g.push(`[${cur}][fog]overlay=format=rgb[t3]`); cur = 't3'; }
       g.push(`[${cur}]${ATMO_ASS.vorne ? subF(ATMO_ASS.vorne) : 'null'}${post}`);
       return g.join(';');
@@ -1212,17 +1232,65 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   const BUILD = typeof opt('build') === 'string' ? opt('build').replace(/[^A-Za-z0-9-]/g, '') : 'B22';
   // Entwurf (Housi 2026-11-29): schnell zum Anschauen, 720p mit 30 Bildern pro Sekunde, mit Ton, eine Datei
   const TOYUV = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
+  // Kodieren mit der Grafikkarte (Build 76): NVIDIA NVENC, sonst AMD AMF, sonst Intel QSV, sonst Prozessor (libx264).
+  // Jede Karte wird mit einem winzigen Test-Kodieren geprüft; LYR_GPU=0 (oder --gpu aus) erzwingt den Prozessor.
+  // Gilt für Entwurf und Video; die Textspur für Magix bleibt bei libx264 (bitgenau wie bisher)
+  const GPU = (() => {
+    if (process.env.LYR_GPU === '0' || opt('gpu') === 'aus') return null;
+    for (const enc of ['h264_nvenc', 'h264_amf', 'h264_qsv']) {
+      const r = spawnSync(ff, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=30:d=0.2', '-pix_fmt', 'yuv420p', '-c:v', enc, '-f', 'null', '-'], { encoding: 'utf8', timeout: 20000 });
+      if (!r.error && r.status === 0) return enc;
+    }
+    return null;
+  })();
+  // q = Qualitätsstufe wie CRF bei libx264 (kleiner = besser). NVENC: cq = q + 4 ergibt dieselbe Qualität wie libx264 mit crf q
+  // (gemessen an Scheissegal 4K60: x264 crf 17 SSIM 0.9958, NVENC cq 21 SSIM 0.9956; die Datei wird etwa doppelt so gross)
+  const VENC = (q, preset) => GPU === 'h264_nvenc' ? ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q + 4), '-b:v', '0', '-spatial-aq', '1', '-profile:v', 'high']
+    : GPU === 'h264_amf' ? ['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'cqp', '-qp_i', String(q), '-qp_p', String(q + 2), '-qp_b', String(q + 4)]
+    : GPU === 'h264_qsv' ? ['-c:v', 'h264_qsv', '-preset', 'slow', '-global_quality', String(q)]
+    : ['-c:v', 'libx264', '-preset', preset, '-crf', String(q)];
+  if (withBg || FORMAT === 'entwurf') console.log('Kodieren: ' + (GPU ? 'Grafikkarte (' + GPU + ')' : 'Prozessor (libx264)'));
+  // In Stücken gleichzeitig rendern (Build 76): libass zeichnet den Text mit Glow pro Bild auf einem einzigen Kern; das ist der
+  // grösste Teil der Renderzeit. Darum wird das Video in K gleich lange Stücke geteilt, die gleichzeitig laufen (jedes mit
+  // seinem Zeitversatz, darum gleiche Bilder wie in einem Stück), danach ohne neues Kodieren aneinandergehängt und der Ton dazu.
+  // K: halb so viele wie logische Prozessoren, höchstens 4, höchstens 1 pro 3 GB Arbeitsspeicher; LYR_PAR setzt K fest
+  const os = require('os');
+  const PAR = Math.max(1, Number(process.env.LYR_PAR) || Math.min(4, Math.floor(os.cpus().length / 2), Math.floor(os.totalmem() / 3e9)));
+  async function videoInParts(L, fps, venc, extra, abr, out, label) {
+    const nF = Math.round(CD * fps);
+    let K = Math.max(1, Math.min(PAR, Math.floor(nF / (fps * 4))));   // Stücke mindestens 4 s
+    // Ein- und Ausblenden dürfen nicht über eine Stückgrenze gehen
+    while (K > 1 && (CUT.ein > CD / K - 0.1 || CUT.aus > CD / K - 0.1)) K--;
+    const bounds = [...Array(K + 1).keys()].map(i => Math.round(i * nF / K));
+    const parts = bounds.slice(0, -1).map((_, i) => out.replace(/\.mp4$/, `.teil${i + 1}.mp4`));
+    const clean = () => { for (const p of [...parts, out + '.liste.txt']) try { fs.rmSync(path.join(OUT_DIR, p), { force: true }); } catch (_) {} };
+    if (process.env.LYR_PROGRESS) console.log('@@parts ' + JSON.stringify(parts));
+    if (K > 1) console.log(`${label.trim()}: ${K} Stücke gleichzeitig`);
+    const jobs = parts.map((p, i) => {
+      const f0 = bounds[i], n = bounds[i + 1] - f0, s = f0 / fps, dur = n / fps;
+      const fades = `${CUT.ein && i === 0 ? `,fade=t=in:st=0:d=${CUT.ein}` : ''}${CUT.aus && i === K - 1 ? `,fade=t=out:st=${Math.max(0, CD - CUT.aus - s).toFixed(3)}:d=${CUT.aus}` : ''}`;
+      return ['-y', '-hide_banner', ...L.inputs(fps, dur), '-filter_complex', L.graph(`setpts=PTS+${(CUT.t0 + s).toFixed(6)}/TB,`, assName, ',setpts=PTS-STARTPTS' + fades + ',' + TOYUV + '[v]', fps, dur + 1 / fps),
+        '-map', '[v]', ...venc, ...extra, ...COLOR, '-frames:v', String(n), '-an', '-map_chapters', '-1', p];
+    });
+    try {
+      await runPar(ff, jobs, OUT_DIR, label, CD);
+      fs.writeFileSync(path.join(OUT_DIR, out + '.liste.txt'), parts.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n');
+      await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', ...AIN(), '-map', '0:v', '-map', '1:a', ...AF(),
+        '-c:v', 'copy', '-c:a', 'aac', '-b:a', abr, '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', out], OUT_DIR, 'Ton', CD);
+    } finally { clean(); }
+  }
   if (FORMAT === 'entwurf') {
     let sx = '';
     for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
     const draft = `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`;
     if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master: draft, fps: 30, video: withBg }));
     const L = withBg ? await layers(ff, 1280, 720) : null;
+    if (L) { await videoInParts(L, 30, VENC(22, 'veryfast'), [], '160k', draft, 'Entwurf'); console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`); return; }
     const vin = L ? L.inputs(30, CD) : ['-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${CD.toFixed(3)},format=rgb24`];
     const ai = L ? L.count : 1, vpost = ',setpts=PTS-STARTPTS' + vFades(CD);
     await run(ff, ['-n', '-hide_banner', ...vin, ...AIN(),
       ...(L ? ['-filter_complex', L.graph(CPRE, assName, vpost + ',' + TOYUV + '[v]', 30, CD), '-map', '[v]'] : ['-map', '0:v', '-vf', `${CPRE}${subF(assName)}${vpost},${TOYUV}`]), '-map', ai + ':a', ...AF(),
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf', CD);
+      ...VENC(22, 'veryfast'), ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf', CD);
     console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
     return;
   }
@@ -1233,9 +1301,7 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
     const master = `${song}_Video_4K60_${BUILD}${sx}.mp4`;
     if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, video: true }));
     const L = await layers(ff, W, H);
-    await run(ff, ['-n', '-hide_banner', ...L.inputs(FPS, CD), ...AIN(),
-      '-filter_complex', L.graph(CPRE, assName, ',setpts=PTS-STARTPTS' + vFades(CD) + ',' + TOYUV + '[v]', FPS, CD), '-map', '[v]', '-map', L.count + ':a', ...AF(),
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '120', '-bf', '2', ...COLOR, '-c:a', 'aac', '-b:a', '320k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', master], OUT_DIR, '4K60 ', CD);
+    await videoInParts(L, FPS, VENC(17, 'medium'), ['-g', '120', '-bf', '2'], '320k', master, '4K60 ');
     console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}`);
     return;
   }

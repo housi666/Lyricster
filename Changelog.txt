@@ -1,5 +1,15 @@
-Lyricster · Changelog · v0.3.11.2 · Build 75 · 2026-11-30
+Lyricster · Changelog · v0.3.12.0 · Build 76 · 2026-12-01
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.12.0 · Build 76 · 01.12.2026 00:07
+- Wunsch Housi: Grafikkarte einbauen und vorher messen, wo die Renderzeit liegt. Messung an einer Kopie von Scheissegal mit Housis aktuellem Drehbuch (Nebel, Glut, Asche, Regen, Schnee, Krähen, Fledermäuse, Schatten, Blitze, Tiefenkarte), 4K60, Kosten pro Sekunde Video (Steigung 1 s gegen 7 s): alt 13,8 s. Davon Text mit Glow (libass, ein Kern) rund 7 s, Nebel rund 3,5 s, Teilchen rund 1 s, Tiefenkarte rund 0,5 s; das Kodieren lief schon nebenher. Ausserdem wurden Hintergrund und Vordergrund (4K-PNG) in jedem Bild neu dekodiert, rund 25 ms pro Bild und Ebene
+- Ebenen nur einmal lesen: Eingang ohne «-loop 1», dafür im Filter loop + setpts=N (Eingang mit -framerate, damit die Zeitstempel stimmen). Gleiche Bilder wie vorher
+- Rendern in Stücken gleichzeitig: Video 4K60 und Entwurf (mit Hintergrund) werden in K gleich lange Stücke geteilt (K = halbe Anzahl logischer Prozessoren, höchstens 4, höchstens eins pro 3 GB Arbeitsspeicher, Stücke mindestens 4 s; LYR_PAR setzt K fest). Jedes Stück rechnet mit seinem Zeitversatz, danach werden die Stücke ohne neues Kodieren aneinandergehängt und der Ton angefügt. Ein- und Ausblenden nur im ersten bzw. letzten Stück (K wird kleiner, wenn eine Blende über eine Grenze ginge). Fortschritt = Summe aller Stücke, danach «Ton anfügen»; Abbrechen löscht auch die Stückdateien
+- Grafikkarte: h264_nvenc, sonst h264_amf, sonst h264_qsv, jeweils mit einem winzigen Test geprüft; sonst libx264 wie bisher. LYR_GPU=0 oder --gpu aus erzwingt den Prozessor. NVENC mit cq = crf + 4 (gemessen: x264 crf 17 SSIM 0,9958, NVENC cq 21 SSIM 0,9956), die Datei wird etwa doppelt so gross. Die Textspur für Magix bleibt bei libx264 und ist unverändert
+- Gemessen (12 s 4K60 mit Ein- und Ausblenden): alt 167 s, neu mit Prozessor 97 s, neu mit Grafikkarte 70 s (3 Stücke). Für den ganzen Song geschätzt rund 20 statt rund 50 Minuten. Gleich viele Bilder (720); erstes Stück bitgenau wie vorher, die übrigen 49 bis 56 dB PSNR (nur Kodier-Unterschiede), Nahtstellen ohne Sprung, Ton gleich (RMS −8,24 dB). Entwurf ganzer Song in 163 s, 7145 Bilder; Prüfbilder unverändert. Alles an Kopien; Housis echte Dateien unverändert
+- Rückfrage vor dem Video: «etwa 15 bis 30 Minuten» statt «20 bis 40»
+- Noch offen (RoadMap): Nebel schneller rechnen
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.12.0-Build76.exe (SHA-256 dc0ab37e…a42a67); Build 75 automatisch in den Papierkorb
 
 v0.3.11.2 · Build 75 · 30.11.2026 23:07
 - Wunsch Housi: die 1080p-Kopie beim «Video 4K60» erübrigt sich, zum Entwerfen reicht der Entwurf 720p. Tools/render.js macht mit Hintergrund nur noch <Song>_Video_4K60_<Build>.mp4 (der Schritt «1080p», Skalierung aus dem 4K-Video, ist weg); Fortschritt und Prüfung wie bisher. Die Textspur für Magix behält ihre Vorschau 1080p mit Ton, weil die Textspur selbst keinen Ton hat
