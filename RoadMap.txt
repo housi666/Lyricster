@@ -1,4 +1,4 @@
-Lyricster · v0.3.12.0 · Build 76 · 2026-12-01 · Pre-Alpha
+Lyricster · v0.3.13.0 · Build 77 · 2026-12-01 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -72,6 +72,7 @@ Wichtig
 - Abweichung von Regelwerk E15 (Housi, 2026-11-29): In Versionen/ bleibt nur der neueste Installer, ältere kommen beim Bauen in den Papierkorb. Auf GitHub nimmt Housi alte Releases selbst herunter
 - Abweichung von Regelwerk P18 (Housi, 2026-11-28): kein Zoom per Mausrad und keine Skalierung mit dem Fenster. Das Fenster bleibt, wie Housi es zieht oder maximiert (Vollbild bleibt Vollbild); die Grösse der Oberfläche stellt Housi in Einstellungen > HUD-Grösse in Prozent ein (75 bis 200 %)
 - Apostrophe: in den Textdateien gerade ('), im Video setzt der Renderer automatisch das typografische Zeichen (’s, würk’ch, d’Närve) (28.11.2026)
+- KI-Hinweis (Housi 01.12.2026, Build 77): Die Hintergrundbilder sind KI-Bilder. Entwurf und Video mit Hintergrund tragen den Hinweis in den Metadaten (Standard ein, Text im Drehbuch "ki"); dieselbe Zeile gehört in die Videobeschreibung. Grund: EU AI Act Art. 50 ab August 2026 (bei künstlerischen Werken genügt ein unaufdringlicher Hinweis), YouTube verlangt die Kennzeichnung nur bei realistisch wirkenden Inhalten
 - Referenzvideos zeigen nur das Grundprinzip (28.11.2026). Claude hat freie Hand bei Effekten: Wackeln, Pumpen, Verschieben, Blitzen und alles, was zum Song passt
 Mittel
 -

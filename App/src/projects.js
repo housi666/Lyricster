@@ -270,6 +270,8 @@ function setFx(id, patch, APP) {
   if ('logo' in p) next.logo = !!p.logo;
   if ('ereignisse' in p) next.ereignisse = !!p.ereignisse;
   if ('mittig' in p) next.mittig = !!p.mittig;
+  // KI-Hinweis (Build 77): kommt in die Metadaten des Videos; Text auch für die Videobeschreibung
+  if ('ki' in p) { const k = p.ki && typeof p.ki === 'object' ? p.ki : {}; next.ki = { an: k.an !== false, text: String(k.text || '').replace(/\s+/g, ' ').trim().slice(0, 200) || 'Hintergrundbilder mit KI erstellt' }; }
   // Atmosphäre (Phase E2): je Art {an, staerke 0..100, lage hinten|mitte|vorne, teile [Songteile]}
   if ('atmo' in p) {
     const src = p.atmo && typeof p.atmo === 'object' ? p.atmo : {}, out = {};

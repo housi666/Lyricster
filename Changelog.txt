@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.12.0 · Build 76 · 2026-12-01
+Lyricster · Changelog · v0.3.13.0 · Build 77 · 2026-12-01
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.13.0 · Build 77 · 01.12.2026 05:28
+- Wunsch Housi: KI-Kennzeichnung. Die Hintergrundbilder (Ordner «Bilder Ki») sind KI-Bilder; Text, Glow, Atmosphäre und Effekte rechnet Lyricster selbst. Nach EU AI Act Art. 50 (ab August 2026) genügt bei künstlerischen Werken ein unaufdringlicher Hinweis; YouTube verlangt das Häkchen nur bei realistisch wirkenden Inhalten
+- Drehbuch "ki": {"an", "text"}, Standard ein mit «Hintergrundbilder mit KI erstellt». Der Renderer schreibt den Text als comment und description in die Metadaten von Entwurf und Video 4K60 (beim Anfügen des Tons, ohne neues Kodieren). Die Textspur für Magix hat keine KI-Bilder und bleibt ohne
+- App: Schalter «KI-Hinweis im Video» und Feld «KI-Hinweis» im Drehbuch; unter Rendern die Zeile mit «Zeile kopieren» für die Videobeschreibung; neuer Tipp unter Video
+- Getestet an einer Kopie von Scheissegal (Entwurf 8 s mit Hintergrund): mit Hinweis stehen comment und description in der Datei, ausgeschaltet keine; Bilder und Ton gleich
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.13.0-Build77.exe (SHA-256 3ff37a4c…9b8262); Build 76 automatisch in den Papierkorb
 
 v0.3.12.0 · Build 76 · 01.12.2026 00:07
 - Wunsch Housi: Grafikkarte einbauen und vorher messen, wo die Renderzeit liegt. Messung an einer Kopie von Scheissegal mit Housis aktuellem Drehbuch (Nebel, Glut, Asche, Regen, Schnee, Krähen, Fledermäuse, Schatten, Blitze, Tiefenkarte), 4K60, Kosten pro Sekunde Video (Steigung 1 s gegen 7 s): alt 13,8 s. Davon Text mit Glow (libass, ein Kern) rund 7 s, Nebel rund 3,5 s, Teilchen rund 1 s, Tiefenkarte rund 0,5 s; das Kodieren lief schon nebenher. Ausserdem wurden Hintergrund und Vordergrund (4K-PNG) in jedem Bild neu dekodiert, rund 25 ms pro Bild und Ebene

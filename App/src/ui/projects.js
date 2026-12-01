@@ -264,7 +264,13 @@ window.addEventListener('lyr-ready', () => {
     const tVon = field('Tiefe von (%)', tf ? tf.von : 60, 'darunter steht der Text vorne; höher = weniger verdeckt (wie Schwellwert Video 1 in Magix)');
     const tBis = field('Tiefe bis (%)', tf ? tf.bis : 76, 'ab hier liegt das Bild ganz vor dem Text; nah an «von» = harte Kante (wie Schwellwert Video 2)');
     tVon.type = tBis.type = 'number'; tVon.min = tBis.min = 0; tVon.max = tBis.max = 100;
-    const rowB = el('div', 'row'); rowB.append(logo, ev, mid, dep);
+    // KI-Hinweis (Build 77): steht in den Metadaten des Videos mit Hintergrund; dieselbe Zeile gehört in die Videobeschreibung
+    const kiOn = !(fx.ki && fx.ki.an === false);
+    const ki = btn('', 'tog fx-ki', () => { ki.classList.toggle('on'); ki.firstChild.textContent = kiText(ki.classList.contains('on')); });
+    const kiText = on => 'KI-Hinweis im Video: ' + (on ? 'ein' : 'aus');
+    ki.textContent = kiText(kiOn); ki.classList.toggle('on', kiOn);
+    const kiTxt = field('KI-Hinweis', (fx.ki && fx.ki.text) || 'Hintergrundbilder mit KI erstellt', 'kommt in die Metadaten von Entwurf und Video; kopier die Zeile beim Hochladen in die Beschreibung (unter Rendern)');
+    const rowB = el('div', 'row'); rowB.append(logo, ev, mid, dep, ki);
     // Atmosphäre (Phase E2): Nebel, Glut, Asche; nur im fertigen Video mit Hintergrund
     const at = fx.atmo || {}, atRows = {};
     const atBox = el('div', 'atmo');
@@ -321,7 +327,7 @@ window.addEventListener('lyr-ready', () => {
     const row = el('div', 'row');
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
-      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false,
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false, ki: { an: ki.classList.contains('on'), text: kiTxt.value },
         atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.getParts() }])) })));
       toast('Drehbuch gespeichert');
     }));
@@ -390,6 +396,16 @@ window.addEventListener('lyr-ready', () => {
     r2.append(...btns);
     if (run) r2.append(btn('Abbrechen', 'r-cancel', () => R.cancel(run.id)));
     right.append(r2);
+    if (bgName) {
+      const k = (s.fx || {}).ki, kt = (k && k.text) || 'Hintergrundbilder mit KI erstellt', kon = !(k && k.an === false);
+      const kr = el('div', 'row');
+      kr.append(el('span', 'dim small grow', kon ? 'KI-Hinweis im Video: «' + kt + '». Für YouTube und Co. dieselbe Zeile in die Beschreibung' : 'KI-Hinweis im Video: aus (im Drehbuch einschalten)'));
+      if (kon) kr.append(btn('Zeile kopieren', 'r-ki', async () => {
+        try { await navigator.clipboard.writeText(kt); } catch (_) { const t = el('textarea'); t.value = kt; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+        toast('KI-Hinweis kopiert');
+      }));
+      right.append(kr);
+    }
     right.append(cutBox(s));
     if (run) right.append(el('div', 'dim small', run.message + (run.eta ? ' · noch etwa ' + fmtTime(run.eta) : '')));
     const last = mine.filter(j => j.kind === 'full' && j.check).pop();
