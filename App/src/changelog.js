@@ -1,8 +1,11 @@
-// Lyricster · v0.3.12.0 · Build 76 · 2026-12-01
+// Lyricster · v0.3.13.0 · Build 77 · 2026-12-01
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.13.0', date: '2026-12-01', items: [
+    { type: 'neu', text: 'KI-Hinweis: Entwurf und Video mit Hintergrund tragen in den Metadaten «Hintergrundbilder mit KI erstellt» (Text und Schalter im Drehbuch). Unter Rendern kopierst du dieselbe Zeile für die Videobeschreibung' }
+  ] },
   { version: '0.3.12.0', date: '2026-12-01', items: [
     { type: 'besser', text: 'Rendern rund 2,4-mal schneller: Video und Entwurf laufen in Stücken gleichzeitig auf mehreren Prozessorkernen, Hintergrund und Vordergrund werden nur noch einmal gelesen' },
     { type: 'neu', text: 'Kodieren mit der Grafikkarte (NVIDIA, AMD oder Intel), wenn vorhanden, sonst wie bisher mit dem Prozessor. Gleiche Qualität, die Videodatei wird etwa doppelt so gross' }

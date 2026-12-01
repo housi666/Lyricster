@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.12.0 · Build 76 · 2026-12-01
+// Lyricster · Renderer · v0.3.13.0 · Build 77 · 2026-12-01
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -323,6 +323,10 @@ const TIEFE = (() => {
   const von = Math.min(99, Math.max(0, num(t.von, 60))), bis = Math.min(100, Math.max(von + 1, num(t.bis, 76)));
   return { von, bis };
 })();
+// KI-Hinweis (Build 77): "ki": {"an": true, "text": "…"} kommt als Kommentar und Beschreibung in die Metadaten des Videos
+// mit Hintergrund (Entwurf und Video 4K60). Die Textspur für Magix hat keine KI-Bilder und bleibt ohne. Standard: ein
+const KI_TEXT = 'Hintergrundbilder mit KI erstellt';
+const KI = FX.ki && FX.ki.an === false ? null : String((FX.ki && FX.ki.text) || KI_TEXT).replace(/\s+/g, ' ').trim().slice(0, 200) || KI_TEXT;
 const RED = (FX.rot || []).map(w => String(w).toLowerCase().replace(/[^a-zäöü]/g, ''));
 const isRed = w => RED.includes(w.toLowerCase().replace(/[^a-zäöü]/g, ''));
 const words = text => text.split(/\s+/).filter(Boolean);
@@ -1276,7 +1280,7 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
       await runPar(ff, jobs, OUT_DIR, label, CD);
       fs.writeFileSync(path.join(OUT_DIR, out + '.liste.txt'), parts.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n');
       await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', ...AIN(), '-map', '0:v', '-map', '1:a', ...AF(),
-        '-c:v', 'copy', '-c:a', 'aac', '-b:a', abr, '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', out], OUT_DIR, 'Ton', CD);
+        '-c:v', 'copy', '-c:a', 'aac', '-b:a', abr, '-t', CD.toFixed(3), '-map_chapters', '-1', ...(KI ? ['-metadata', 'comment=' + KI, '-metadata', 'description=' + KI] : []), '-movflags', '+faststart', out], OUT_DIR, 'Ton', CD);
     } finally { clean(); }
   }
   if (FORMAT === 'entwurf') {
