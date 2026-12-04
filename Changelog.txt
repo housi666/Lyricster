@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.13.0 · Build 77 · 2026-12-01
+Lyricster · Changelog · v0.3.14.0 · Build 78 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.14.0 · Build 78 · 05.12.2026 23:07
+- Wunsch Housi: Songteil einfügen beim Text bearbeiten. Leiste «Songteil einfügen» über dem Textfeld mit Intro, Verse, Pre-Chorus, Chorus, Bridge, Break, Breakdown, 2Step, Clean, Solo, Interlude, Outro, Schluss und «Eigener …» (Name eingeben)
+- Einfügen an der Cursorstelle: auf einer leeren Zeile ersetzt «# Name» diese, am Ende einer Textzeile kommt es danach, sonst vor die Zeile mit dem Cursor; Leerzeile davor und Platz zum Schreiben danach. Der Cursor steht danach unter dem neuen Songteil
+- Nummern: alle Songteile mit dem gleichen Namen werden von oben nach unten neu nummeriert (Chorus, Verse, Pre-Chorus, Bridge immer, die anderen ab zwei Stück; gleiche Regel wie «Aufräumen»). Die Meldung zeigt, was sich umnummeriert hat (z. B. Chorus 2 → Chorus 3). Strg+Z macht das Einfügen in einem Schritt rückgängig. Gespeichert wird erst mit «Speichern»
+- Neuer Tipp unter Text. Getestet (Logik): Leerzeile zwischen Teilen, Textende, Zeilenanfang, zweimal Break, leerer Text
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.14.0-Build78.exe (SHA-256 727c3c1e…5aae51); Build 77 automatisch in den Papierkorb
 
 v0.3.13.0 · Build 77 · 01.12.2026 05:28
 - Wunsch Housi: KI-Kennzeichnung. Die Hintergrundbilder (Ordner «Bilder Ki») sind KI-Bilder; Text, Glow, Atmosphäre und Effekte rechnet Lyricster selbst. Nach EU AI Act Art. 50 (ab August 2026) genügt bei künstlerischen Werken ein unaufdringlicher Hinweis; YouTube verlangt das Häkchen nur bei realistisch wirkenden Inhalten

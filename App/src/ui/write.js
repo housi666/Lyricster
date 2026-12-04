@@ -1,4 +1,4 @@
-// Lyricster · v0.3.5.0 · Build 62 · 2026-11-29
+// Lyricster · v0.3.14.0 · Build 78 · 2026-12-05
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -77,6 +77,60 @@ window.addEventListener('lyr-ready', () => {
     }, 120);
   }
   ta.addEventListener('input', () => paint());
+
+  // ---------- Songteil einfügen (Housi 05.12.2026) ----------
+  // Fügt «# Name» an der Cursorstelle ein: auf einer leeren Zeile ersetzt es diese, am Ende einer Textzeile kommt es danach,
+  // sonst vor die Zeile mit dem Cursor. Danach werden alle Songteile mit diesem Namen von oben nach unten neu nummeriert
+  // (Chorus, Verse, Pre-Chorus und Bridge immer, die anderen erst ab zwei Stück; gleiche Regel wie «Aufräumen»).
+  const PARTS = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Break', 'Breakdown', '2Step', 'Clean', 'Solo', 'Interlude', 'Outro', 'Schluss'];
+  const NUMBERED = ['Chorus', 'Verse', 'Pre-Chorus', 'Bridge'];
+  function partInsert(text, pos, name) {
+    const ls = text.split('\n'), before = text.slice(0, pos).split('\n');
+    let i = before.length - 1;
+    const col = before[i].length, line = ls[i];
+    let at;
+    if (!line.trim()) { ls[i] = null; at = i; }                                   // leere Zeile: ersetzen
+    else if (col > 0 && col >= line.replace(/\s+$/, '').length) at = i + 1;        // am Zeilenende: danach
+    else at = i;                                                                   // sonst davor
+    const add = ['#new'];
+    if (at > 0 && (ls[at - 1] || '').trim() && ls[at - 1] !== null) add.unshift('');   // Leerzeile vor dem Songteil
+    if (ls[at] === null) ls.splice(at, 1);
+    if (at >= ls.length || !(ls[at] || '').trim() || ls[at].trim().startsWith('#')) add.push('');   // Platz zum Schreiben
+    ls.splice(at, 0, ...add);
+    const headAt = at + add.indexOf('#new');
+    // neu nummerieren
+    const base = s => s.replace(/^#\s*/, '').replace(/\s+\d+\s*$/, '').trim().toLowerCase();
+    const same = ls.map((l, k) => k === headAt || (l.trim().startsWith('#') && base(l.trim()) === name.toLowerCase()) ? k : -1).filter(k => k >= 0);
+    const num = NUMBERED.includes(name) || same.length > 1, changes = [];
+    same.forEach((k, n) => {
+      const nl = '# ' + name + (num ? ' ' + (n + 1) : '');
+      if (k !== headAt && ls[k].trim() !== nl) changes.push(ls[k].trim().replace(/^#\s*/, '') + ' → ' + nl.slice(2));
+      ls[k] = nl;
+    });
+    const out = ls.join('\n');
+    const caret = ls.slice(0, headAt + 1).join('\n').length + 1;
+    return { text: out, caret: Math.min(caret, out.length), head: ls[headAt].slice(2), changes };
+  }
+  function doInsert(name) {
+    const r = partInsert(ta.value, ta.selectionStart, name);
+    // über execCommand, damit Strg+Z den Schritt rückgängig macht
+    ta.focus(); ta.select();
+    if (!document.execCommand('insertText', false, r.text)) ta.value = r.text;
+    ta.setSelectionRange(r.caret, r.caret);
+    paint();
+    toast('Songteil ' + r.head + ' eingefügt' + (r.changes.length ? ' · neu nummeriert: ' + r.changes.join(', ') : ''));
+  }
+  const partsBox = $('wv-parts');
+  for (const p of PARTS) partsBox.append(btn(p, 'w-part', () => doInsert(p)));
+  partsBox.append(btn('Eigener …', 'w-part own', () => {
+    const b = openModal('Eigener Songteil');
+    const inp = el('input', 'inp'); inp.placeholder = 'z. B. Mimicore';
+    const go = () => { const n = inp.value.replace(/^#+/, '').replace(/\s+\d+\s*$/, '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!n) return; closeModal(); doInsert(n); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    const row = el('div', 'row end'); row.append(btn('Abbrechen', 'close', closeModal), btn('Einfügen', 'w-take', go));
+    b.append(el('p', null, 'Name des Songteils, ohne Nummer. Gibt es ihn schon, nummeriert Lyricster alle gleichnamigen neu.'), inp, row);
+    setTimeout(() => inp.focus(), 50);
+  }));
 
   // ---------- Speichern ----------
   async function save() {
