@@ -1,4 +1,4 @@
-// Lyricster · v0.3.14.0 · Build 78 · 2026-12-05
+// Lyricster · v0.3.14.1 · Build 79 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -11,15 +11,8 @@
   let settings = INFO.settings;
   document.title = APP.name;
 
-  // ---------- Hell / Dunkel ----------
-  function paintTheme(dark) {
-    document.documentElement.classList.toggle('light', !dark);
-    document.querySelectorAll('#theme button').forEach(b => b.classList.toggle('on', b.dataset.t === settings.theme));
-  }
-  document.querySelectorAll('#theme button').forEach(b => b.onclick = async () => {
-    settings = await window.lyr.setting('theme', b.dataset.t);
-    const info = await window.lyr.info(); paintTheme(info.dark);
-  });
+  // ---------- Hell / Dunkel (Auswahl nur in den Einstellungen, Housi 05.12.2026) ----------
+  function paintTheme(dark) { document.documentElement.classList.toggle('light', !dark); }
   window.lyr.onTheme(dark => paintTheme(dark));
   paintTheme(INFO.dark);
 
@@ -105,7 +98,7 @@
       '<b>Zurück und Vor:</b> Die Seitentasten der Maus führen eine Stufe zurück (Bereich, Übersicht, Projekte, Start; schliessen auch Fenster) und wieder vor.',
       '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift und Knöpfe sind (75 bis 200 %).',
       '<b>Fenster:</b> Ziehen an der Ecke ändert die Grösse frei, maximiert bleibt maximiert. Grösse und Lage bleiben beim nächsten Start erhalten.',
-      '<b>Hell oder Dunkel:</b> oben rechts oder in den Einstellungen; «Wie Windows» folgt Windows.',
+      '<b>Hell oder Dunkel:</b> in den Einstellungen; «Wie Windows» folgt Windows.',
       '<b>Speichern</b> im Schreibwerkzeug auch mit <kbd>Strg</kbd>+<kbd>S</kbd>. Fenster schliessen mit <kbd>Esc</kbd> oder Klick daneben.'
     ],
     'Update': [

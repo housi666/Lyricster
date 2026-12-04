@@ -1,5 +1,9 @@
-Lyricster · Changelog · v0.3.14.0 · Build 78 · 2026-12-05
+Lyricster · Changelog · v0.3.14.1 · Build 79 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.14.1 · Build 79 · 05.12.2026 23:09
+- Wunsch Housi: Hell/Dunkel-Auswahl aus dem Hauptbildschirm entfernen, in den Einstellungen reicht sie. Kopfzeile ohne die drei Knöpfe Hell, Dunkel, Wie Windows; Einstellungen > Darstellung unverändert. Tipp angepasst («in den Einstellungen»)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.14.1-Build79.exe (SHA-256 e9ab1ec4…f32408); Build 78 automatisch in den Papierkorb
 
 v0.3.14.0 · Build 78 · 05.12.2026 23:07
 - Wunsch Housi: Songteil einfügen beim Text bearbeiten. Leiste «Songteil einfügen» über dem Textfeld mit Intro, Verse, Pre-Chorus, Chorus, Bridge, Break, Breakdown, 2Step, Clean, Solo, Interlude, Outro, Schluss und «Eigener …» (Name eingeben)

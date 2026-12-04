@@ -38,7 +38,6 @@ button.tog.on, .seg button.on { background-color:var(--c); box-shadow:inset 0 0 
 
 /* Farbe je Funktion */
 #b-phase { --c:#ffd23a; padding:3px 12px; font-size:12px; border-radius:999px; }
-#theme button { --c:#9aa0b4; } #theme [data-t="light"] { --c:#ffd23a; } #theme [data-t="dark"] { --c:#818cf8; }
 #b-settings { --c:#2dd4bf; } #b-update { --c:#ff2d78; }
 .hud-step { --c:#2dd4bf; } .th-light { --c:#ffd23a; } .th-dark { --c:#818cf8; } .th-system { --c:#9aa0b4; }
 h3.sh { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:16px 0 4px; }
