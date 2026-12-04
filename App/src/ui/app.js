@@ -1,4 +1,4 @@
-// Lyricster · v0.3.14.1 · Build 79 · 2026-12-05
+// Lyricster · v0.3.14.2 · Build 80 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -67,7 +67,7 @@
     'Text': [
       '<b>Text schreiben:</b> Kachel «Text schreiben». Eine Zeile = eine Einblendung, <b># Chorus 1</b> = Songteil, Leerzeile = neue Strophe auf dem Textblatt, // = Notiz.',
       '<b>Textblatt:</b> PDF und DOCX im Layout deiner Vorlage (Titel und Datum oben, bpm und Stimmung auf Seite 1). «Heute» setzt das heutige Datum.',
-      '<b>Songteil einfügen:</b> Cursor dorthin setzen, wo der Teil beginnt, und oben den Songteil anklicken. Gleichnamige Teile werden neu nummeriert (z. B. Chorus 2 wird Chorus 3); im Drehbuch gewählte Songteile dann kurz prüfen.',
+      '<b>Songteil einfügen:</b> Songteil oben packen und an die Stelle im Text ziehen, oder Cursor setzen und anklicken. Gleichnamige Teile werden neu nummeriert (z. B. Chorus 2 wird Chorus 3); im Drehbuch gewählte Songteile dann kurz prüfen.',
       '<b>Import und Aufräumen:</b> TXT, DOCX und PDF lassen sich importieren. «Aufräumen» erkennt Songteile und entfernt Akkorde und Aufzählungszeichen; du siehst vorher, was sich ändert.',
       '<b>Version:</b> Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1 …). Die erste Zahl bestimmst du im Feld «Version».',
       '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst.',
