@@ -1,4 +1,4 @@
-// Lyricster · v0.3.14.1 · Build 79 · 2026-12-05
+// Lyricster · v0.3.14.2 · Build 80 · 2026-12-05
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -90,7 +90,10 @@ window.addEventListener('lyr-ready', () => {
     const col = before[i].length, line = ls[i];
     let at;
     if (!line.trim()) { ls[i] = null; at = i; }                                   // leere Zeile: ersetzen
-    else if (col > 0 && col >= line.replace(/\s+$/, '').length) at = i + 1;        // am Zeilenende: danach
+    else if (col > 0 && col >= line.replace(/\s+$/, '').length) {                 // am Zeilenende: danach
+      at = i + 1;
+      if (at < ls.length && !ls[at].trim()) at++;                                  // vorhandene Leerzeile als Abstand nutzen
+    }
     else at = i;                                                                   // sonst davor
     const add = ['#new'];
     if (at > 0 && (ls[at - 1] || '').trim() && ls[at - 1] !== null) add.unshift('');   // Leerzeile vor dem Songteil
@@ -111,8 +114,8 @@ window.addEventListener('lyr-ready', () => {
     const caret = ls.slice(0, headAt + 1).join('\n').length + 1;
     return { text: out, caret: Math.min(caret, out.length), head: ls[headAt].slice(2), changes };
   }
-  function doInsert(name) {
-    const r = partInsert(ta.value, ta.selectionStart, name);
+  function doInsert(name, at) {
+    const r = partInsert(ta.value, at == null ? ta.selectionStart : at, name);
     // über execCommand, damit Strg+Z den Schritt rückgängig macht
     ta.focus(); ta.select();
     if (!document.execCommand('insertText', false, r.text)) ta.value = r.text;
@@ -121,7 +124,28 @@ window.addEventListener('lyr-ready', () => {
     toast('Songteil ' + r.head + ' eingefügt' + (r.changes.length ? ' · neu nummeriert: ' + r.changes.join(', ') : ''));
   }
   const partsBox = $('wv-parts');
-  for (const p of PARTS) partsBox.append(btn(p, 'w-part', () => doInsert(p)));
+  // Ziehen und Ablegen (Housi 05.12.2026): Songteil packen und an die gewünschte Stelle im Text ziehen
+  const DRAG = 'application/x-lyr-part';
+  const dragChip = (b, name) => {
+    b.draggable = true; b.title = 'Klicken = an der Cursorstelle einfügen · ziehen = an die Stelle im Text legen';
+    b.addEventListener('dragstart', e => { e.dataTransfer.setData(DRAG, name); e.dataTransfer.setData('text/plain', '# ' + name); e.dataTransfer.effectAllowed = 'copy'; });
+  };
+  // Textstelle unter der Maus: caretPositionFromPoint kennt Textfelder (Chromium ab 128); sonst über die Zeilenhöhe
+  function posAt(x, y) {
+    const c = document.caretPositionFromPoint && document.caretPositionFromPoint(x, y);
+    if (c && c.offsetNode === ta) return c.offset;
+    const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 22, r = ta.getBoundingClientRect();
+    const row = Math.max(0, Math.floor((y - r.top - parseFloat(cs.paddingTop) + ta.scrollTop) / lh)), ls = ta.value.split('\n');
+    if (row >= ls.length) return ta.value.length;
+    return ls.slice(0, row).join('\n').length + (row ? 1 : 0);
+  }
+  // kein eigenes dragover: das Textfeld nimmt Text von sich aus an und zeigt beim Ziehen die Einfügemarke
+  ta.addEventListener('drop', e => {
+    const name = e.dataTransfer.getData(DRAG); if (!name) return;   // anderes (Text, Datei) wie gewohnt
+    e.preventDefault();
+    doInsert(name, posAt(e.clientX, e.clientY));
+  });
+  for (const p of PARTS) { const b = btn(p, 'w-part', () => doInsert(p)); dragChip(b, p); partsBox.append(b); }
   partsBox.append(btn('Eigener …', 'w-part own', () => {
     const b = openModal('Eigener Songteil');
     const inp = el('input', 'inp'); inp.placeholder = 'z. B. Mimicore';

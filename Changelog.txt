@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.14.1 · Build 79 · 2026-12-05
+Lyricster · Changelog · v0.3.14.2 · Build 80 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.14.2 · Build 80 · 05.12.2026 23:20
+- Wunsch Housi: Songteile packen und in den Text ziehen. Die Chips der Leiste «Songteil einfügen» sind ziehbar (ausser «Eigener …»); beim Loslassen bestimmt document.caretPositionFromPoint die Textstelle unter der Maus (auch im gescrollten Textfeld), sonst über die Zeilenhöhe. Danach gleiche Regeln wie beim Klick: leere Zeile wird ersetzt, am Zeilenende danach, sonst davor; gleichnamige Teile neu nummeriert; Strg+Z macht es rückgängig. Anderes Ziehen (Text, Dateien) bleibt wie gewohnt
+- Besser: Am Zeilenende eingefügt nutzt der Songteil eine vorhandene Leerzeile als Abstand (vorher doppelte Leerzeile)
+- Getestet in der App (Entwicklungsstart mit eigenem Einstellungsordner, Testsong in einem Testordner, nichts gespeichert): Ablegen rechts neben «refrain z» setzt «# Chorus 2» danach; im langen, gescrollten Text landet der Songteil an der sichtbaren Stelle unter der Maus. Tipp unter Text angepasst
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.14.2-Build80.exe (SHA-256 3f26a4cf…661ce5); Build 79 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.14.1 · Build 79 · 05.12.2026 23:09
 - Wunsch Housi: Hell/Dunkel-Auswahl aus dem Hauptbildschirm entfernen, in den Einstellungen reicht sie. Kopfzeile ohne die drei Knöpfe Hell, Dunkel, Wie Windows; Einstellungen > Darstellung unverändert. Tipp angepasst («in den Einstellungen»)
