@@ -1,8 +1,11 @@
-// Lyricster · v0.3.13.0 · Build 77 · 2026-12-01
+// Lyricster · v0.3.14.0 · Build 78 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.14.0', date: '2026-12-05', items: [
+    { type: 'neu', text: 'Text bearbeiten: Songteil einfügen per Klick (Intro, Verse, Pre-Chorus, Chorus, Bridge, Break, Breakdown, 2Step, Clean, Solo, Interlude, Outro, Schluss oder eigener Name) an der Cursorstelle; gleichnamige Songteile werden neu nummeriert, Strg+Z macht es rückgängig' }
+  ] },
   { version: '0.3.13.0', date: '2026-12-01', items: [
     { type: 'neu', text: 'KI-Hinweis: Entwurf und Video mit Hintergrund tragen in den Metadaten «Hintergrundbilder mit KI erstellt» (Text und Schalter im Drehbuch). Unter Rendern kopierst du dieselbe Zeile für die Videobeschreibung' }
   ] },
