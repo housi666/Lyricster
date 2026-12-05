@@ -236,6 +236,11 @@ window.addEventListener('lyr-ready', () => {
     paintFx();
     // Bilder
     const im = $('pv-images'); im.replaceChildren();
+    // Verfügbare Bilder klappbar (Build 96); offen oder zu bleibt gemerkt
+    { const fold = $('pv-imgfold'), sum = $('pv-imgsum');
+      if (!fold.dataset.init) { fold.dataset.init = 1; fold.open = localStorage.getItem('lyr-imgfold') !== 'zu'; fold.addEventListener('toggle', () => localStorage.setItem('lyr-imgfold', fold.open ? 'offen' : 'zu')); }
+      const bgN = s.images.filter(x => !/depth|tiefe/i.test(x)).length;
+      sum.textContent = 'Verfügbare Bilder (' + s.images.length + (bgN < s.images.length ? ', davon ' + (s.images.length - bgN) + (s.images.length - bgN === 1 ? ' Tiefenkarte' : ' Tiefenkarten') : '') + ')' + (s.background ? ' · Hintergrund: ' + label(s.background).split(/[/›]/).pop().trim() : ''); }
     if (!s.images.length) im.append(el('p', 'dim', 'Noch keine Bilder. Leg Hintergrund und Tiefenkarte (PNG, JPG) in den Ordner oder zieh sie ins Fenster.'));
     for (const rel of s.images) {
       const card = el('div', 'thumb');
@@ -365,7 +370,7 @@ window.addEventListener('lyr-ready', () => {
     box.append(el('p', 'dim small', (fx.exists ? fx.file + ' im Hauptordner. ' : 'Noch kein Drehbuch: es gelten Standardwerte. ') + 'Hier steht, was nur für diesen Song gilt; die Effekte selbst wählt der Renderer pro Songteil. Änderungen wirken ab dem nächsten Prüfbild oder Render.'));
     const grid = el('div', 'fxgrid');
     const field = (label, value, hint) => { const w = el('label', 'fx'); const inp = el('input', 'inp'); inp.value = value; w.append(el('span', 'lbl', label), inp); if (hint) w.append(el('span', 'dim small', hint)); grid.append(w); return inp; };
-    const titel = field('Titel im Intro', fx.titel || s.name, 'erscheint nach dem Logo rund 5 Sekunden');
+    const titel = field('Titel', fx.titel || s.name, 'im Intro nach dem Logo; beginnt der Gesang gleich am Anfang, im Abspann vor dem Logo');
     const hook = field('Hook', fx.hook || '', 'Zeilen mit diesem Wort bekommen den Hook-Auftritt');
     const rot = field('Rote Wörter', (fx.rot || []).join(', '), 'mit Komma getrennt, z. B. Mässer, Bluet');
     // Farbe dieser Wörter (Housi 05.12.2026): Vorgaben oder frei wählen
@@ -378,9 +383,24 @@ window.addEventListener('lyr-ready', () => {
     rotF.addEventListener('input', paintDots); rotRow.append(rotF); paintDots();
     rot.parentElement.insertBefore(rotRow, rot.nextSibling);
     const silben = field('Silbenzeilen im Schluss', (fx.silben || []).join(' | '), 'mit | getrennt; Bindestrich trennt Silben, z. B. so scheiss e-gal');
+    // Links im Abspann (Build 96): Auswahl aus «Meine Links» in den Einstellungen, höchstens 4
+    const myLinks = ((window.LYR_UI.getSettings && window.LYR_UI.getSettings()) || {}).links || [];
+    const linkSel = new Set((fx.links || []).filter(x => typeof x === 'string'));
+    const lw = el('label', 'fx'); lw.append(el('span', 'lbl', 'Links im Abspann'));
+    const lrow = el('div', 'row linkchips');
+    for (const x of [...myLinks, ...[...linkSel].filter(v => !myLinks.includes(v))]) {
+      const b = btn(x, 'tog small', () => { if (!b.classList.contains('on') && linkSel.size >= 4) { toast('Höchstens 4 Links im Abspann'); return; } b.classList.toggle('on'); b.classList.contains('on') ? linkSel.add(x) : linkSel.delete(x); });
+      b.classList.toggle('on', linkSel.has(x)); if (!myLinks.includes(x)) b.title = 'Nicht mehr in «Meine Links»'; lrow.append(b);
+    }
+    if (!lrow.children.length) lrow.append(el('span', 'dim small', 'Noch keine Links: trag sie in den Einstellungen unter «Meine Links» ein.'));
+    lw.append(lrow, el('span', 'dim small', 'Anklicken = im Abspann unter dem Logo (höchstens 4). Im Video nur Text; anklickbar machst du sie auf der Plattform.'));
+    grid.append(lw);
+    const links = { get value() { return [...myLinks, ...[...linkSel].filter(v => !myLinks.includes(v))].filter(v => linkSel.has(v)); } };
     const wfw = field('Wort für Wort (Screams)', Array.isArray(fx.wortfuerwort) ? fx.wortfuerwort.join(', ') : (fx.wortfuerwort === 'aus' ? 'aus' : ''), 'leer = automatisch bei lauten Zeilen · Songteile mit Komma, z. B. Breakdown, Chorus 3 · aus = nie; braucht eine Gesangsspur');
-    const logo = btn(fx.logo === false ? 'Logo am Anfang: aus' : 'Logo am Anfang: ein', 'tog fx-logo', () => { logo.classList.toggle('on'); logo.firstChild.textContent = logo.classList.contains('on') ? 'Logo am Anfang: ein' : 'Logo am Anfang: aus'; });
-    logo.classList.toggle('on', fx.logo !== false);
+    // Logo (Build 96): automatisch = am Anfang, wenn der Gesang erst nach 7 s beginnt, sonst als Abspann nach der letzten Zeile
+    const logo = el('select', 'sel small-sel fx-logo'); logo.title = 'Housis Logo im Video';
+    for (const [v, t] of [['auto', 'Logo: automatisch'], ['anfang', 'Logo: am Anfang'], ['ende', 'Logo: als Abspann'], ['aus', 'Logo: aus']]) { const o = el('option', null, t); o.value = v; logo.append(o); }
+    logo.value = fx.logo === false ? 'aus' : fx.logo === 'anfang' || fx.logo === 'ende' ? fx.logo : 'auto';
     // Effekte aus den Stems (Phase C2b): Kick pumpt, Snare ruckt, Becken blitzt am Rand, Drop = Druckwelle, Glow atmet mit dem Gesang
     const used = ['drums', 'snare', 'effekt', 'gesang', 'bass', 'gitarre'].filter(r => s.audios.some(f => s.roles[f] === r));
     const evOn = fx.ereignisse !== false;
@@ -497,7 +517,7 @@ window.addEventListener('lyr-ready', () => {
     const row = el('div', 'row');
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
-      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, rotfarbe: rotF.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false, ki: { an: ki.classList.contains('on'), text: kiTxt.value },
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, rotfarbe: rotF.value, silben: silben.value.split('|'), links: links.value, logo: logo.value === 'aus' ? false : logo.value === 'auto' ? true : logo.value, ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false, ki: { an: ki.classList.contains('on'), text: kiTxt.value },
         atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.getParts(), ...(r.fb ? { farbe: r.fb.value } : {}), ...(r.gr ? { groesse: Number(r.gr.value) } : {}), ...(r.arten ? { arten: r.arten.filter(a => a.classList.contains('on')).map(a => a.dataset.v), anzahl: r.anz.value } : {}) }])) })));
       toast('Drehbuch gespeichert');
     }));
@@ -784,6 +804,7 @@ window.addEventListener('lyr-ready', () => {
   };
   // Claude hat etwas geändert: Projektansicht neu zeichnen
   window.addEventListener('lyr-open-project', e => openProject(e.detail));
+  window.addEventListener('lyr-links', () => { if (current) paintFx(); });   // Build 96: neue «Meine Links» gleich im Drehbuch
   window.addEventListener('lyr-refresh', e => { if (current && e.detail.id === current.id && e.detail.status) refresh(e.detail.status); });
   api.onProgress(p => toast('Kopiere ' + p.file + ' …'));
 

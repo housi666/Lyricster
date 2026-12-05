@@ -1,4 +1,4 @@
-// Lyricster · v0.3.18.9 · Build 95 · 2026-12-06
+// Lyricster · v0.3.19.0 · Build 96 · 2026-12-06
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -64,6 +64,8 @@
       '<b>Audio:</b> Die Spur mit der Rolle <b>Master</b> ist der Ton im Video. Click, Drums, Snare, Bass, Gitarre, Gesang und Effekt steuern nur die Effekte (Click: Tempowechsel).',
       '<b>Bilder:</b> Ein Bild als <b>Hintergrund</b> wählen macht aus der Textspur das fertige Video; eine <b>Tiefenkarte</b> (hell = nah) lässt Text hinter Bäume oder Figuren gehen.',
       '<b>Hintergrund pro Songteil:</b> Unter Bilder ziehst du ein Bild aus der Galerie auf die Kachel eines Songteils (oder klickst die Kachel an). Mit «alle Chorus gleich» bekommen alle Chorus-Teile dasselbe Bild; eine passende Tiefenkarte kommt von selbst dazu. Beim Wechsel blendet das Bild weich über.',
+      '<b>Logo und Abspann:</b> Im Drehbuch wählst du «Logo: automatisch», «am Anfang», «als Abspann» oder «aus». Automatisch kommt das Logo an den Anfang, wenn vorne mindestens 7 Sekunden Musik ohne Gesang sind, sonst als Abspann nach der letzten Zeile (das Video wird dafür wenn nötig ein paar Sekunden länger).',
+      '<b>Links im Abspann:</b> Trag deine Links einmal unter Einstellungen → «Meine Links» ein und wähl im Drehbuch pro Song bis zu vier aus. Sie stehen im Abspann unter dem Logo, nur als Text; anklickbar machst du sie in der Beschreibung auf der Plattform.',
       '<b>Bilder-Zeichen:</b> Unter Bilder zeigt ✓, dass ein Bild in diesem Projekt verwendet wird, und ↗, dass es (oder eine Kopie davon) schon in einem anderen Projekt verwendet wird. Fahr mit der Maus darüber für Details.'
     ],
     'Text': [
@@ -156,6 +158,12 @@
     lagIn.onchange = async () => { settings = await window.lyr.setting('tapLag', lagIn.value === '' ? null : Number(lagIn.value)); lagIn.value = settings.tapLag ?? ''; toast('Reaktionsausgleich ' + (settings.tapLag ?? 0) + ' ms'); };
     const lagRow = el('div', 'row'); lagRow.append(el('span', null, 'Reaktionsausgleich'), lagIn, el('span', 'dim', 'ms'), btn('Latenz messen …', 'set-lat', () => showLatency(v => { lagIn.value = v; lagIn.onchange(); })));
     b.append(el('h3', 'sh', 'TapTool'), el('p', 'dim small', 'Wird von jeder getippten Zeit abgezogen: so viel tippst du samt Tastatur und Kopfhörer zu spät. Am besten mit «Latenz messen» bestimmen. Gilt für alle Songs.'), lagRow);
+    // Meine Links (Build 96): einmal hier eintragen, pro Song im Drehbuch auswählen, welche im Abspann stehen
+    const NL = String.fromCharCode(10);
+    const lk = el('textarea', 'inp links-in'); lk.rows = 4; lk.value = (settings.links || []).join(NL);
+    lk.placeholder = ['youtube.com/@deinname', 'instagram.com/deinname', 'spotify: Dein Name'].join(NL);
+    lk.onchange = async () => { settings = await window.lyr.setting('links', lk.value.split(NL)); lk.value = (settings.links || []).join(NL); window.dispatchEvent(new CustomEvent('lyr-links')); toast((settings.links || []).length + ' Link(s) gespeichert'); };
+    b.append(el('h3', 'sh', 'Meine Links'), el('p', 'dim small', 'Eine Zeile pro Link, so wie er im Video stehen soll (höchstens 10). Im Drehbuch eines Songs wählst du aus, welche im Abspann unter dem Logo erscheinen. Im Video sind sie nur Text; anklickbar machst du sie in der Beschreibung auf der Plattform.'), lk);
     // Claude (Build 91): ein- und ausschaltbar, bei der Installation aus
     const cl = btn('', 'tog set-claude', async () => { settings = await window.lyr.setting('claude', !settings.claude); paintClaude(); paintC(); });
     const paintC = () => { cl.textContent = 'Claude in der App: ' + (settings.claude ? 'ein' : 'aus'); cl.classList.toggle('on', !!settings.claude); };
@@ -407,6 +415,6 @@
   // Kopfleiste kann in schmalen Fenstern umbrechen: Höhe für die Claude-Leiste bereitstellen
   const hdr = document.querySelector('header');
   new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px')).observe(hdr);
-  window.LYR_UI = { $, el, btn, openModal, closeModal, toast, show, INFO, onModalClose: fn => { onClose = fn; } };
+  window.LYR_UI = { $, el, btn, openModal, closeModal, toast, show, INFO, getSettings: () => settings, onModalClose: fn => { onClose = fn; } };
   window.dispatchEvent(new Event('lyr-ready'));
 })();

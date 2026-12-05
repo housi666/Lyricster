@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.18.9 · Build 95 · 2026-12-06
+// Lyricster · Renderer · v0.3.19.0 · Build 96 · 2026-12-06
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -390,14 +390,37 @@ const ATMO = (() => {
   }
   return out;
 })();
+// Leere Songteile (Build 96, Housi: Augen in der Bridge kamen nicht): Instrumental-Teile wie «# Bridge» ohne Zeilen haben keine
+// getippten Zeiten. Ihre Reihenfolge steht in der Textdatei; sie bekommen die Lücke zwischen der letzten Zeile des Teils davor und
+// der ersten des Teils danach (mehrere leere Teile hintereinander teilen sich die Lücke gleichmässig)
+const EMPTY_PARTS = (() => {
+  let txt = null;
+  try { const pj = JSON.parse(fs.readFileSync(path.join(SONG_DIR, song + '_Projekt.json'), 'utf8')); if (pj && typeof pj.textFile === 'string') txt = path.join(SONG_DIR, pj.textFile); } catch (_) {}
+  if (!txt || !fs.existsSync(txt)) txt = path.join(SONG_DIR, song + '.txt');
+  let order = [];
+  try { order = fs.readFileSync(txt, 'utf8').split(/\r?\n/).filter(l => /^#\s*\S/.test(l)).map(l => l.replace(/^#\s*/, '').trim()); } catch (_) { return []; }
+  const timed = new Set(LINES.map(l => l.section)), out = [];
+  const endOf = n => { const ls = LINES.filter(l => l.section === n); return ls.length ? Math.max(...ls.map(l => l.end)) : null; };
+  const startOf = n => { const ls = LINES.filter(l => l.section === n); return ls.length ? Math.min(...ls.map(l => l.start)) : null; };
+  for (let i = 0; i < order.length;) {
+    if (timed.has(order[i])) { i++; continue; }
+    let j = i; while (j < order.length && !timed.has(order[j])) j++;            // leere Teile i … j-1
+    const run = order.slice(i, j).filter((n, k, a) => a.indexOf(n) === k);
+    const a = i > 0 ? endOf(order[i - 1]) + 0.3 : 0, b = j < order.length ? startOf(order[j]) - 0.3 : DUR;
+    if (b - a >= 1) run.forEach((n, k) => out.push({ section: n, start: a + (b - a) * k / run.length, end: a + (b - a) * (k + 1) / run.length }));
+    i = j;
+  }
+  return out;
+})();
+if (EMPTY_PARTS.length) console.log('Songteile ohne Text: ' + EMPTY_PARTS.map(p => `${p.section} ${p.start.toFixed(1)} bis ${p.end.toFixed(1)} s`).join(', '));
 // Zeitbereiche der gewählten Songteile (1,5 s Vor- und Nachlauf, überlappende zusammengelegt), weich ein- und ausgeblendet
 function atmoSpans(teile) {
   if (!teile.length) return [[-10, DUR + 10]];
   const by = new Map();
   // genauer Name gilt nur für diesen Teil («Break» nicht für «Breakdown»); sonst Wortanfang (ältere Einträge wie «Chorus» = alle Chorus-Teile)
-  const names = new Set(LINES.map(l => l.section.toLowerCase()));
+  const names = new Set([...LINES, ...EMPTY_PARTS].map(l => l.section.toLowerCase()));
   const hit = s => teile.some(p => s === p || (!names.has(p) && s.startsWith(p)));
-  for (const l of LINES) if (hit(l.section.toLowerCase())) { const s = by.get(l.section) || [l.start, l.end]; by.set(l.section, [Math.min(s[0], l.start), Math.max(s[1], l.end)]); }
+  for (const l of [...LINES, ...EMPTY_PARTS]) if (hit(l.section.toLowerCase())) { const s = by.get(l.section) || [l.start, l.end]; by.set(l.section, [Math.min(s[0], l.start), Math.max(s[1], l.end)]); }
   const out = [];
   for (const [a, b] of [...by.values()].map(([a, b]) => [a - 1.5, b + 1.5]).sort((x, y) => x[0] - y[0])) {
     const last = out[out.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]);
@@ -472,8 +495,8 @@ function spectrum() {
 function buildAtmoAss(lage, file) {
   const ev = [];
   const put = (t0, t1, x1, y1, x2, y2, r, col, alpha, tags, shape) => {
-    if (t1 <= t0 || t1 <= 0 || t0 >= DUR) return;
-    ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an5\\move(${x1.toFixed(0)},${y1.toFixed(0)},${x2.toFixed(0)},${y2.toFixed(0)})\\fscx${(r * 100).toFixed(0)}\\fscy${(r * 100).toFixed(0)}\\shad0\\bord0\\1c${col}\\alpha&H${alpha}&${tags}\\p1}${shape}`);
+    if (t1 <= t0 || t1 <= 0 || t0 >= TLEND) return;
+    ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(TLEND, t1) * 1000)},A,,0,0,0,,{\\an5\\move(${x1.toFixed(0)},${y1.toFixed(0)},${x2.toFixed(0)},${y2.toFixed(0)})\\fscx${(r * 100).toFixed(0)}\\fscy${(r * 100).toFixed(0)}\\shad0\\bord0\\1c${col}\\alpha&H${alpha}&${tags}\\p1}${shape}`);
   };
   // Weg in n Stücken: Start, Geschwindigkeit, Pendeln seitlich (sway) und in der Höhe (swayY); tagsFn(k, Dauer in ms) gibt Zusatz pro Stück
   const path = (o) => {
@@ -489,7 +512,7 @@ function buildAtmoAss(lage, file) {
   // Erzeugen nach Rate (Teilchen pro Sekunde bei voller Stärke des Songteils); lead = so viel früher starten (lange Wege)
   const spawn = (K, salt, rate, fn, lead = 0) => {
     const spans = atmoSpans(K.teile); let id = salt * 1000000;
-    for (let t = -lead; t < DUR; t += 0.1) {
+    for (let t = -lead; t < TLEND; t += 0.1) {
       const lv = spanLevel(spans, Math.max(0, t + lead)); if (lv <= 0) continue;
       const n = Math.floor(rate * lv * 0.1 + hash(Math.round(t * 10) + 100000, salt));
       for (let i = 0; i < n; i++, id++) fn(id, t + hash(id, 75) * 0.1, lv);
@@ -498,7 +521,7 @@ function buildAtmoAss(lage, file) {
   // Schwärme: in Abständen (every Sekunden) und bei Drops; mindestens 6 s auseinander
   const flocks = (K, every, gap = 6) => {
     const spans = atmoSpans(K.teile), times = [];
-    for (let t = 2 + hash(Math.round(every * 10), 3) * every, i = 0; t < DUR - 2; t += every * (0.7 + 0.6 * hash(i, 5)), i++) times.push(t);
+    for (let t = 2 + hash(Math.round(every * 10), 3) * every, i = 0; t < TLEND - 2; t += every * (0.7 + 0.6 * hash(i, 5)), i++) times.push(t);
     if (EVON() && EV.drop.length) for (const d of EV.drop) times.push(d.t);
     times.sort((a, b) => a - b);
     const out = []; for (const t of times) if (spanLevel(spans, t) > 0.3 && (!out.length || t - out[out.length - 1] >= gap)) out.push(t);
@@ -609,9 +632,9 @@ function buildAtmoAss(lage, file) {
         draw += ' ' + bolt(p[0], p[1], p[0] + dir * W * (0.05 + 0.08 * hash(seed, 14 + b)), p[1] + H * (0.08 + 0.12 * hash(seed, 16 + b)), 7, 3.5 * s + 1, seed * 7 + b).d;
       }
       const dur = 0.36;
-      ev.push(`Dialogue: 1,${cs(t * 1000)},${cs(Math.min(DUR, t + dur) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord${(7 * s + 3).toFixed(1)}\\3c${glowCol}\\3a&H50&\\blur${(6 * s + 3).toFixed(1)}\\1c${col}\\alpha&H00&${flick}\\p1}${draw}`);
+      ev.push(`Dialogue: 1,${cs(t * 1000)},${cs(Math.min(TLEND, t + dur) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord${(7 * s + 3).toFixed(1)}\\3c${glowCol}\\3a&H50&\\blur${(6 * s + 3).toFixed(1)}\\1c${col}\\alpha&H00&${flick}\\p1}${draw}`);
       const fa = hex2(255 - (18 + 55 * K.staerke) * s);   // Aufleuchten des ganzen Himmels
-      ev.push(`Dialogue: 0,${cs(t * 1000)},${cs(Math.min(DUR, t + dur) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord0\\1c${col}\\alpha&H${fa}&\\t(55,65,\\alpha&HFF&)\\t(105,115,\\alpha&H${fa}&)\\t(170,340,\\alpha&HFF&)\\p1}m 0 0 l ${W} 0 l ${W} ${H} l 0 ${H}`);
+      ev.push(`Dialogue: 0,${cs(t * 1000)},${cs(Math.min(TLEND, t + dur) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord0\\1c${col}\\alpha&H${fa}&\\t(55,65,\\alpha&HFF&)\\t(105,115,\\alpha&H${fa}&)\\t(170,340,\\alpha&HFF&)\\p1}m 0 0 l ${W} 0 l ${W} ${H} l 0 ${H}`);
     };
     for (const ft of flocks(K, 18 - 13 * K.staerke, 2.5)) {
       strike(ft, 1, id++);
@@ -625,11 +648,11 @@ function buildAtmoAss(lage, file) {
     const ang = (o, i, t) => 90 + (o === 0 ? -1 : 1) * (14 + 52 * i / Math.max(1, nB - 1)) * (0.55 + 0.45 * Math.sin(t * 0.9 + o * 2.1)) + 9 * Math.sin(t * 2.3 + i);
     const bs = BEAT.beats;
     for (let k = 0; k < bs.length - 1; k++) {
-      const t0 = bs[k], t1 = bs[k + 1], lv = spanLevel(spans, t0); if (lv <= 0.05 || t0 >= DUR) continue;
+      const t0 = bs[k], t1 = bs[k + 1], lv = spanLevel(spans, t0); if (lv <= 0.05 || t0 >= TLEND) continue;
       const kick = Math.min(1, (BEAT.kick[k] || 0.5)), aOn = hex2(255 - lv * (110 + 145 * kick) * (0.5 + 0.5 * K.staerke)), aOff = hex2(255 - lv * 70 * (0.5 + 0.5 * K.staerke)), ms = Math.round((t1 - t0) * 1000);
       origins.forEach(([ox, oy], o) => {
         for (let i = 0; i < nB; i++)
-          ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(${ox.toFixed(0)},${oy.toFixed(0)})\\org(${ox.toFixed(0)},${oy.toFixed(0)})\\shad0\\frz${ang(o, i, t0).toFixed(1)}\\t(\\frz${ang(o, i, t1).toFixed(1)})\\bord5\\3c${col}\\3a&HA0&\\blur4\\1c${col}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${beam}`);
+          ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(TLEND, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(${ox.toFixed(0)},${oy.toFixed(0)})\\org(${ox.toFixed(0)},${oy.toFixed(0)})\\shad0\\frz${ang(o, i, t0).toFixed(1)}\\t(\\frz${ang(o, i, t1).toFixed(1)})\\bord5\\3c${col}\\3a&HA0&\\blur4\\1c${col}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${beam}`);
       });
     }
   }
@@ -641,7 +664,7 @@ function buildAtmoAss(lage, file) {
     const eye = 'm -30 0 b -16 -19 16 -19 30 0 b 16 15 -16 15 -30 0';
     const slit = 'm 0 -13 b 4 -6 4 6 0 13 b -4 6 -4 -6 0 -13';
     const orb = 'm -24 0 b -24 -9 -13 -15 0 -15 b 13 -15 24 -9 24 0 b 24 9 13 15 0 15 b -13 15 -24 9 -24 0';
-    const dl = (t0, t1, txt) => { if (t1 <= t0 || t1 <= 0 || t0 >= DUR) return; ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,${txt}`); };
+    const dl = (t0, t1, txt) => { if (t1 <= t0 || t1 <= 0 || t0 >= TLEND) return; ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(TLEND, t1) * 1000)},A,,0,0,0,,${txt}`); };
     // Spinne: acht kleine Augen in zwei Reihen (x, y, Radius), gehen nacheinander an
     const SPIDER = [[-13, 0, 7], [13, 0, 7], [-4.5, -10, 3.6], [4.5, -10, 3.6], [-25, -11, 4.2], [25, -11, 4.2], [-19, -23, 3], [19, -23, 3]];
     const pair = (id, t0, life, lv) => {
@@ -694,14 +717,14 @@ function buildAtmoAss(lage, file) {
     let id = 9500000;
     if (K.anzahl === 'einzeln') {
       // einzeln (Build 86): immer nur ein Paar, danach eine Pause (kürzer bei mehr Stärke)
-      for (let t = 0.5 + 2 * hash(1, 231); t < DUR;) {
+      for (let t = 0.5 + 2 * hash(1, 231); t < TLEND;) {
         const lv = spanLevel(spans, t); if (lv <= 0.1) { t += 0.25; continue; }
         const life = 3.5 + 4.5 * hash(id, 220); pair(id, t, life, lv); id++;
         t += life + 0.8 + (4 - 3.2 * K.staerke) * hash(id, 232);
       }
     } else {
       // laufend: im Schnitt 0,12 bis 0,67 Paare pro Sekunde, je 3 bis 8 s offen (bei voller Stärke rund 4 Paare gleichzeitig)
-      for (let t = 0; t < DUR; t += 0.1) {
+      for (let t = 0; t < TLEND; t += 0.1) {
         const lv = spanLevel(spans, t); if (lv <= 0.1) continue;
         if (hash(Math.round(t * 10) + 300000, 221) < (0.12 + 0.55 * K.staerke) * lv * 0.1) { pair(id, t, 3 + 5 * hash(id, 220), lv); id++; }
       }
@@ -713,7 +736,7 @@ function buildAtmoAss(lage, file) {
     }
   }
   // ---------- Bühnenlicht (Housi 05.12.2026) ----------
-  const beatLoop = (spans, fn) => { const bs = BEAT.beats; for (let k = 0; k < bs.length - 1; k++) { const t0 = bs[k], t1 = bs[k + 1], lv = spanLevel(spans, t0); if (lv <= 0.05 || t0 >= DUR) continue; fn(k, t0, t1, lv, Math.min(1, BEAT.kick[k] || 0.5), Math.round((t1 - t0) * 1000)); } };
+  const beatLoop = (spans, fn) => { const bs = BEAT.beats; for (let k = 0; k < bs.length - 1; k++) { const t0 = bs[k], t1 = bs[k + 1], lv = spanLevel(spans, t0); if (lv <= 0.05 || t0 >= TLEND) continue; fn(k, t0, t1, lv, Math.min(1, BEAT.kick[k] || 0.5), Math.round((t1 - t0) * 1000)); } };
   // Scheinwerfer: weiche Lichtkegel von oben, schwenken langsam hin und her und leuchten auf der Kick auf
   if (mine('scheinwerfer')) {
     const K = A.scheinwerfer, col = assCol(K.farbe), spans = atmoSpans(K.teile), nS = 2 + Math.round(3 * K.staerke), Lc = H * 1.35, hw = Lc * Math.tan(10 * Math.PI / 180), ay = -40;
@@ -724,8 +747,8 @@ function buildAtmoAss(lage, file) {
       const m = 0.45 + 0.55 * K.staerke, aOn = hex2(255 - lv * (60 + 90 * kick) * m), aOff = hex2(255 - lv * 50 * m);
       for (let i = 0; i < nS; i++) {
         const x = ax(i), org = `\\org(${x.toFixed(0)},${ay})`;
-        ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)${org}\\shad0\\bord0\\blur45\\1c${col}\\frz${ang(i, t0).toFixed(1)}\\t(\\frz${ang(i, t1).toFixed(1)})\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.7)},\\alpha&H${aOff}&)\\p1}${cone(x)}`);
-        ev.push(`Dialogue: 1,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an5\\pos(${x.toFixed(0)},${ay + 10})\\fscx6000\\fscy4000\\shad0\\bord0\\blur30\\1c${col}\\alpha&H${hex2(255 - lv * (120 + 100 * kick))}&\\t(0,${Math.round(ms * 0.7)},\\alpha&H${hex2(255 - lv * 110)}&)\\p1}${SHAPE.kreis}`);
+        ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(TLEND, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)${org}\\shad0\\bord0\\blur45\\1c${col}\\frz${ang(i, t0).toFixed(1)}\\t(\\frz${ang(i, t1).toFixed(1)})\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.7)},\\alpha&H${aOff}&)\\p1}${cone(x)}`);
+        ev.push(`Dialogue: 1,${cs(t0 * 1000)},${cs(Math.min(TLEND, t1) * 1000)},A,,0,0,0,,{\\an5\\pos(${x.toFixed(0)},${ay + 10})\\fscx6000\\fscy4000\\shad0\\bord0\\blur30\\1c${col}\\alpha&H${hex2(255 - lv * (120 + 100 * kick))}&\\t(0,${Math.round(ms * 0.7)},\\alpha&H${hex2(255 - lv * 110)}&)\\p1}${SHAPE.kreis}`);
       }
     });
   }
@@ -737,21 +760,21 @@ function buildAtmoAss(lage, file) {
       [0.15, 0.5, 0.85].forEach((fx, j) => {
         const c = pal[(bar + j) % pal.length], cPrev = pal[(bar + j + pal.length - 1) % pal.length], on = (k + j) % 2 === 0 ? 1 : 0.6;
         const aOn = hex2(255 - lv * (45 + 85 * kick * on) * m), aOff = hex2(255 - lv * 30 * m);
-        ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an5\\pos(${(W * fx).toFixed(0)},${(H * 1.1).toFixed(0)})\\fscx${Math.round(W * 0.22 * 100)}\\fscy${Math.round(H * 0.4 * 100)}\\shad0\\bord0\\blur140\\1c${fresh ? cPrev : c}${fresh ? `\\t(0,250,\\1c${c})` : ''}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${SHAPE.kreis}`);
+        ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(TLEND, t1) * 1000)},A,,0,0,0,,{\\an5\\pos(${(W * fx).toFixed(0)},${(H * 1.1).toFixed(0)})\\fscx${Math.round(W * 0.22 * 100)}\\fscy${Math.round(H * 0.4 * 100)}\\shad0\\bord0\\blur140\\1c${fresh ? cPrev : c}${fresh ? `\\t(0,250,\\1c${c})` : ''}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${SHAPE.kreis}`);
       });
     });
   }
   // Strobo: kurze Blitze über das ganze Bild auf kräftigen Schlägen; bei Drops eine schnelle Salve
   if (mine('strobo')) {
     const K = A.strobo, col = assCol(K.farbe), spans = atmoSpans(K.teile), full = `m 0 0 l ${W} 0 l ${W} ${H} l 0 ${H}`;
-    const flash = (t, lv) => { if (t >= DUR) return; ev.push(`Dialogue: 2,${cs(t * 1000)},${cs(Math.min(DUR, t + 0.05) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord0\\1c${col}\\alpha&H${hex2(255 - lv * (60 + 120 * K.staerke))}&\\p1}${full}`); };
+    const flash = (t, lv) => { if (t >= TLEND) return; ev.push(`Dialogue: 2,${cs(t * 1000)},${cs(Math.min(TLEND, t + 0.05) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord0\\1c${col}\\alpha&H${hex2(255 - lv * (60 + 120 * K.staerke))}&\\p1}${full}`); };
     beatLoop(spans, (k, t0, t1, lv, kick) => { if (kick >= 0.8 && hash(k, 241) < 0.2 + 0.6 * K.staerke) flash(t0, lv); });
     if (EVON() && EV.drop.length) for (const d of EV.drop) { const lv = spanLevel(spans, d.t); if (lv > 0.2) for (let i = 0, n = 6 + Math.round(6 * K.staerke); i < n; i++) flash(d.t + i * 0.08, lv); }
   }
   // ---------- Audiovisualizer (Housi 05.12.2026): aus dem Spektrum des Haupt-Audios, 50 Bilder pro Sekunde ----------
   if (['balken', 'kreis', 'welle'].some(mine)) {
     const SP = spectrum(), R = SP.rate;
-    const frame = (f, layer, txt) => ev.push(`Dialogue: ${layer},${cs(f * 1000 / R)},${cs(Math.min(DUR, (f + 1) / R) * 1000)},A,,0,0,0,,${txt}`);
+    const frame = (f, layer, txt) => ev.push(`Dialogue: ${layer},${cs(f * 1000 / R)},${cs(Math.min(TLEND, (f + 1) / R) * 1000)},A,,0,0,0,,${txt}`);
     const P = (x, y) => `${x.toFixed(0)} ${y.toFixed(0)}`;
     const alph = (K, lv) => 255 - lv * 255 * (0.3 + 0.7 * K.staerke);
     // Balken: 32 Balken von Bass (links) bis Höhen (rechts) am unteren Rand, mit schwachem Spiegelbild
@@ -1029,18 +1052,60 @@ function itemsAt(t, f) {
 // Intro: zuerst Housis Logo, danach der Titel als flackernde Neonröhre (kurz)
 const LOGO_FILE = path.join(__dirname, 'logo', 'Housi Logo Weiss.svg');
 const LOGO = FX.logo !== false && fs.existsSync(LOGO_FILE) ? require('./svg2ass.js').svgToAss(LOGO_FILE, 1900) : null;
+// Logo am Anfang oder als Abspann (Build 96, Housi 06.12.2026): Drehbuch "logo": true (automatisch) | "anfang" | "ende" | false.
+// Automatisch: Beginnt der Gesang vor 7 s, ist vorne kein Platz (Logo 0,5 bis 6 s) und Logo und Titel kommen nach der letzten
+// Zeile als Abspann: Titel 1,6 s, dann das Logo 4,2 s. Reicht der Song danach nicht, wird das Video verlängert (Ton: Stille)
+const FIRST = LINES[0] ? LINES[0].start : 13, LASTL = LINES[LINES.length - 1], LASTE = LASTL ? LASTL.end : 0;
+const LOGO_MODE = FX.logo === false ? "aus" : FX.logo === "anfang" || FX.logo === "ende" ? FX.logo : FIRST >= 7 ? "anfang" : "ende";
 const LOGO_T = { from: 0.5, to: 6.0 };
-const TITLE = { from: Math.min(8.4, Math.max(1, (LINES[0] ? LINES[0].start : 13) - 5)), to: Math.max(2, (LINES[0] ? LINES[0].start : 13) - 0.12) };
+const TITLE = { from: Math.min(8.4, Math.max(1, FIRST - 5)), to: Math.max(2, FIRST - 0.12) };
+const TITLE_START = !(LOGO_MODE === "ende" && FIRST < 2.5);         // Titel vorne nur, wenn er nicht in den Gesang fällt
+// Links im Abspann (Build 96, Housi: «funktioniert nur optisch»): Drehbuch "links": ["youtube.com/@…", …], höchstens 4 Zeilen
+// unter dem Logo; das Logo rückt dafür nach oben und wird kleiner. Ohne Logo im Abspann stehen die Links allein da
+const LINKS = (Array.isArray(FX.links) ? FX.links : []).map(x => String(x).trim()).filter(Boolean).slice(0, 4);
+const ABS = LASTL && (LOGO_MODE === "ende" || LINKS.length) ? (() => {
+  const from = LASTE + (LASTL.kind === "schluss" ? 3.0 : 1.0);       // nach dem Zerfallen der letzten Zeile
+  const withLogo = LOGO_MODE === "ende" && !!LOGO;
+  const t = LOGO_MODE === "ende" && !TITLE_START ? { from, to: from + 1.6 } : null;
+  const s = t ? t.to - 0.2 : from;
+  const lg = withLogo ? { from: s, to: s + (LINKS.length ? 6.2 : 4.2), links: LINKS.length > 0 } : null;
+  const ln = LINKS.length ? { from: withLogo ? s + 1.8 : s, to: withLogo ? lg.to : s + 4.2 } : null;
+  return { title: t, logo: lg, links: ln, end: (lg ? lg.to : ln.to) + 0.5 };
+})() : null;
+// Ende der Zeitachse: Song oder Abspann, was später kommt
+const TLEND = ABS ? Math.max(DUR, ABS.end) : DUR;
 function intro(t, f, out) {
-  if (LOGO && t >= LOGO_T.from && t <= LOGO_T.to) {
-    const u = t - LOGO_T.from, left = LOGO_T.to - t, p = pump(t);
+  if (LOGO && LOGO_MODE === "anfang") logoAt(LOGO_T, t, f, out);
+  if (ABS) { if (ABS.logo) logoAt(ABS.logo, t, f, out); if (ABS.title) titleAt(ABS.title, t, f, out); if (ABS.links) linksAt(ABS.links, t, f, out); }
+  if (TITLE_START) titleAt(TITLE, t, f, out);
+}
+function logoAt(W0, t, f, out) {
+  if (t >= W0.from && t <= W0.to) {
+    const u = t - W0.from, left = W0.to - t, p = pump(t);
     let a = clamp(u / 0.9);
     if (u < 0.5 && hash(Math.floor(t * 30), 16) < 0.35) a *= 0.2;           // zündet flackernd
     const out1 = left < 0.45;                                                // glitcht weg
     if (out1 && hash(Math.floor(t * 30), 17) < 0.4) a *= 0.15;
-    const sc = lerp(1.1, 1, eo(u / 1.2)) * (1 + 0.03 * p) * (out1 ? 1 + 0.25 * (1 - left / 0.45) : 1);
-    out.push({ segs: [{ t: `{\\p1}${LOGO.drawing}{\\p0}` }], x: CX + (out1 ? sh(f, 18) * 30 : 0), y: CY, sx: sc, sy: sc, fs: 600, a: a * (out1 ? left / 0.45 : 1), rot: 0, blur: 12 * (1 - eo(u / 0.9)), glow: 0.9 + 0.35 * Math.sin(u * 2.2) + 0.6 * p, glitch: out1 ? 0.8 : (hash(Math.floor(t * 20), 19) < 0.03 ? 0.5 : 0), salt: 2 });
+    const up = W0.links ? eo(clamp((u - 1.4) / 0.8)) : 0;                    // mit Links: nach oben und kleiner
+    const sc = lerp(1.1, 1, eo(u / 1.2)) * (1 + 0.03 * p) * (out1 ? 1 + 0.25 * (1 - left / 0.45) : 1) * (1 - 0.4 * up);
+    out.push({ segs: [{ t: `{\\p1}${LOGO.drawing}{\\p0}` }], x: CX + (out1 ? sh(f, 18) * 30 : 0), y: CY - 360 * up, sx: sc, sy: sc, fs: 600, a: a * (out1 ? left / 0.45 : 1), rot: 0, blur: 12 * (1 - eo(u / 0.9)), glow: 0.9 + 0.35 * Math.sin(u * 2.2) + 0.6 * p, glitch: out1 ? 0.8 : (hash(Math.floor(t * 20), 19) < 0.03 ? 0.5 : 0), salt: 2 });
   }
+}
+function linksAt(W0, t, f, out) {
+  if (t < W0.from || t > W0.to) return;
+  const left = W0.to - t, out1 = left < 0.45, n = LINKS.length;
+  const fsz = Math.min(...LINKS.map(s => fitFs(s, 130, 3000)));
+  const y0 = ABS.logo ? CY + 330 : CY - (n - 1) * 95;
+  LINKS.forEach((s, i) => {
+    const u = t - W0.from - 0.22 * i; if (u <= 0) return;                    // eine Zeile nach der anderen
+    let a = clamp(u / 0.5) * (out1 ? left / 0.45 : 1);
+    if (u < 0.35 && hash(Math.floor(t * 30) + i * 7, 41) < 0.3) a *= 0.25;   // flackert an
+    if (out1 && hash(Math.floor(t * 30) + i * 5, 42) < 0.4) a *= 0.15;
+    out.push({ segs: [{ t: s }], x: CX + (out1 ? sh(f, 43 + i) * 24 : 0), y: y0 + i * 190 + 40 * (1 - eo(clamp(u / 0.6))), sx: 1, sy: 1, fs: fsz,
+      a, rot: 0, blur: 6 * (1 - eo(clamp(u / 0.5))), glow: 0.8, glitch: out1 ? 0.7 : 0, salt: 30 + i });
+  });
+}
+function titleAt(TITLE, t, f, out) {
   if (t < TITLE.from || t > TITLE.to) return;
   const u = (t - TITLE.from) / (TITLE.to - TITLE.from);
   const blk = Math.floor(t * 20);
@@ -1200,7 +1265,7 @@ function schlussLine(l, t, f, out) {
   const it = hookItem(l, t, f, 900 + l.i);
   if (it.flash > 0.03) out.push({ edge: Math.min(1, it.flash) });
   if (!finalLine) { it.a *= 1 - clamp((t - l.end) / outWin(l, 0.3)); if (it.a > 0) out.push(it); return; }
-  const brk = Math.min(l.end + 3, DUR - 4.5);
+  const brk = ABS ? l.end + 1.2 : Math.min(l.end + 3, DUR - 4.5);
   if (t < brk) {
     if (t > l.end) { const calm = clamp((t - l.end) / 1.5); it.x = lerp(it.x, CX, calm); it.y = lerp(it.y, CY - 60, calm); it.sx = it.sy = lerp(it.sx, 1, calm); it.glow = lerp(it.glow, 1, calm); it.red = 0; it.glitch = 0; }
     out.push(it); return;
@@ -1295,7 +1360,7 @@ Style: T,Antonio,200,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00000000,-1,0,0,0,100,10
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
-  const lines = []; const nF = Math.ceil(DUR * FPS); let used = 0;
+  const lines = []; const nF = Math.ceil(TLEND * FPS); let used = 0;
   const fmt = n => cs(Math.max(0, (n + 0.5) * 1000 / FPS));      // Grenzen in der Mitte zwischen zwei Bildern
   for (let f = 0; f < nF; f++) {
     const t = f / FPS, its = itemsAt(t, f); if (!its.length) continue; used++;
@@ -1348,15 +1413,17 @@ const BG_FD = 1.0;
 function bgSegments() {
   const imgs = [{ bg: BG_FILE, depth: DEPTH_FILE }], idx = (bg, depth) => { let k = imgs.findIndex(m => m.bg === bg && m.depth === depth); if (k < 0) { imgs.push({ bg, depth }); k = imgs.length - 1; } return k; };
   if (!BG_TEILE.length) return { imgs, segs: [{ img: 0, a: -1e9, b: 1e9 }] };
-  const names = new Set(LINES.map(l => l.section.toLowerCase()));
+  const names = new Set([...LINES, ...EMPTY_PARTS].map(l => l.section.toLowerCase()));
   const pick = sec => { const s = sec.toLowerCase(); return BG_TEILE.find(x => x.teil === s) || BG_TEILE.find(x => !names.has(x.teil) && s.startsWith(x.teil)); };
   const segs = [{ img: 0, a: -1e9, b: 1e9 }];
   let prevSec = null;
-  for (const l of LINES) {
+  // Songteile mit Text: Wechsel 0,8 s vor der ersten Zeile; leere Songteile (Build 96): Wechsel am Anfang ihrer Lücke
+  const starts = [...LINES.map(l => ({ section: l.section, start: l.start, lead: 0.8 })), ...EMPTY_PARTS.map(p => ({ section: p.section, start: p.start, lead: 0 }))].sort((x, y) => x.start - y.start);
+  for (const l of starts) {
     if (l.section === prevSec) continue; prevSec = l.section;
     const p = pick(l.section), img = p ? idx(p.bg, p.depth) : 0, last = segs[segs.length - 1];
     if (img === last.img) continue;
-    const sw = Math.max(l.start - 0.8, last.a + BG_FD + 0.2, 0);
+    const sw = Math.max(l.start - l.lead, last.a + BG_FD + 0.2, 0);
     if (sw >= DUR - 0.5) break;
     last.b = sw; segs.push({ img, a: sw, b: 1e9, teil: l.section });
   }
@@ -1490,11 +1557,16 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   // Schnitt (Housi 29.11.2026): Ausschnitt [t0, t1] des Songs, Ein- und Ausblenden. Gilt für Entwurf und Video, nicht für die Textspur (Magix)
   const CUT = cutRange(ff);
   if (CUT.t0 > 0.01 || CUT.t1 < DUR - 0.01 || CUT.ein || CUT.aus) console.log(`Schnitt: ${cs(CUT.t0 * 1000)} bis ${cs(CUT.t1 * 1000)} (${CUT.how})${CUT.ein ? ', einblenden ' + CUT.ein + ' s' : ''}${CUT.aus ? ', ausblenden ' + CUT.aus + ' s' : ''}`);
+  // Abspann (Build 96): das Video läuft bis zum Ende des Abspanns; der Ton endet (mit Ausblenden) wie geschnitten, danach Stille
+  const AT1 = CUT.t1;
+  if (ABS && CUT.t1 < ABS.end) { CUT.t1 = ABS.end; console.log(`Abspann: Logo ${cs(ABS.logo.from * 1000)} bis ${cs(ABS.logo.to * 1000)}${ABS.title ? ", Titel davor" : ""}; Video bis ${cs(CUT.t1 * 1000)}, Ton bis ${cs(AT1 * 1000)}`); }
+  else if (ABS) console.log(`Abspann: Logo ${cs(ABS.logo.from * 1000)} bis ${cs(ABS.logo.to * 1000)}${ABS.title ? ", Titel davor" : ""}`);
+  const AD = AT1 - CUT.t0;
   const CD = CUT.t1 - CUT.t0, CPRE = CUT.t0 > 0.001 ? `setpts=PTS+${CUT.t0.toFixed(3)}/TB,` : '';
   const vFades = d => `${CUT.ein ? `,fade=t=in:st=0:d=${CUT.ein}` : ''}${CUT.aus ? `,fade=t=out:st=${Math.max(0, d - CUT.aus).toFixed(3)}:d=${CUT.aus}` : ''}`;
   const aFades = d => [CUT.ein ? `afade=t=in:st=0:d=${CUT.ein}` : '', CUT.aus ? `afade=t=out:st=${Math.max(0, d - CUT.aus).toFixed(3)}:d=${CUT.aus}` : ''].filter(Boolean).join(',');
-  const AIN = () => [...(CUT.t0 > 0.001 ? ['-ss', CUT.t0.toFixed(3)] : []), '-t', CD.toFixed(3), '-i', path.relative(OUT_DIR, wavPath)];
-  const AF = () => aFades(CD) ? ['-af', aFades(CD)] : [];
+  const AIN = () => [...(CUT.t0 > 0.001 ? ['-ss', CUT.t0.toFixed(3)] : []), '-t', AD.toFixed(3), '-i', path.relative(OUT_DIR, wavPath)];
+  const AF = () => { const a = [aFades(AD), AD < CD - 0.01 ? 'apad' : ''].filter(Boolean).join(','); return a ? ['-af', a] : []; };
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
@@ -1589,11 +1661,11 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Textspur_4K60_${BUILD}${suffix}.mp4`)) || fs.existsSync(path.join(OUT_DIR, `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4`)); i++) suffix = '-' + i;
   const master = `${song}_Textspur_4K60_${BUILD}${suffix}.mp4`;
   if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4` }));
-  await run(ff, ['-n', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=${DUR.toFixed(3)},format=rgb24`,
+  await run(ff, ['-n', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=${TLEND.toFixed(3)},format=rgb24`,
     '-vf', `${subF(assName)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-g', '120', '-bf', '2', ...COLOR, '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
   const prev = `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4`;
   await run(ff, ['-n', '-hide_banner', '-i', master, '-i', path.relative(OUT_DIR, wavPath), '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080',
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', ...COLOR, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', prev], OUT_DIR, 'Vorschau');
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', ...COLOR, ...(TLEND > DUR ? ['-af', 'apad'] : []), '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', prev], OUT_DIR, 'Vorschau');
   console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, prev)}`);
 })().catch(e => { console.error(e.message); process.exit(1); });

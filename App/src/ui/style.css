@@ -416,3 +416,6 @@ body.no-claude #pv-claude, body.no-claude #wv-claude, body.no-claude #chat, body
 .rdel { align-items:center; gap:8px; margin-top:6px; } .rdel button { padding:5px 12px; font-size:12.5px; }
 .rall { display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer; }
 button.r-del:not(:disabled), button.r-trash { background-color:#c83c3c; }
+/* Links im Abspann (Build 96) */
+textarea.links-in { width:100%; resize:vertical; font-family:inherit; line-height:1.5; }
+.linkchips { flex-wrap:wrap; gap:6px; } .linkchips button { padding:4px 10px; font-size:12.5px; }
