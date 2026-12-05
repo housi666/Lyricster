@@ -254,7 +254,9 @@ const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'sc
 // Atmosphäre-Arten mit Standardwerten (wie im Renderer)
 const ATMO_ARTEN = { nebel: { staerke: 50, lage: 'hinten' }, glut: { staerke: 50, lage: 'vorne' }, asche: { staerke: 40, lage: 'vorne' }, regen: { staerke: 50, lage: 'vorne' }, schnee: { staerke: 40, lage: 'vorne' },
   kraehen: { staerke: 40, lage: 'mitte' }, fledermaeuse: { staerke: 40, lage: 'mitte' }, blaetter: { staerke: 40, lage: 'vorne' }, schatten: { staerke: 30, lage: 'vorne' },
-  blitze: { staerke: 50, lage: 'hinten' }, laser: { staerke: 50, lage: 'hinten' }, augen: { staerke: 40, lage: 'hinten' } };
+  blitze: { staerke: 50, lage: 'hinten' }, laser: { staerke: 50, lage: 'hinten' }, augen: { staerke: 40, lage: 'hinten' },
+  scheinwerfer: { staerke: 50, lage: 'hinten' }, farblicht: { staerke: 50, lage: 'hinten' }, strobo: { staerke: 30, lage: 'vorne' },
+  balken: { staerke: 70, lage: 'vorne' }, kreis: { staerke: 70, lage: 'hinten' }, welle: { staerke: 60, lage: 'hinten' } };
 function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true, mittig: true, wortfuerwort: 'auto', tiefe: { von: 60, bis: 76 } }; }
 function readFx(dir, name) {
   const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);
@@ -282,6 +284,9 @@ function setFx(id, patch, APP) {
       // Farbe und Grösse (Build 84, zuerst für die Augen)
       if (/^#[0-9a-f]{6}$/i.test(o.farbe || '')) out[k].farbe = o.farbe.toLowerCase();
       if (o.groesse != null && Number.isFinite(Number(o.groesse))) out[k].groesse = Math.round(Math.min(200, Math.max(40, Number(o.groesse))));
+      // Augen (Build 86): Arten gemischt, einzeln oder mehrere
+      if (Array.isArray(o.arten)) { const a = o.arten.filter(x => ['raubtier', 'daemon', 'spinne'].includes(x)); if (a.length) out[k].arten = [...new Set(a)]; }
+      if (o.anzahl === 'einzeln' || o.anzahl === 'mehrere') out[k].anzahl = o.anzahl;
     }
     next.atmo = out;
   }

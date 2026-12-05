@@ -1,8 +1,14 @@
-// Lyricster · v0.3.17.0 · Build 85 · 2026-12-05
+// Lyricster · v0.3.18.0 · Build 86 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.18.0', date: '2026-12-05', items: [
+    { type: 'neu', text: 'Augen in drei Arten: Raubtier (Schlitzpupille), Dämon (runde Glut, flackert) und Spinne (acht kleine Augen); beliebig mischen, dazu «einzeln» (immer nur ein Paar) oder «mehrere»' },
+    { type: 'neu', text: 'Bühnenlicht: Scheinwerfer (Lichtkegel von oben, schwenken im Takt), Farblicht (Farbflächen von unten, Farbwechsel jeden Takt) und Strobo (Blitze auf kräftigen Schlägen, Salve bei Drops)' },
+    { type: 'neu', text: 'Audiovisualizer aus der Musik: Balken von Bass bis Höhen am unteren Rand, Kreis um die Bildmitte, der ausschlägt und mit dem Bass pumpt, und Welle (die Schwingung als Linie); Farbe und Grösse wählbar' },
+    { type: 'besser', text: 'Atmosphäre in Gruppen: Wetter und Natur, Wesen, Licht und Bühne, Audiovisualizer' }
+  ] },
   { version: '0.3.17.0', date: '2026-12-05', items: [
     { type: 'neu', text: 'Song überall abspielen: Abspieler oben in der Kopfzeile (Abspielen/Pause, Springen, Zeit). Er spielt den Song des offenen Projekts und läuft weiter, wenn du die Ansicht wechselst; Texteditor und Kopfzeile teilen denselben Ton. Strg+Leertaste überall' },
     { type: 'neu', text: 'Farbe der «roten» Wörter wählbar: Rot, Orange, Gelb, Gold, Grün, Blau, Violett, Pink, Weiss oder frei' },

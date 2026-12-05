@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.17.0 · Build 85 · 2026-12-05
+// Lyricster · Renderer · v0.3.18.0 · Build 86 · 2026-12-05
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -352,7 +352,9 @@ LINES.forEach(l => {
 });
 // ---------- Atmosphäre (Phase E2, Housi 29.11.2026) ----------
 // Drehbuch "atmo": { "<art>": {"an": true, "staerke": 0 bis 100, "lage": "hinten"|"mitte"|"vorne", "teile": [Songteile], "farbe": "#rrggbb"} }
-// Arten: nebel, glut, asche, regen, schnee, kraehen, fledermaeuse, blaetter, schatten, blitze, laser, augen. "groesse" in Prozent (Augen, 40 bis 200).
+// Arten: nebel, glut, asche, regen, schnee, kraehen, fledermaeuse, blaetter, schatten, blitze, laser, augen,
+// Bühnenlicht: scheinwerfer, farblicht, strobo; Audiovisualizer: balken, kreis, welle. "groesse" in Prozent (40 bis 200).
+// Augen: "arten" = Liste aus raubtier, daemon, spinne (gemischt, Standard raubtier); "anzahl" = "mehrere" (Standard) oder "einzeln"
 // lage: hinten = hinter dem Text und hinter dem Vordergrund der Tiefenkarte; mitte = vor dem Text, aber hinter dem Vordergrund
 // (eine Krähe fliegt vor der Schrift, aber hinter den Bäumen durch); vorne = über allem. teile leer = ganzer Song.
 // Nur im fertigen Video mit Hintergrund (Prüfbilder, Entwurf, Video 4K60); die Textspur für Magix bleibt ohne.
@@ -362,8 +364,11 @@ const ATMO_ARTEN = {
   kraehen: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' }, fledermaeuse: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' },
   blaetter: { staerke: 40, lage: 'vorne', farbe: '#5a1a0e' }, schatten: { staerke: 30, lage: 'vorne', farbe: '#000000' },
   blitze: { staerke: 50, lage: 'hinten', farbe: '#e4ecff' }, laser: { staerke: 50, lage: 'hinten', farbe: '#22ff55' },
-  augen: { staerke: 40, lage: 'hinten', farbe: '#ffc22e' }
+  augen: { staerke: 40, lage: 'hinten', farbe: '#ffc22e' },
+  scheinwerfer: { staerke: 50, lage: 'hinten', farbe: '#fff1d6' }, farblicht: { staerke: 50, lage: 'hinten', farbe: '#ff2a6a' }, strobo: { staerke: 30, lage: 'vorne', farbe: '#ffffff' },
+  balken: { staerke: 70, lage: 'vorne', farbe: '#ffffff' }, kreis: { staerke: 70, lage: 'hinten', farbe: '#ffffff' }, welle: { staerke: 60, lage: 'hinten', farbe: '#ffffff' }
 };
+const AUGEN_ARTEN = ['raubtier', 'daemon', 'spinne'];
 const LAGEN = ['hinten', 'mitte', 'vorne'];
 const ATMO = (() => {
   const a = FX.atmo && typeof FX.atmo === 'object' ? FX.atmo : {}, out = {};
@@ -372,7 +377,8 @@ const ATMO = (() => {
     const o = a[k]; if (!o || typeof o !== 'object' || !o.an) { out[k] = null; continue; }
     out[k] = { staerke: clamp(num(o.staerke, d.staerke) / 100), lage: LAGEN.includes(o.lage) ? o.lage : d.lage,
       teile: (Array.isArray(o.teile) ? o.teile : String(o.teile || '').split(/[,;|]/)).map(x => String(x).trim().toLowerCase()).filter(Boolean),
-      farbe: /^#[0-9a-f]{6}$/i.test(o.farbe || '') ? o.farbe : d.farbe, groesse: Math.min(2, Math.max(0.4, num(o.groesse, 100) / 100)) };
+      farbe: /^#[0-9a-f]{6}$/i.test(o.farbe || '') ? o.farbe : d.farbe, groesse: Math.min(2, Math.max(0.4, num(o.groesse, 100) / 100)),
+      arten: (Array.isArray(o.arten) ? o.arten : []).filter(x => AUGEN_ARTEN.includes(x)).length ? o.arten.filter(x => AUGEN_ARTEN.includes(x)) : ['raubtier'], anzahl: o.anzahl === 'einzeln' ? 'einzeln' : 'mehrere' };
   }
   return out;
 })();
@@ -404,6 +410,56 @@ const SHAPE = {
   kraehe: 'm -60 -14 l -30 -4 l -12 -1 l -4 -6 l 4 -6 l 12 -1 l 30 -4 l 60 -14 l 36 4 l 14 7 l 6 12 l 0 16 l -6 12 l -14 7 l -36 4',
   fledermaus: 'm -56 -6 l -42 -16 l -32 -6 l -22 -14 l -12 -2 l -5 -9 l 0 -5 l 5 -9 l 12 -2 l 22 -14 l 32 -6 l 42 -16 l 56 -6 l 38 8 l 27 2 l 14 10 l 0 7 l -14 10 l -27 2 l -38 8'
 };
+// Farbe mischen und Farbton drehen (Bühnenlicht, Augen)
+const mixHex = (h1, h2, u) => '#' + [1, 3, 5].map(i => hex2(parseInt(h1.slice(i, i + 2), 16) * (1 - u) + parseInt(h2.slice(i, i + 2), 16) * u)).join('').toLowerCase();
+function hueRot(hex, deg) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = 60 * (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4); }
+  h = (h + deg + 720) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [R, G, B] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [R, G, B].map(v => hex2((v + m) * 255)).join('').toLowerCase();
+}
+// Spektrum für den Audiovisualizer (Build 86): 50 Bilder pro Sekunde, FFT 4096 mit Hann-Fenster, 64 Bänder logarithmisch
+// von 35 Hz bis 14 kHz. Jedes Band auf sein 97. Perzentil normiert (Bass und Höhen gleich lebendig), 40 dB Umfang;
+// steigt sofort, fällt langsam. Dazu die Schwingung (128 Punkte aus 1024 Samples) für die Welle
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), hl = len >> 1;
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < hl; k++) { const a = i + k, b = a + hl, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } }
+  }
+}
+let SPEC = null;
+function spectrum() {
+  if (SPEC) return SPEC;
+  const pcm = readPcm(wavPath), b = pcm.b, ch = pcm.ch, sr = pcm.sr, N = Math.floor(pcm.n / (2 * ch));
+  const RATE = 50, hop = sr / RATE, NF = 4096, nFr = Math.ceil(DUR * RATE), NB = 64, WP = 128;
+  const mono = new Float32Array(N); for (let i = 0; i < N; i++) { const o = pcm.o + i * 2 * ch; mono[i] = (b.readInt16LE(o) + (ch > 1 ? b.readInt16LE(o + 2) : b.readInt16LE(o))) / 65536; }
+  const win = Float64Array.from({ length: NF }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (NF - 1)));
+  const edges = Array.from({ length: NB + 1 }, (_, k) => Math.max(1, Math.round(35 * Math.pow(400, k / NB) * NF / sr)));
+  const db = new Float32Array(nFr * NB), wave = new Float32Array(nFr * WP), re = new Float64Array(NF), im = new Float64Array(NF);
+  for (let f = 0; f < nFr; f++) {
+    const c = Math.round(f * hop + hop / 2), s0 = c - NF / 2;
+    for (let i = 0; i < NF; i++) { const j = s0 + i; re[i] = (j >= 0 && j < N ? mono[j] : 0) * win[i]; im[i] = 0; }
+    fft(re, im);
+    for (let k = 0; k < NB; k++) { const lo = edges[k], hi = Math.max(lo + 1, edges[k + 1]); let e = 0; for (let q = lo; q < hi; q++) e += re[q] * re[q] + im[q] * im[q]; db[f * NB + k] = 10 * Math.log10(1e-12 + e / (hi - lo)); }
+    for (let p = 0; p < WP; p++) { const j = c - 512 + Math.round(p * 1024 / WP); let s = 0; for (let q = 0; q < 8; q++) { const jj = j + q; if (jj >= 0 && jj < N) s += mono[jj]; } wave[f * WP + p] = s / 8; }
+  }
+  const val = new Float32Array(nFr * NB);
+  for (let k = 0; k < NB; k++) {
+    const col = []; for (let f = 0; f < nFr; f++) col.push(db[f * NB + k]); col.sort((x, y) => x - y);
+    const ref = col[Math.floor(col.length * 0.97)] || 0; let prev = 0;
+    for (let f = 0; f < nFr; f++) { const v = Math.max(0, Math.min(1, (db[f * NB + k] - ref + 40) / 40)) ** 1.6; prev = Math.max(v, prev - 0.05); val[f * NB + k] = prev; }
+  }
+  const absS = Array.from(wave, Math.abs).sort((x, y) => x - y), peak = absS[Math.floor(absS.length * 0.995)] || 1;
+  const bassArr = new Float32Array(nFr); for (let f = 0; f < nFr; f++) { let s = 0; for (let k = 0; k < 6; k++) s += val[f * NB + k]; bassArr[f] = s / 6; }
+  console.log(`Spektrum für den Audiovisualizer: ${nFr} Bilder, ${NB} Bänder`);
+  SPEC = { rate: RATE, n: nFr, nb: NB, wp: WP, band: (f, k) => val[f * NB + k], bass: f => bassArr[f], wave: (f, p) => Math.max(-1, Math.min(1, wave[f * WP + p] / peak)) };
+  return SPEC;
+}
 // Effektdatei pro Lage: jedes Teilchen geht seinen Weg in geraden Stücken (\move); Flügelschlag und Drehen mit \t
 function buildAtmoAss(lage, file) {
   const ev = [];
@@ -573,27 +629,50 @@ function buildAtmoAss(lage, file) {
   // Schlitzpupille umher und gehen wieder zu; bei Drops öffnen sich mehrere Paare auf einmal. Oben, unten oder am Rand,
   // damit die Schrift frei bleibt; Standard hinter dem Text und hinter dem Vordergrund (Augen zwischen den Bäumen)
   if (mine('augen')) {
-    const K = A.augen, col = assCol(K.farbe), pup = assCol('#140600'), spans = atmoSpans(K.teile), sz = K.groesse;
+    const K = A.augen, col = assCol(K.farbe), pup = assCol('#140600'), core = assCol(mixHex(K.farbe, '#ffffff', 0.65)), spans = atmoSpans(K.teile), sz = K.groesse;
     const eye = 'm -30 0 b -16 -19 16 -19 30 0 b 16 15 -16 15 -30 0';
     const slit = 'm 0 -13 b 4 -6 4 6 0 13 b -4 6 -4 -6 0 -13';
+    const orb = 'm -24 0 b -24 -9 -13 -15 0 -15 b 13 -15 24 -9 24 0 b 24 9 13 15 0 15 b -13 15 -24 9 -24 0';
     const dl = (t0, t1, txt) => { if (t1 <= t0 || t1 <= 0 || t0 >= DUR) return; ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,${txt}`); };
+    // Spinne: acht kleine Augen in zwei Reihen (x, y, Radius), gehen nacheinander an
+    const SPIDER = [[-13, 0, 7], [13, 0, 7], [-4.5, -10, 3.6], [4.5, -10, 3.6], [-25, -11, 4.2], [25, -11, 4.2], [-19, -23, 3], [19, -23, 3]];
     const pair = (id, t0, life, lv) => {
+      const art = K.arten[Math.floor(hash(id, 230) * K.arten.length) % K.arten.length];
       const r = sz * (0.6 + 1.0 * hash(id, 201) ** 1.5), S = Math.round(r * 100), L = Math.round(life * 1000);
       const zone = hash(id, 202), u = hash(id, 203), v = hash(id, 204);
       const x = zone < 0.6 ? W * (0.08 + 0.84 * u) : zone < 0.8 ? W * (0.04 + 0.12 * u) : W * (0.84 + 0.12 * u);
       const y = zone < 0.35 ? H * (0.07 + 0.21 * v) : zone < 0.6 ? H * (0.72 + 0.18 * v) : H * (0.08 + 0.84 * v);
-      const gap = 34 * r * (1.25 + 0.3 * hash(id, 205)), tilt = 6 + 10 * hash(id, 206);
+      const a = hex2(255 * (0.45 - 0.45 * lv));
+      if (art === 'spinne') {
+        const k = 1.7 * r;
+        SPIDER.forEach(([dx, dy, er], i) => {
+          const d = 90 * i + Math.round(200 * hash(id, 240 + i)), R = er * k, ex = x + dx * k, ey = y + dy * k;
+          const fade = `\\alpha&HFF&\\t(${d},${d + 350},\\alpha&H${a}&)\\t(${Math.max(d + 400, L - 450)},${L},\\alpha&HFF&)`;
+          dl(t0, t0 + life, `{\\an5\\pos(${ex.toFixed(0)},${ey.toFixed(0)})\\fscx${Math.round(R * 100)}\\fscy${Math.round(R * 100)}\\shad0\\bord${(R * 0.5).toFixed(1)}\\3c${col}\\blur${(R * 0.9).toFixed(1)}\\1c${col}${fade}\\p1}${SHAPE.kreis}`);
+          const hR = R * 0.28;   // Glanzpunkt
+          dl(t0, t0 + life, `{\\an5\\pos(${(ex - R * 0.32).toFixed(0)},${(ey - R * 0.32).toFixed(0)})\\fscx${Math.round(hR * 100)}\\fscy${Math.round(hR * 100)}\\shad0\\bord0\\blur${(hR * 0.4).toFixed(1)}\\1c&HFFFFFF&${fade}\\p1}${SHAPE.kreis}`);
+        });
+        return;
+      }
+      const gap = (art === 'daemon' ? 30 : 34) * r * (1.25 + 0.3 * hash(id, 205)), tilt = art === 'daemon' ? 14 + 10 * hash(id, 206) : 6 + 10 * hash(id, 206);
       const blinks = [Math.round(L * (0.3 + 0.2 * hash(id, 208)))]; if (hash(id, 207) < 0.5 && L > 3500) blinks.push(Math.round(L * (0.62 + 0.15 * hash(id, 209))));
-      // Lider pro Stück [sa, sb): Öffnen am Anfang, Blinzeln, Schliessen am Ende (Zeiten relativ zum Stück)
-      const lid = (sa, sb) => {
-        let s = sa === 0 ? `\\fscy0\\t(0,260,\\fscy${S})` : '';
-        for (const b of blinks) if (b >= sa + 150 && b + 170 < sb) s += `\\t(${b - sa},${b - sa + 70},\\fscy0)\\t(${b - sa + 70},${b - sa + 170},\\fscy${S})`;
+      // Lider pro Stück [sa, sb): Öffnen am Anfang, Blinzeln, Schliessen am Ende (Zeiten relativ zum Stück); Sy = volle Höhe
+      const lid = (sa, sb, Sy = S) => {
+        let s = sa === 0 ? `\\fscy0\\t(0,260,\\fscy${Sy})` : '';
+        for (const b of blinks) if (b >= sa + 150 && b + 170 < sb) s += `\\t(${b - sa},${b - sa + 70},\\fscy0)\\t(${b - sa + 70},${b - sa + 170},\\fscy${Sy})`;
         if (sb === L) s += `\\t(${L - sa - 240},${L - sa},\\fscy0)`;
         return s;
       };
-      const a = hex2(255 * (0.45 - 0.45 * lv)), nseg = 2 + (hash(id, 210) < 0.5 ? 1 : 0);
+      const nseg = 2 + (hash(id, 210) < 0.5 ? 1 : 0);
       for (const side of [-1, 1]) {
         const ex = x + side * gap, fz = side * tilt;   // innere Augenwinkel tiefer: böser Blick
+        if (art === 'daemon') {
+          // Dämon: runde Glut ohne Pupille, weissglühender Kern, flackert leicht
+          const Sc = Math.round(S * 0.5), fl = []; for (let m = 400; m < L - 400; m += 300 + Math.round(400 * hash(id, 250 + m))) fl.push(`\\t(${m},${m + 120},\\3a&H40&)\\t(${m + 120},${m + 300},\\3a&H70&)`);
+          dl(t0, t0 + life, `{\\an5\\pos(${ex.toFixed(0)},${y.toFixed(0)})\\fscx${S}\\fscy${S}\\frz${fz.toFixed(1)}\\shad0\\bord${(7 * r).toFixed(1)}\\3c${col}\\3a&H70&\\blur${(12 * r).toFixed(1)}\\1c${col}\\1a&H${a}&${lid(0, L)}${fl.join('')}\\p1}${orb}`);
+          dl(t0, t0 + life, `{\\an5\\pos(${ex.toFixed(0)},${y.toFixed(0)})\\fscx${Sc}\\fscy${Sc}\\frz${fz.toFixed(1)}\\shad0\\bord0\\blur${(4 * r).toFixed(1)}\\1c${core}\\alpha&H${a}&${lid(0, L, Sc)}\\p1}${orb}`);
+          continue;
+        }
         dl(t0, t0 + life, `{\\an5\\pos(${ex.toFixed(0)},${y.toFixed(0)})\\fscx${S}\\fscy${S}\\frz${fz.toFixed(1)}\\shad0\\bord${(5 * r).toFixed(1)}\\3c${col}\\3a&H70&\\blur${(9 * r).toFixed(1)}\\1c${col}\\alpha&H${a}&${lid(0, L)}\\p1}${eye}`);
         // Pupille schaut in 2 bis 3 Blicken umher (gleitet jeweils in 0,28 s an die neue Stelle)
         let px = 0;
@@ -605,15 +684,112 @@ function buildAtmoAss(lage, file) {
       }
     };
     let id = 9500000;
-    // laufend: im Schnitt 0,12 bis 0,67 Paare pro Sekunde, je 3 bis 8 s offen (bei voller Stärke rund 4 Paare gleichzeitig)
-    for (let t = 0; t < DUR; t += 0.1) {
-      const lv = spanLevel(spans, t); if (lv <= 0.1) continue;
-      if (hash(Math.round(t * 10) + 300000, 221) < (0.12 + 0.55 * K.staerke) * lv * 0.1) { pair(id, t, 3 + 5 * hash(id, 220), lv); id++; }
+    if (K.anzahl === 'einzeln') {
+      // einzeln (Build 86): immer nur ein Paar, danach eine Pause (kürzer bei mehr Stärke)
+      for (let t = 0.5 + 2 * hash(1, 231); t < DUR;) {
+        const lv = spanLevel(spans, t); if (lv <= 0.1) { t += 0.25; continue; }
+        const life = 3.5 + 4.5 * hash(id, 220); pair(id, t, life, lv); id++;
+        t += life + 0.8 + (4 - 3.2 * K.staerke) * hash(id, 232);
+      }
+    } else {
+      // laufend: im Schnitt 0,12 bis 0,67 Paare pro Sekunde, je 3 bis 8 s offen (bei voller Stärke rund 4 Paare gleichzeitig)
+      for (let t = 0; t < DUR; t += 0.1) {
+        const lv = spanLevel(spans, t); if (lv <= 0.1) continue;
+        if (hash(Math.round(t * 10) + 300000, 221) < (0.12 + 0.55 * K.staerke) * lv * 0.1) { pair(id, t, 3 + 5 * hash(id, 220), lv); id++; }
+      }
+      // Drops: mehrere Paare gehen auf einmal auf
+      if (EVON() && EV.drop.length) for (const d of EV.drop) {
+        const lv = spanLevel(spans, d.t); if (lv <= 0.2) continue;
+        for (let i = 0, n = 3 + Math.round(5 * K.staerke); i < n; i++, id++) pair(id, d.t + 0.35 * hash(id, 222), 2.5 + 3 * hash(id, 223), lv);
+      }
     }
-    // Drops: mehrere Paare gehen auf einmal auf
-    if (EVON() && EV.drop.length) for (const d of EV.drop) {
-      const lv = spanLevel(spans, d.t); if (lv <= 0.2) continue;
-      for (let i = 0, n = 3 + Math.round(5 * K.staerke); i < n; i++, id++) pair(id, d.t + 0.35 * hash(id, 222), 2.5 + 3 * hash(id, 223), lv);
+  }
+  // ---------- Bühnenlicht (Housi 05.12.2026) ----------
+  const beatLoop = (spans, fn) => { const bs = BEAT.beats; for (let k = 0; k < bs.length - 1; k++) { const t0 = bs[k], t1 = bs[k + 1], lv = spanLevel(spans, t0); if (lv <= 0.05 || t0 >= DUR) continue; fn(k, t0, t1, lv, Math.min(1, BEAT.kick[k] || 0.5), Math.round((t1 - t0) * 1000)); } };
+  // Scheinwerfer: weiche Lichtkegel von oben, schwenken langsam hin und her und leuchten auf der Kick auf
+  if (mine('scheinwerfer')) {
+    const K = A.scheinwerfer, col = assCol(K.farbe), spans = atmoSpans(K.teile), nS = 2 + Math.round(3 * K.staerke), Lc = H * 1.35, hw = Lc * Math.tan(10 * Math.PI / 180), ay = -40;
+    const ax = i => W * (nS === 1 ? 0.5 : 0.1 + 0.8 * i / (nS - 1));
+    const ang = (i, t) => (i - (nS - 1) / 2) * -7 + 24 * Math.sin(t * 0.5 + i * 1.9) + 8 * Math.sin(t * 1.2 + i * 0.7);
+    const cone = x => `m ${x.toFixed(0)} ${ay} l ${(x - hw).toFixed(0)} ${(ay + Lc).toFixed(0)} l ${(x + hw).toFixed(0)} ${(ay + Lc).toFixed(0)}`;
+    beatLoop(spans, (k, t0, t1, lv, kick, ms) => {
+      const m = 0.45 + 0.55 * K.staerke, aOn = hex2(255 - lv * (60 + 90 * kick) * m), aOff = hex2(255 - lv * 50 * m);
+      for (let i = 0; i < nS; i++) {
+        const x = ax(i), org = `\\org(${x.toFixed(0)},${ay})`;
+        ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)${org}\\shad0\\bord0\\blur45\\1c${col}\\frz${ang(i, t0).toFixed(1)}\\t(\\frz${ang(i, t1).toFixed(1)})\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.7)},\\alpha&H${aOff}&)\\p1}${cone(x)}`);
+        ev.push(`Dialogue: 1,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an5\\pos(${x.toFixed(0)},${ay + 10})\\fscx6000\\fscy4000\\shad0\\bord0\\blur30\\1c${col}\\alpha&H${hex2(255 - lv * (120 + 100 * kick))}&\\t(0,${Math.round(ms * 0.7)},\\alpha&H${hex2(255 - lv * 110)}&)\\p1}${SHAPE.kreis}`);
+      }
+    });
+  }
+  // Farblicht: drei weiche Lichtflächen von unten; die Farben wechseln jeden Takt (4 Schläge), Aufleuchten auf der Kick
+  if (mine('farblicht')) {
+    const K = A.farblicht, spans = atmoSpans(K.teile), pal = [0, 200, 290, 40].map(d => assCol(hueRot(K.farbe, d))), m = 0.4 + 0.6 * K.staerke;
+    beatLoop(spans, (k, t0, t1, lv, kick, ms) => {
+      const bar = Math.floor(k / 4), fresh = k % 4 === 0;
+      [0.15, 0.5, 0.85].forEach((fx, j) => {
+        const c = pal[(bar + j) % pal.length], cPrev = pal[(bar + j + pal.length - 1) % pal.length], on = (k + j) % 2 === 0 ? 1 : 0.6;
+        const aOn = hex2(255 - lv * (45 + 85 * kick * on) * m), aOff = hex2(255 - lv * 30 * m);
+        ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an5\\pos(${(W * fx).toFixed(0)},${(H * 1.1).toFixed(0)})\\fscx${Math.round(W * 0.22 * 100)}\\fscy${Math.round(H * 0.4 * 100)}\\shad0\\bord0\\blur140\\1c${fresh ? cPrev : c}${fresh ? `\\t(0,250,\\1c${c})` : ''}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${SHAPE.kreis}`);
+      });
+    });
+  }
+  // Strobo: kurze Blitze über das ganze Bild auf kräftigen Schlägen; bei Drops eine schnelle Salve
+  if (mine('strobo')) {
+    const K = A.strobo, col = assCol(K.farbe), spans = atmoSpans(K.teile), full = `m 0 0 l ${W} 0 l ${W} ${H} l 0 ${H}`;
+    const flash = (t, lv) => { if (t >= DUR) return; ev.push(`Dialogue: 2,${cs(t * 1000)},${cs(Math.min(DUR, t + 0.05) * 1000)},A,,0,0,0,,{\\an7\\pos(0,0)\\shad0\\bord0\\1c${col}\\alpha&H${hex2(255 - lv * (60 + 120 * K.staerke))}&\\p1}${full}`); };
+    beatLoop(spans, (k, t0, t1, lv, kick) => { if (kick >= 0.8 && hash(k, 241) < 0.2 + 0.6 * K.staerke) flash(t0, lv); });
+    if (EVON() && EV.drop.length) for (const d of EV.drop) { const lv = spanLevel(spans, d.t); if (lv > 0.2) for (let i = 0, n = 6 + Math.round(6 * K.staerke); i < n; i++) flash(d.t + i * 0.08, lv); }
+  }
+  // ---------- Audiovisualizer (Housi 05.12.2026): aus dem Spektrum des Haupt-Audios, 50 Bilder pro Sekunde ----------
+  if (['balken', 'kreis', 'welle'].some(mine)) {
+    const SP = spectrum(), R = SP.rate;
+    const frame = (f, layer, txt) => ev.push(`Dialogue: ${layer},${cs(f * 1000 / R)},${cs(Math.min(DUR, (f + 1) / R) * 1000)},A,,0,0,0,,${txt}`);
+    const P = (x, y) => `${x.toFixed(0)} ${y.toFixed(0)}`;
+    const alph = (K, lv) => 255 - lv * 255 * (0.3 + 0.7 * K.staerke);
+    // Balken: 32 Balken von Bass (links) bis Höhen (rechts) am unteren Rand, mit schwachem Spiegelbild
+    if (mine('balken')) {
+      const K = A.balken, col = assCol(K.farbe), spans = atmoSpans(K.teile), g = K.groesse, NB = 32;
+      const wd = Math.min(W * 0.94, W * 0.62 * g), step = wd / NB, bw = step * 0.62, x0 = CX - wd / 2 + (step - bw) / 2, hm = H * 0.17 * g, by = H * 0.92, gp = H * 0.006;
+      for (let f = 0; f < SP.n; f++) {
+        const lv = spanLevel(spans, f / R); if (lv <= 0.02) continue;
+        let up = '', dn = '';
+        for (let i = 0; i < NB; i++) {
+          const v = (SP.band(f, 2 * i) + SP.band(f, 2 * i + 1)) / 2, h = Math.max(H * 0.004, v * hm), x = x0 + i * step;
+          up += `m ${P(x, by - h)} l ${P(x + bw, by - h)} ${P(x + bw, by)} ${P(x, by)} `;
+          dn += `m ${P(x, by + gp)} l ${P(x + bw, by + gp)} ${P(x + bw, by + gp + h * 0.3)} ${P(x, by + gp + h * 0.3)} `;
+        }
+        const a = alph(K, lv);
+        frame(f, 0, `{\\an7\\pos(0,0)\\shad0\\bord${(3 * g).toFixed(1)}\\3c${col}\\3a&H${hex2(255 - (255 - a) * 0.45)}&\\blur${(5 * g).toFixed(1)}\\1c${col}\\1a&H${hex2(a)}&\\p1}${up}`);
+        frame(f, 0, `{\\an7\\pos(0,0)\\shad0\\bord0\\blur${(4 * g).toFixed(1)}\\1c${col}\\1a&H${hex2(255 - (255 - a) * 0.3)}&\\p1}${dn}`);
+      }
+    }
+    // Kreis: Ring um die Bildmitte, schlägt nach aussen aus (Bass unten, Höhen oben, links und rechts gespiegelt) und pumpt mit dem Bass
+    if (mine('kreis')) {
+      const K = A.kreis, col = assCol(K.farbe), spans = atmoSpans(K.teile), g = K.groesse, NP = 128, R0 = H * 0.24 * g, amp = H * 0.11 * g;
+      for (let f = 0; f < SP.n; f++) {
+        const lv = spanLevel(spans, f / R); if (lv <= 0.02) continue;
+        const bass = SP.bass(f); let outer = '', inner = '';
+        for (let p = 0; p < NP; p++) {
+          const th = 2 * Math.PI * p / NP, u = p <= NP / 2 ? p / (NP / 2) : (NP - p) / (NP / 2), b = Math.round((1 - u) * (SP.nb - 1));
+          const r = R0 * (1 + 0.07 * bass) + amp * SP.band(f, b), ri = R0 * (0.9 + 0.08 * bass);
+          outer += (p ? ' ' : 'm ' + P(CX + r * Math.sin(th), CY - r * Math.cos(th)) + ' l') + (p ? P(CX + r * Math.sin(th), CY - r * Math.cos(th)) : '');
+          if (p % 2 === 0) inner += (p ? ' ' : 'm ' + P(CX + ri * Math.sin(th), CY - ri * Math.cos(th)) + ' l') + (p ? P(CX + ri * Math.sin(th), CY - ri * Math.cos(th)) : '');
+        }
+        const a = alph(K, lv);
+        frame(f, 0, `{\\an7\\pos(0,0)\\shad0\\bord${(5 * g).toFixed(1)}\\3c${col}\\3a&H${hex2(a)}&\\blur${(4 * g).toFixed(1)}\\1a&HFF&\\p1}${outer}`);
+        frame(f, 0, `{\\an7\\pos(0,0)\\shad0\\bord${(2 * g).toFixed(1)}\\3c${col}\\3a&H${hex2(255 - (255 - a) * (0.35 + 0.5 * bass))}&\\blur${(6 * g).toFixed(1)}\\1a&HFF&\\p1}${inner}`);
+      }
+    }
+    // Welle: die Schwingung als Linie quer durchs Bild, an den Enden ruhig
+    if (mine('welle')) {
+      const K = A.welle, col = assCol(K.farbe), spans = atmoSpans(K.teile), g = K.groesse, NP = SP.wp, wd = Math.min(W * 0.96, W * 0.7 * g), x0 = CX - wd / 2, amp = H * 0.12 * g;
+      for (let f = 0; f < SP.n; f++) {
+        const lv = spanLevel(spans, f / R); if (lv <= 0.02) continue;
+        const pts = []; for (let p = 0; p < NP; p++) pts.push(P(x0 + wd * p / (NP - 1), CY + SP.wave(f, p) * amp * Math.sin(Math.PI * p / (NP - 1)) ** 0.6));
+        const a = alph(K, lv);
+        // hin und zurück auf derselben Linie: eine Fläche ohne Inhalt, nur der Rand ist sichtbar
+        frame(f, 0, `{\\an7\\pos(0,0)\\shad0\\bord${(2.5 * g).toFixed(1)}\\3c${col}\\3a&H${hex2(a)}&\\blur${(3 * g).toFixed(1)}\\1a&HFF&\\p1}m ${pts[0]} l ${pts.slice(1).join(' ')} ${pts.slice(1, -1).reverse().join(' ')}`);
+      }
     }
   }
   if (!ev.length) return false;

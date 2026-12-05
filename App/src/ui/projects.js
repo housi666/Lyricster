@@ -102,7 +102,7 @@ window.addEventListener('lyr-ready', () => {
   function paintTiles(s) {
     const box = $('pv-tiles'); box.replaceChildren();
     const fx = s.fx || {}, at = fx.atmo || {};
-    const atOn = Object.entries(at).filter(([, v]) => v && v.an).map(([k]) => ({ nebel: 'Nebel', glut: 'Glut', asche: 'Asche', regen: 'Regen', schnee: 'Schnee', blaetter: 'Blätter', kraehen: 'Krähen', fledermaeuse: 'Fledermäuse', schatten: 'Schatten', blitze: 'Blitze', laser: 'Laser' })[k] || k);
+    const atOn = Object.entries(at).filter(([, v]) => v && v.an).map(([k]) => ({ nebel: 'Nebel', glut: 'Glut', asche: 'Asche', regen: 'Regen', schnee: 'Schnee', blaetter: 'Blätter', kraehen: 'Krähen', fledermaeuse: 'Fledermäuse', schatten: 'Schatten', blitze: 'Blitze', laser: 'Laser', augen: 'Augen', scheinwerfer: 'Scheinwerfer', farblicht: 'Farblicht', strobo: 'Strobo', balken: 'Balken', kreis: 'Kreis', welle: 'Welle' })[k] || k);
     const run = (RS.jobs || []).find(j => j.projectId === s.id && (j.state === 'läuft' || j.state === 'wartet'));
     const lastVid = (s.renders || [])[0];
     const T = [
@@ -287,13 +287,22 @@ window.addEventListener('lyr-ready', () => {
     // Klappmenü (Housi 05.12.2026): Kopfzeile zeigt, was eingeschaltet ist; offen/zu bleibt beim Speichern
     const atBox = el('details', 'atmo'); atBox.open = atmoOpen; atBox.addEventListener('toggle', () => { atmoOpen = atBox.open; });
     const atSum = el('summary', 'atsum'); atBox.append(atSum);
-    atBox.append(el('div', 'dim small', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage, und in welchen Songteilen. Krähen, Fledermäuse, Schatten, Blitze, Glut und Augen reagieren auf Drops, Laser auf den Takt'));
+    atBox.append(el('div', 'dim small', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage, und in welchen Songteilen. Krähen, Fledermäuse, Schatten, Blitze, Glut, Augen und Strobo reagieren auf Drops, Laser und Bühnenlicht auf den Takt, der Audiovisualizer auf die Musik selbst'));
     // Songteile zum Anklicken (Housi 29.11.2026); «ganzer Song» = keiner gewählt. Ältere Einträge wie «Chorus» wählen alle Chorus-Teile
     const partNames = [...new Set((s.text && s.text.names) || [])];
+    // Gruppen (Build 86); Farben und Grösse je Art
+    const F_AUGEN = [['#ffc22e', 'Gelb'], ['#ff2a1a', 'Rot'], ['#7dff3a', 'Grün'], ['#4dd4ff', 'Blau'], ['#f2f4ff', 'Weiss']];
+    const F_LICHT = [['#fff1d6', 'Warmweiss'], ['#ffffff', 'Weiss'], ['#ff2a1a', 'Rot'], ['#ff2a6a', 'Pink'], ['#ffb02e', 'Bernstein'], ['#3a8dff', 'Blau'], ['#b48cff', 'Violett'], ['#3aff6a', 'Grün']];
+    const F_VIS = [['#ffffff', 'Weiss'], ['#ff2a1a', 'Rot'], ['#ff7a1a', 'Orange'], ['#ffd23a', 'Gelb'], ['#3aff6a', 'Grün'], ['#4dd4ff', 'Blau'], ['#b48cff', 'Violett'], ['#ff2d78', 'Pink']];
+    const EXTRA = { augen: { farben: F_AUGEN, def: '#ffc22e', groesse: true }, scheinwerfer: { farben: F_LICHT, def: '#fff1d6' }, farblicht: { farben: F_LICHT.slice(2), def: '#ff2a6a', tip: 'Startfarbe; wechselt jeden Takt durch passende Farben' }, strobo: { farben: F_LICHT.slice(0, 2), def: '#ffffff' },
+      balken: { farben: F_VIS, def: '#ffffff', groesse: true }, kreis: { farben: F_VIS, def: '#ffffff', groesse: true }, welle: { farben: F_VIS, def: '#ffffff', groesse: true } };
+    const GRUPPEN = { nebel: 'Wetter und Natur', kraehen: 'Wesen', blitze: 'Licht und Bühne', balken: 'Audiovisualizer' };
     for (const [k, name, d] of [['nebel', 'Nebel', { staerke: 50, lage: 'hinten' }], ['glut', 'Glut und Funken', { staerke: 50, lage: 'vorne' }], ['asche', 'Asche', { staerke: 40, lage: 'vorne' }],
       ['regen', 'Regen', { staerke: 50, lage: 'vorne' }], ['schnee', 'Schnee', { staerke: 40, lage: 'vorne' }], ['blaetter', 'Blätter', { staerke: 40, lage: 'vorne' }],
-      ['kraehen', 'Krähen', { staerke: 40, lage: 'mitte' }], ['fledermaeuse', 'Fledermäuse', { staerke: 40, lage: 'mitte' }], ['schatten', 'Schatten', { staerke: 30, lage: 'vorne' }],
-      ['blitze', 'Blitze', { staerke: 50, lage: 'hinten' }], ['laser', 'Laserstrahlen', { staerke: 50, lage: 'hinten' }], ['augen', 'Augen', { staerke: 40, lage: 'hinten' }]]) {
+      ['kraehen', 'Krähen', { staerke: 40, lage: 'mitte' }], ['fledermaeuse', 'Fledermäuse', { staerke: 40, lage: 'mitte' }], ['schatten', 'Schatten', { staerke: 30, lage: 'vorne' }], ['augen', 'Augen', { staerke: 40, lage: 'hinten' }],
+      ['blitze', 'Blitze', { staerke: 50, lage: 'hinten' }], ['laser', 'Laserstrahlen', { staerke: 50, lage: 'hinten' }], ['scheinwerfer', 'Scheinwerfer', { staerke: 50, lage: 'hinten' }], ['farblicht', 'Farblicht', { staerke: 50, lage: 'hinten' }], ['strobo', 'Strobo', { staerke: 30, lage: 'vorne' }],
+      ['balken', 'Balken', { staerke: 70, lage: 'vorne' }], ['kreis', 'Kreis', { staerke: 70, lage: 'hinten' }], ['welle', 'Welle', { staerke: 60, lage: 'hinten' }]]) {
+      if (GRUPPEN[k]) atBox.append(el('div', 'lbl atgrp', GRUPPEN[k]));
       const o = at[k] || {}, row = el('div', 'atrow');
       const parts = el('div', 'atparts');
       const on = btn('', 'tog fx-at', () => { on.classList.toggle('on'); on.firstChild.textContent = name + ': ' + (on.classList.contains('on') ? 'ein' : 'aus'); parts.hidden = !on.classList.contains('on'); });
@@ -301,14 +310,26 @@ window.addEventListener('lyr-ready', () => {
       const st = el('input', 'inp small-inp'); st.type = 'number'; st.min = 0; st.max = 100; st.value = o.staerke ?? d.staerke; st.title = 'Stärke 0 bis 100';
       const lg = el('select', 'sel small-sel'); for (const [v, t] of [['hinten', 'hinter dem Text'], ['mitte', 'vor dem Text, hinter Bäumen und Figur'], ['vorne', 'ganz vorne']]) { const op = el('option', null, t); op.value = v; op.selected = (o.lage || d.lage) === v; lg.append(op); }
       row.append(on, st, el('span', 'dim small', '%'), lg);
-      // Augen (Build 84): Farbe und Grösse
-      let fb = null, gr = null;
+      // Farbe und Grösse (Build 84 Augen, Build 86 Bühnenlicht und Audiovisualizer)
+      let fb = null, gr = null, arten = null, anz = null;
+      const X = EXTRA[k];
+      if (X) {
+        fb = el('select', 'sel small-sel'); fb.title = X.tip || 'Farbe';
+        for (const [v, t] of X.farben) { const op = el('option', null, t); op.value = v; op.selected = (o.farbe || X.def) === v; fb.append(op); }
+        row.append(fb);
+        if (X.groesse) {
+          gr = el('select', 'sel small-sel'); gr.title = 'Grösse';
+          for (const [v, t] of [[60, 'klein'], [100, 'mittel'], [150, 'gross']]) { const op = el('option', null, t); op.value = v; op.selected = Number(o.groesse || 100) === v; gr.append(op); }
+          row.append(gr);
+        }
+      }
+      // Augen (Build 86): drei Arten, beliebig gemischt; einzeln = immer nur ein Paar
       if (k === 'augen') {
-        fb = el('select', 'sel small-sel'); fb.title = 'Farbe der Augen';
-        for (const [v, t] of [['#ffc22e', 'Gelb'], ['#ff2a1a', 'Rot'], ['#7dff3a', 'Grün'], ['#4dd4ff', 'Blau'], ['#f2f4ff', 'Weiss']]) { const op = el('option', null, t); op.value = v; op.selected = (o.farbe || '#ffc22e') === v; fb.append(op); }
-        gr = el('select', 'sel small-sel'); gr.title = 'Grösse der Augen';
-        for (const [v, t] of [[60, 'klein'], [100, 'mittel'], [150, 'gross']]) { const op = el('option', null, t); op.value = v; op.selected = Number(o.groesse || 100) === v; gr.append(op); }
-        row.append(fb, gr);
+        const have = Array.isArray(o.arten) && o.arten.length ? o.arten : ['raubtier'];
+        arten = [['raubtier', 'Raubtier'], ['daemon', 'Dämon'], ['spinne', 'Spinne']].map(([v, t]) => { const c = btn(t, 'tog fx-art', () => { c.classList.toggle('on'); if (!arten.some(a => a.classList.contains('on'))) c.classList.add('on'); }); c.dataset.v = v; c.classList.toggle('on', have.includes(v)); c.title = { raubtier: 'mandelförmig mit Schlitzpupille, schaut umher', daemon: 'runde Glut ohne Pupille, flackert', spinne: 'acht kleine Augen, gehen nacheinander an' }[v]; return c; });
+        anz = el('select', 'sel small-sel'); anz.title = 'Wie viele Augen gleichzeitig';
+        for (const [v, t] of [['mehrere', 'mehrere'], ['einzeln', 'einzeln']]) { const op = el('option', null, t); op.value = v; op.selected = (o.anzahl || 'mehrere') === v; anz.append(op); }
+        row.append(...arten, anz);
       }
       atBox.append(row);
       let getParts;
@@ -326,7 +347,7 @@ window.addEventListener('lyr-ready', () => {
         parts.append(te); getParts = () => te.value;
       }
       parts.hidden = !o.an; atBox.append(parts);
-      atRows[k] = { on, st, lg, getParts, fb, gr, name };
+      atRows[k] = { on, st, lg, getParts, fb, gr, arten, anz, name };
     }
     const paintSum = () => { const on = Object.values(atRows).filter(r => r.on.classList.contains('on')).map(r => r.name); atSum.replaceChildren(el('b', null, 'Atmosphäre'), el('span', 'dim small', on.length ? ' · ein: ' + on.join(', ') : ' · alle aus')); };
     paintSum(); atBox.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('fx-at')) setTimeout(paintSum, 0); });
@@ -353,7 +374,7 @@ window.addEventListener('lyr-ready', () => {
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
       refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, rotfarbe: rotF.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false, ki: { an: ki.classList.contains('on'), text: kiTxt.value },
-        atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.getParts(), ...(r.fb ? { farbe: r.fb.value } : {}), ...(r.gr ? { groesse: Number(r.gr.value) } : {}) }])) })));
+        atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.getParts(), ...(r.fb ? { farbe: r.fb.value } : {}), ...(r.gr ? { groesse: Number(r.gr.value) } : {}), ...(r.arten ? { arten: r.arten.filter(a => a.classList.contains('on')).map(a => a.dataset.v), anzahl: r.anz.value } : {}) }])) })));
       toast('Drehbuch gespeichert');
     }));
     box.append(row);
