@@ -341,7 +341,28 @@ details.atmo > summary.atsum { cursor:pointer; padding:2px 0; list-style:revert;
 @media (max-width:1320px) { #hp-name { display:none; } }
 @media (max-width:1180px) { #hp-time { display:none; } #hp-pos { width:70px; } }
 .atgrp { margin:14px 0 2px; } details.atmo .atgrp:first-of-type { margin-top:8px; }
-.bgparts li { display:flex; align-items:center; gap:8px; } .bgparts li > .grow { min-width:110px; } .bgparts .sel { width:auto; max-width:360px; flex:0 1 auto; }
+/* Hintergrund pro Songteil als Kacheln (Build 92) */
+.bglinks { gap:6px; margin:8px 0 4px; flex-wrap:wrap; } .bglinks button { padding:4px 10px; font-size:12px; }
+.bgtiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; margin-top:8px; }
+.bgtile { position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg); cursor:pointer; transition:transform .12s, box-shadow .12s; }
+.bgtile img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#000; opacity:.55; pointer-events:none; }
+.bgtile.own img { opacity:1; }
+.bgtile .bgcap { padding:5px 9px 7px; display:flex; flex-direction:column; font-size:12px; line-height:1.3; }
+.bgtile .bgcap span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bgtile .bglink { position:absolute; top:5px; left:6px; font-size:12px; text-shadow:0 0 3px #000; }
+.bgtile .bgx { position:absolute; top:5px; right:5px; width:22px; height:22px; padding:0; border-radius:50%; font-size:14px; line-height:1; }
+.bgtiles.dragging .bgtile { outline:2px dashed color-mix(in srgb, var(--c, #e0a030) 70%, transparent); outline-offset:-2px; }
+.bgtile.over { transform:scale(1.04); box-shadow:0 0 0 3px var(--c, #e0a030); }
+.bgtile.sel { box-shadow:0 0 0 2px var(--c, #e0a030); }
+.bgpick { margin-top:10px; padding:10px; border:1px solid var(--line); border-radius:10px; }
+.bgpick-row { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+.bgopt { display:flex; flex-direction:column; width:130px; padding:4px; gap:4px; font-size:11.5px; background:var(--bg); color:inherit; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+.bgopt:hover { border-color:var(--c, #e0a030); }
+.bgdepth { align-items:center; gap:8px; } .bgdepth select.sel { width:auto; max-width:360px; flex:0 1 auto; }
+.bgopt img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:6px; background:#000; }
+.bgopt span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bgopt.on { box-shadow:0 0 0 2px var(--c, #e0a030); }
+.thumb[draggable=true] { cursor:grab; }
 #pv-bgparts { margin-top:12px; }
 .thumb { position:relative; } .imarks { position:absolute; top:6px; right:6px; display:flex; gap:4px; }
 .imark { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:14px; font-weight:700; color:#fff; box-shadow:0 1px 4px rgba(0,0,0,.6); cursor:help; }

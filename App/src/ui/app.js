@@ -1,4 +1,4 @@
-// Lyricster · v0.3.18.5 · Build 91 · 2026-12-05
+// Lyricster · v0.3.18.6 · Build 92 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -63,7 +63,7 @@
       '<b>Übersicht mit Kacheln:</b> Jede Kachel zeigt den Stand (Punkt grün, gelb, rot) und öffnet ihren Bereich als eigene Seite. «‹ Übersicht» führt zurück.',
       '<b>Audio:</b> Die Spur mit der Rolle <b>Master</b> ist der Ton im Video. Click, Drums, Snare, Bass, Gitarre, Gesang und Effekt steuern nur die Effekte (Click: Tempowechsel).',
       '<b>Bilder:</b> Ein Bild als <b>Hintergrund</b> wählen macht aus der Textspur das fertige Video; eine <b>Tiefenkarte</b> (hell = nah) lässt Text hinter Bäume oder Figuren gehen.',
-      '<b>Hintergrund pro Songteil:</b> Unter Bilder kannst du jedem Songteil ein eigenes Bild geben, auf Wunsch mit eigener Tiefenkarte. Ohne Auswahl gilt der normale Hintergrund; beim Wechsel blendet das Bild weich über.',
+      '<b>Hintergrund pro Songteil:</b> Unter Bilder ziehst du ein Bild aus der Galerie auf die Kachel eines Songteils (oder klickst die Kachel an). Mit «alle Chorus gleich» bekommen alle Chorus-Teile dasselbe Bild; eine passende Tiefenkarte kommt von selbst dazu. Beim Wechsel blendet das Bild weich über.',
       '<b>Bilder-Zeichen:</b> Unter Bilder zeigt ✓, dass ein Bild in diesem Projekt verwendet wird, und ↗, dass es (oder eine Kopie davon) schon in einem anderen Projekt verwendet wird. Fahr mit der Maus darüber für Details.'
     ],
     'Text': [

@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.18.5 · Build 91 · 2026-12-05
+Lyricster · Changelog · v0.3.18.6 · Build 92 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.6 · Build 92 · 05.12.2026 23:29
+- Frage Housi «hast du Ideen für eine andere Darstellung?» (Hintergrund pro Songteil): vier Vorschläge, Housi wählte 1 (Kacheln zum Hineinziehen) und 4 (gleiche Songteile gemeinsam)
+- Bilder unter «Hintergrund pro Songteil» als Kacheln in der Reihenfolge des Songs, jede mit Vorschaubild (eigenes Bild hell, «wie oben» abgedunkelt), Name und Bildname. Bilder der Galerie lassen sich auf eine Kachel ziehen (eigener Datentyp, das Datei-Overlay erscheint dabei nicht); Klick auf die Kachel öffnet darunter eine Auswahl mit Vorschaubildern und, wenn ein eigenes Bild gesetzt ist, die Tiefenkarte; × setzt auf «wie oben» zurück. Tiefenkarten werden beim Ablegen abgewiesen; die passende Tiefenkarte kommt wie bisher automatisch dazu
+- «🔗 alle Chorus gleich» (für jeden Songteil, der mit Nummer mehrmals vorkommt: Chorus 1, 2, 3 → Chorus): verbunden setzt ein Bild alle Teile der Gruppe; Standard ist verbunden, wenn alle Teile schon dasselbe Bild haben; die Wahl wird pro Projekt gemerkt; beim Verbinden übernehmen alle das Bild des ersten Teils. Kacheln einer verbundenen Gruppe tragen 🔗
+- Getestet in der App mit der Testkopie Scheissegal: Ziehen auf Chorus 2 setzt Chorus 1–3, Auswahl per Klick, Verbinden von Verse übernimmt das Bild von Verse 1, × setzt zurück
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.6-Build92.exe (SHA-256 2be482ba…a413c5); Build 91 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.5 · Build 91 · 05.12.2026 22:57
 - Wunsch Housi: Latenzeinstellung in die Einstellungen. Neuer Abschnitt «TapTool» mit Reaktionsausgleich (ms, Einstellung tapLag, gilt für alle Songs) und «Latenz messen …» (gleiches Verfahren wie im TapTool: 4 Vorzähler, 8 Takte Klick mit 120 bpm, Leertaste; Mittel der Treffer bis 60 ms um den Median, Ausgabelatenz abgezogen; «Übernehmen»). Das TapTool in der App zeigt Feld und Knopf nicht mehr; es bekommt den Wert beim Laden von der App (Nachricht lyrLag) und fragt wie bisher, ob schon getippte Zeiten mitverschoben werden sollen, wenn er sich geändert hat. Als eigenständige Seite (ohne App) bleiben Feld und Knopf

@@ -222,6 +222,10 @@ window.addEventListener('lyr-ready', () => {
       bg.classList.toggle('on', s.background === rel); dm.classList.toggle('on', s.depthMap === rel);
       roles.append(bg, dm);
       card.dataset.rel = rel;
+      // Ziehen auf einen Songteil (Build 92)
+      card.draggable = true; img.draggable = false;
+      card.ondragstart = e => { e.dataTransfer.setData("application/x-lyr-img", rel); e.dataTransfer.effectAllowed = "copy"; const p = document.querySelector(".bgtiles"); if (p) p.classList.add("dragging"); };
+      card.ondragend = () => { const p = document.querySelector(".bgtiles"); if (p) p.classList.remove("dragging"); };
       card.append(img, el('div', 'tname', label(rel)), roles);
       im.append(card);
     }
@@ -237,30 +241,88 @@ window.addEventListener('lyr-ready', () => {
         card.append(marks);
       }
     }).catch(() => {});
-    // Hintergrund pro Songteil (Build 87): pro Teil ein anderes Bild (mit eigener Tiefenkarte), weich überblendet
+    // Hintergrund pro Songteil (Build 87, Kacheln Build 92): Bild aus der Galerie auf einen Songteil ziehen; gleiche Songteile (Chorus 1, 2, 3) gemeinsam
     const bp = $('pv-bgparts'); bp.replaceChildren();
     const teilNamen = [...new Set((s.text && s.text.names) || [])];
     if (s.background && teilNamen.length && s.images.length > 1) {
-      bp.append(el('div', 'lbl', 'Hintergrund pro Songteil'), el('div', 'dim small', 'Ohne Auswahl gilt der Hintergrund oben. Beim Wechsel blendet das Bild in einer Sekunde über, kurz bevor der Songteil beginnt. Jedes Bild kann eine eigene Tiefenkarte haben.'));
       const isDepth = f => /depth|tiefe/i.test(f);
-      const guessDepth = f => { const base = f.split('/').pop().replace(/.[^.]+$/, '').replace(/[_ -]*(hintergrund|background|bg)$/i, '').toLowerCase(); return s.images.find(x => isDepth(x) && x.split('/').pop().toLowerCase().startsWith(base)) || null; };
-      const ul = el('ul', 'rlist bgparts');
-      for (const n of teilNamen) {
-        const cur = (s.bgParts || {})[n] || {}, li = el('li');
-        const sb = el('select', 'sel small-sel'); sb.title = 'Bild für ' + n;
-        const o0 = el('option', null, 'wie oben (' + label(s.background).split(/[/›]/).pop().trim() + ')'); o0.value = ''; sb.append(o0);
-        for (const f of s.images.filter(x => !isDepth(x))) { const o = el('option', null, label(f)); o.value = f; sb.append(o); }
-        sb.value = cur.bg || '';
-        const sd = el('select', 'sel small-sel'); sd.title = 'Tiefenkarte für dieses Bild';
-        const d0 = el('option', null, 'ohne Tiefenkarte'); d0.value = ''; sd.append(d0);
-        for (const f of s.images) { const o = el('option', null, label(f)); o.value = f; sd.append(o); }
-        sd.value = cur.depth || ''; sd.hidden = !cur.bg;
-        const save = async () => refresh(await call(api.bgPart(s.id, n, sb.value || null, sb.value ? (sd.value || null) : null)));
-        sb.onchange = () => { if (sb.value && !sd.value) sd.value = guessDepth(sb.value) || ''; save(); };
-        sd.onchange = save;
-        li.append(el('span', 'grow', n), sb, sd); ul.append(li);
+      const guessDepth = f => { const base = f.split('/').pop().replace(/\.[^.]+$/, '').replace(/[_ -]*(hintergrund|background|bg)$/i, '').toLowerCase(); return s.images.find(x => isDepth(x) && x.split('/').pop().toLowerCase().startsWith(base)) || null; };
+      const short = f => label(f).split(/[/›]/).pop().trim();
+      // Gruppen: «Chorus 1», «Chorus 2» → «Chorus»; verbunden, wenn alle Teile dasselbe Bild haben, oder wie zuletzt geschaltet (pro Projekt gemerkt)
+      const grp = n => n.replace(/\s*\d+$/, '').trim() || n;
+      const groups = {}; for (const n of teilNamen) (groups[grp(n)] = groups[grp(n)] || []).push(n);
+      const linkKey = 'lyr-bglink:' + s.id;
+      let links = {}; try { links = JSON.parse(localStorage.getItem(linkKey) || '{}') || {}; } catch (_) {}
+      if (Array.isArray(links)) links = {};
+      const same = g => new Set(groups[g].map(n => JSON.stringify((s.bgParts || {})[n] || {}))).size === 1;
+      const linked = g => groups[g].length > 1 && (g in links ? links[g] : same(g));
+      const targets = n => linked(grp(n)) ? groups[grp(n)] : [n];
+      const setParts = async (names, bg, depth) => {
+        let r = null; for (const n of names) r = await call(api.bgPart(s.id, n, bg || null, bg ? (depth || null) : null));
+        if (r) refresh(r);
+      };
+      const assign = (n, bg) => setParts(targets(n), bg, bg ? guessDepth(bg) : null);
+      bp.append(el('div', 'lbl', 'Hintergrund pro Songteil'), el('div', 'dim small', 'Zieh ein Bild aus der Galerie oben auf einen Songteil, oder klick den Songteil an und wähl das Bild. Ohne eigenes Bild gilt der Hintergrund oben. Beim Wechsel blendet das Bild in einer Sekunde über, kurz bevor der Songteil beginnt. Eine passende Tiefenkarte (Name mit «depth» oder «Tiefe») kommt von selbst dazu.'));
+      // Schalter «alle gleich» für Songteile, die mehrmals vorkommen
+      const multi = Object.keys(groups).filter(g => groups[g].length > 1);
+      if (multi.length) {
+        const lr = el('div', 'row bglinks');
+        for (const g of multi) {
+          const b = btn('🔗 alle ' + g + ' gleich', 'tog small', () => {
+            const on = !linked(g); links[g] = on; localStorage.setItem(linkKey, JSON.stringify(links));
+            // Beim Verbinden übernehmen alle das Bild des ersten Teils
+            if (on && !same(g)) { const f = (s.bgParts || {})[groups[g][0]] || {}; setParts(groups[g], f.bg, f.depth); } else paint();
+          });
+          b.classList.toggle('on', linked(g)); b.title = linked(g) ? 'Ein Bild für ' + groups[g].join(', ') + ' (zum Trennen anklicken)' : 'Jeder ' + g + ' hat ein eigenes Bild (zum Verbinden anklicken)';
+          lr.append(b);
+        }
+        bp.append(lr);
       }
-      bp.append(ul);
+      const tiles = el('div', 'bgtiles'), pick = el('div', 'bgpick'); pick.hidden = true;
+      let openFor = null;
+      const showPick = n => {
+        pick.replaceChildren(); openFor = n;
+        for (const t of tiles.children) t.classList.toggle('sel', t.dataset.part === n);
+        const cur = (s.bgParts || {})[n] || {};
+        const names = targets(n);
+        pick.append(el('div', 'lbl', 'Bild für ' + (names.length > 1 ? names.join(', ') : n)));
+        const row = el('div', 'bgpick-row');
+        const opt = (src, text, bg, on) => { const o = el('div', 'bgopt' + (on ? ' on' : '')); o.tabIndex = 0; o.setAttribute('role', 'button'); o.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onclick(); } }; const i = el('img'); i.src = mediaUrl(s.id, src, true); i.loading = 'lazy'; o.append(i, el('span', null, text)); o.onclick = () => { pick.hidden = true; assign(n, bg); }; return o; };
+        row.append(opt(s.background, 'wie oben', null, !cur.bg));
+        for (const f of s.images.filter(x => !isDepth(x) && x !== s.background)) row.append(opt(f, short(f), f, cur.bg === f));
+        pick.append(row);
+        if (cur.bg) {
+          const dr = el('div', 'row bgdepth'), sd = el('select', 'sel small-sel'); sd.title = 'Tiefenkarte für dieses Bild';
+          const d0 = el('option', null, 'ohne Tiefenkarte'); d0.value = ''; sd.append(d0);
+          for (const f of s.images) { const o = el('option', null, label(f)); o.value = f; sd.append(o); }
+          sd.value = cur.depth || '';
+          sd.onchange = () => setParts(names, cur.bg, sd.value || null);
+          dr.append(el('span', 'dim small', 'Tiefenkarte:'), sd); pick.append(dr);
+        }
+        pick.hidden = false;
+      };
+      for (const n of teilNamen) {
+        const cur = (s.bgParts || {})[n] || {};
+        const t = el('div', 'bgtile' + (cur.bg ? ' own' : '')); t.dataset.part = n; t.tabIndex = 0;
+        t.title = 'Bild hierher ziehen oder anklicken';
+        const img = el('img'); img.src = mediaUrl(s.id, cur.bg || s.background, true); img.alt = ''; img.loading = 'lazy';
+        const cap = el('div', 'bgcap'); cap.append(el('b', null, n), el('span', 'dim', cur.bg ? short(cur.bg) + (cur.depth ? ' · Tiefe' : '') : 'wie oben'));
+        t.append(img, cap);
+        if (linked(grp(n))) t.append(el('span', 'bglink', '🔗'));
+        if (cur.bg) { const x = el('button', 'bgx', '×'); x.title = 'Zurück zu «wie oben»'; x.onclick = e => { e.stopPropagation(); assign(n, null); }; t.append(x); }
+        t.onclick = () => { if (openFor === n && !pick.hidden) { pick.hidden = true; t.classList.remove('sel'); } else showPick(n); };
+        t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.onclick(); } };
+        t.ondragover = e => { if (e.dataTransfer.types.includes('application/x-lyr-img')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; t.classList.add('over'); for (const m of targets(n)) { const o = tiles.querySelector('[data-part="' + CSS.escape(m) + '"]'); if (o) o.classList.add('over'); } } };
+        t.ondragleave = () => { for (const o of tiles.querySelectorAll('.over')) o.classList.remove('over'); };
+        t.ondrop = e => {
+          const rel = e.dataTransfer.getData('application/x-lyr-img'); if (!rel) return;
+          e.preventDefault(); e.stopPropagation(); for (const o of tiles.querySelectorAll('.over')) o.classList.remove('over');
+          if (isDepth(rel)) { toast('Das ist eine Tiefenkarte. Zieh das Bild selbst auf den Songteil'); return; }
+          assign(n, rel === s.background ? null : rel);
+        };
+        tiles.append(t);
+      }
+      bp.append(tiles, pick);
     }
     // Videos
     const v = $('pv-videos'); v.replaceChildren();
@@ -666,13 +728,14 @@ window.addEventListener('lyr-ready', () => {
   let dragDepth = 0;
   const where = () => !$('project').hidden && current ? 'project' : !$('projects').hidden ? 'projects' : null;
   window.addEventListener('dragenter', e => {
+    if (e.dataTransfer.types.includes("application/x-lyr-img")) return;   // Bild aus der Galerie, keine Datei
     const w = where(); if (!w) return; e.preventDefault(); dragDepth++;
     $('drop-text').textContent = w === 'project' ? 'Dateien hier ablegen' : 'Songordner hier ablegen';
     $('drop-sub').textContent = w === 'project' ? 'Für Dateien wählst du danach den Zielordner, Ordner kommen als weitere Ordner dazu' : 'Der Ordner kommt in die Liste, es wird nichts kopiert';
     $('drop').classList.add('on');
   });
   window.addEventListener('dragover', e => { e.preventDefault(); });
-  window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('on'); } });
+  window.addEventListener('dragleave', e => { if (e.dataTransfer.types.includes("application/x-lyr-img")) return; if (--dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('on'); } });
   window.addEventListener('drop', e => {
     e.preventDefault(); dragDepth = 0; $('drop').classList.remove('on');
     const w = where(); if (!w) return;
