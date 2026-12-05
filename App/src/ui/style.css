@@ -343,3 +343,6 @@ details.atmo > summary.atsum { cursor:pointer; padding:2px 0; list-style:revert;
 .atgrp { margin:14px 0 2px; } details.atmo .atgrp:first-of-type { margin-top:8px; }
 .bgparts li { display:flex; align-items:center; gap:8px; } .bgparts li > .grow { min-width:110px; } .bgparts .sel { width:auto; max-width:360px; flex:0 1 auto; }
 #pv-bgparts { margin-top:12px; }
+.thumb { position:relative; } .imarks { position:absolute; top:6px; right:6px; display:flex; gap:4px; }
+.imark { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:14px; font-weight:700; color:#fff; box-shadow:0 1px 4px rgba(0,0,0,.6); cursor:help; }
+.imark.here { background:#1f9d55; } .imark.other { background:#3a6dff; }
