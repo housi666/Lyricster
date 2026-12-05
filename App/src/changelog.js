@@ -1,8 +1,11 @@
-// Lyricster · v0.3.15.2 · Build 83 · 2026-12-05
+// Lyricster · v0.3.16.0 · Build 84 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.16.0', date: '2026-12-05', items: [
+    { type: 'neu', text: 'Atmosphäre «Augen»: mehrere leuchtende Augenpaare im Dunkeln mit Schlitzpupillen. Sie gehen auf, blinzeln, schauen umher und gehen wieder zu; bei Drops öffnen sich mehrere auf einmal. Farbe (Gelb, Rot, Grün, Blau, Weiss) und Grösse wählbar, Standard hinter dem Text und hinter Bäumen' }
+  ] },
   { version: '0.3.15.2', date: '2026-12-05', items: [
     { type: 'besser', text: 'TapTool: Knopf «Tipps» oben rechts (auch Taste H) mit allen Tasten nach Themen geordnet; die Hinweiszeilen unten im Bild sind weg, die Zeilenliste hat mehr Platz' }
   ] },

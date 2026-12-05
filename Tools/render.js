@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.13.0 · Build 77 · 2026-12-01
+// Lyricster · Renderer · v0.3.16.0 · Build 84 · 2026-12-05
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -351,7 +351,7 @@ LINES.forEach(l => {
 });
 // ---------- Atmosphäre (Phase E2, Housi 29.11.2026) ----------
 // Drehbuch "atmo": { "<art>": {"an": true, "staerke": 0 bis 100, "lage": "hinten"|"mitte"|"vorne", "teile": [Songteile], "farbe": "#rrggbb"} }
-// Arten: nebel, glut, asche, regen, schnee, kraehen, fledermaeuse, blaetter, schatten.
+// Arten: nebel, glut, asche, regen, schnee, kraehen, fledermaeuse, blaetter, schatten, blitze, laser, augen. "groesse" in Prozent (Augen, 40 bis 200).
 // lage: hinten = hinter dem Text und hinter dem Vordergrund der Tiefenkarte; mitte = vor dem Text, aber hinter dem Vordergrund
 // (eine Krähe fliegt vor der Schrift, aber hinter den Bäumen durch); vorne = über allem. teile leer = ganzer Song.
 // Nur im fertigen Video mit Hintergrund (Prüfbilder, Entwurf, Video 4K60); die Textspur für Magix bleibt ohne.
@@ -360,7 +360,8 @@ const ATMO_ARTEN = {
   regen: { staerke: 50, lage: 'vorne', farbe: '#aeb8c8' }, schnee: { staerke: 40, lage: 'vorne', farbe: '#ffffff' },
   kraehen: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' }, fledermaeuse: { staerke: 40, lage: 'mitte', farbe: '#0b0b0e' },
   blaetter: { staerke: 40, lage: 'vorne', farbe: '#5a1a0e' }, schatten: { staerke: 30, lage: 'vorne', farbe: '#000000' },
-  blitze: { staerke: 50, lage: 'hinten', farbe: '#e4ecff' }, laser: { staerke: 50, lage: 'hinten', farbe: '#22ff55' }
+  blitze: { staerke: 50, lage: 'hinten', farbe: '#e4ecff' }, laser: { staerke: 50, lage: 'hinten', farbe: '#22ff55' },
+  augen: { staerke: 40, lage: 'hinten', farbe: '#ffc22e' }
 };
 const LAGEN = ['hinten', 'mitte', 'vorne'];
 const ATMO = (() => {
@@ -370,7 +371,7 @@ const ATMO = (() => {
     const o = a[k]; if (!o || typeof o !== 'object' || !o.an) { out[k] = null; continue; }
     out[k] = { staerke: clamp(num(o.staerke, d.staerke) / 100), lage: LAGEN.includes(o.lage) ? o.lage : d.lage,
       teile: (Array.isArray(o.teile) ? o.teile : String(o.teile || '').split(/[,;|]/)).map(x => String(x).trim().toLowerCase()).filter(Boolean),
-      farbe: /^#[0-9a-f]{6}$/i.test(o.farbe || '') ? o.farbe : d.farbe };
+      farbe: /^#[0-9a-f]{6}$/i.test(o.farbe || '') ? o.farbe : d.farbe, groesse: Math.min(2, Math.max(0.4, num(o.groesse, 100) / 100)) };
   }
   return out;
 })();
@@ -565,6 +566,53 @@ function buildAtmoAss(lage, file) {
         for (let i = 0; i < nB; i++)
           ev.push(`Dialogue: 0,${cs(t0 * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,{\\an7\\pos(${ox.toFixed(0)},${oy.toFixed(0)})\\org(${ox.toFixed(0)},${oy.toFixed(0)})\\shad0\\frz${ang(o, i, t0).toFixed(1)}\\t(\\frz${ang(o, i, t1).toFixed(1)})\\bord5\\3c${col}\\3a&HA0&\\blur4\\1c${col}\\alpha&H${aOn}&\\t(0,${Math.round(ms * 0.8)},\\alpha&H${aOff}&)\\p1}${beam}`);
       });
+    }
+  }
+  // Augen (Housi 05.12.2026): mehrere leuchtende Augenpaare im Dunkeln. Sie gehen auf, blinzeln, schauen mit der
+  // Schlitzpupille umher und gehen wieder zu; bei Drops öffnen sich mehrere Paare auf einmal. Oben, unten oder am Rand,
+  // damit die Schrift frei bleibt; Standard hinter dem Text und hinter dem Vordergrund (Augen zwischen den Bäumen)
+  if (mine('augen')) {
+    const K = A.augen, col = assCol(K.farbe), pup = assCol('#140600'), spans = atmoSpans(K.teile), sz = K.groesse;
+    const eye = 'm -30 0 b -16 -19 16 -19 30 0 b 16 15 -16 15 -30 0';
+    const slit = 'm 0 -13 b 4 -6 4 6 0 13 b -4 6 -4 -6 0 -13';
+    const dl = (t0, t1, txt) => { if (t1 <= t0 || t1 <= 0 || t0 >= DUR) return; ev.push(`Dialogue: 0,${cs(Math.max(0, t0) * 1000)},${cs(Math.min(DUR, t1) * 1000)},A,,0,0,0,,${txt}`); };
+    const pair = (id, t0, life, lv) => {
+      const r = sz * (0.6 + 1.0 * hash(id, 201) ** 1.5), S = Math.round(r * 100), L = Math.round(life * 1000);
+      const zone = hash(id, 202), u = hash(id, 203), v = hash(id, 204);
+      const x = zone < 0.6 ? W * (0.08 + 0.84 * u) : zone < 0.8 ? W * (0.04 + 0.12 * u) : W * (0.84 + 0.12 * u);
+      const y = zone < 0.35 ? H * (0.07 + 0.21 * v) : zone < 0.6 ? H * (0.72 + 0.18 * v) : H * (0.08 + 0.84 * v);
+      const gap = 34 * r * (1.25 + 0.3 * hash(id, 205)), tilt = 6 + 10 * hash(id, 206);
+      const blinks = [Math.round(L * (0.3 + 0.2 * hash(id, 208)))]; if (hash(id, 207) < 0.5 && L > 3500) blinks.push(Math.round(L * (0.62 + 0.15 * hash(id, 209))));
+      // Lider pro Stück [sa, sb): Öffnen am Anfang, Blinzeln, Schliessen am Ende (Zeiten relativ zum Stück)
+      const lid = (sa, sb) => {
+        let s = sa === 0 ? `\\fscy0\\t(0,260,\\fscy${S})` : '';
+        for (const b of blinks) if (b >= sa + 150 && b + 170 < sb) s += `\\t(${b - sa},${b - sa + 70},\\fscy0)\\t(${b - sa + 70},${b - sa + 170},\\fscy${S})`;
+        if (sb === L) s += `\\t(${L - sa - 240},${L - sa},\\fscy0)`;
+        return s;
+      };
+      const a = hex2(255 * (0.45 - 0.45 * lv)), nseg = 2 + (hash(id, 210) < 0.5 ? 1 : 0);
+      for (const side of [-1, 1]) {
+        const ex = x + side * gap, fz = side * tilt;   // innere Augenwinkel tiefer: böser Blick
+        dl(t0, t0 + life, `{\\an5\\pos(${ex.toFixed(0)},${y.toFixed(0)})\\fscx${S}\\fscy${S}\\frz${fz.toFixed(1)}\\shad0\\bord${(5 * r).toFixed(1)}\\3c${col}\\3a&H70&\\blur${(9 * r).toFixed(1)}\\1c${col}\\alpha&H${a}&${lid(0, L)}\\p1}${eye}`);
+        // Pupille schaut in 2 bis 3 Blicken umher (gleitet jeweils in 0,28 s an die neue Stelle)
+        let px = 0;
+        for (let k = 0; k < nseg; k++) {
+          const sa = Math.round(L * k / nseg), sb = k === nseg - 1 ? L : Math.round(L * (k + 1) / nseg), nx = (hash(id, 211 + k) - 0.5) * 18 * r;
+          dl(t0 + sa / 1000, t0 + sb / 1000, `{\\an5\\move(${(ex + px).toFixed(0)},${y.toFixed(0)},${(ex + nx).toFixed(0)},${y.toFixed(0)},0,280)\\fscx${S}\\fscy${S}\\frz${fz.toFixed(1)}\\shad0\\bord0\\1c${pup}\\alpha&H10&${lid(sa, sb)}\\p1}${slit}`);
+          px = nx;
+        }
+      }
+    };
+    let id = 9500000;
+    // laufend: im Schnitt 0,12 bis 0,67 Paare pro Sekunde, je 3 bis 8 s offen (bei voller Stärke rund 4 Paare gleichzeitig)
+    for (let t = 0; t < DUR; t += 0.1) {
+      const lv = spanLevel(spans, t); if (lv <= 0.1) continue;
+      if (hash(Math.round(t * 10) + 300000, 221) < (0.12 + 0.55 * K.staerke) * lv * 0.1) { pair(id, t, 3 + 5 * hash(id, 220), lv); id++; }
+    }
+    // Drops: mehrere Paare gehen auf einmal auf
+    if (EVON() && EV.drop.length) for (const d of EV.drop) {
+      const lv = spanLevel(spans, d.t); if (lv <= 0.2) continue;
+      for (let i = 0, n = 3 + Math.round(5 * K.staerke); i < n; i++, id++) pair(id, d.t + 0.35 * hash(id, 222), 2.5 + 3 * hash(id, 223), lv);
     }
   }
   if (!ev.length) return false;

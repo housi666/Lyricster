@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.15.2 · Build 83 · 2026-12-05
+Lyricster · Changelog · v0.3.16.0 · Build 84 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.16.0 · Build 84 · 05.12.2026 21:05
+- Wunsch Housi: Augen-Effekt, am besten mehrere (RoadMap Zukunft «Effekt Augen»). Neue Atmosphäre-Ebene «augen»: Augenpaare als Mandelform mit Glühen in der gewählten Farbe und dunkler Schlitzpupille, innere Augenwinkel tiefer (böser Blick). Jedes Paar öffnet sich (Lid 0,26 s), blinzelt ein- bis zweimal, die Pupillen schauen in 2 bis 3 Blicken umher, am Schluss geht es wieder zu. Laufend im Schnitt 0,12 bis 0,67 neue Paare pro Sekunde, je 3 bis 8 s offen (bei voller Stärke rund 4 gleichzeitig); bei Drops öffnen sich 3 bis 8 Paare auf einmal. Ort oben, unten oder am Rand, damit die Schrift frei bleibt; Grösse zufällig (nah und fern)
+- Drehbuch atmo.augen {an, staerke, lage, teile, farbe, groesse}; Standard Stärke 40, Lage hinten (hinter dem Text und hinter dem Vordergrund der Tiefenkarte: Augen zwischen den Bäumen). App: Zeile «Augen» in der Atmosphäre mit Farbe (Gelb, Rot, Grün, Blau, Weiss) und Grösse (klein, mittel, gross). Farbe und Grösse werden im Drehbuch gespeichert
+- Getestet an der Scratchpad-Kopie von Scheissegal (nur Augen, Stärke 100): Prüfbilder bei 20, 35, 50 und 65 s mit 3 bis 5 Paaren; Entwurf 12 s in 3 Stücken ohne Fehler, Öffnen und Schliessen im Bildverlauf sichtbar
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.16.0-Build84.exe (SHA-256 f48f591e…82fe24); Build 83 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.15.2 · Build 83 · 05.12.2026 20:59
 - Wunsch Housi: im TapTool oben rechts ein Knopf «Tipps», dafür die Tipps unten im Bild weg. Die Fusszeile mit den Tasten ist entfernt; «Tipps» (rechts in der Kopfzeile, auch Taste H) öffnet ein Fenster mit denselben Inhalten nach Themen: Tippen, Abspielen, Mehrere Zeilen, In der Welle, Feinkorrektur, Text, Rückgängig und Speichern. Schliessen mit Esc, H, «Schliessen» oder Klick daneben; solange es offen ist, lösen Tasten im TapTool nichts aus. Der Hinweis «Bearbeiten ist aus» steht weiterhin über der grossen Zeile und in der Statuszeile

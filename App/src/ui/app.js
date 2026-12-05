@@ -1,4 +1,4 @@
-// Lyricster · v0.3.15.2 · Build 83 · 2026-12-05
+// Lyricster · v0.3.16.0 · Build 84 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -79,7 +79,7 @@
     ],
     'Effekte': [
       '<b>Drehbuch:</b> Kachel «Effekte und Atmosphäre»: Titel, Hook, rote Wörter, Art der Songteile, Wort für Wort, Tiefe.',
-      '<b>Atmosphäre:</b> Nebel, Glut, Asche, Regen, Schnee, Blätter, Krähen, Fledermäuse, Schatten, Blitze und Laser. Pro Ebene Stärke, Lage (hinter dem Text, vor dem Text hinter Bäumen, ganz vorne) und Songteile per Klick.',
+      '<b>Atmosphäre:</b> Nebel, Glut, Asche, Regen, Schnee, Blätter, Krähen, Fledermäuse, Schatten, Blitze, Augen und Laser. Pro Ebene Stärke, Lage (hinter dem Text, vor dem Text hinter Bäumen, ganz vorne) und Songteile per Klick.',
       '<b>Zurückhaltend:</b> Lieber wenige Ebenen gleichzeitig. Mit «Prüfbilder machen» siehst du in Sekunden, wie es aussieht.'
     ],
     'Video': [
