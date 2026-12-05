@@ -1,8 +1,15 @@
-// Lyricster · v0.3.18.9 · Build 95 · 2026-12-06
+// Lyricster · v0.3.19.0 · Build 96 · 2026-12-06
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.0', date: '2026-12-06', items: [
+    { type: 'neu', text: 'Logo als Abspann: Beginnt der Gesang gleich am Anfang, kommen Titel und Logo nach der letzten Zeile statt über den ersten Zeilen; das Video wird dafür wenn nötig ein paar Sekunden länger (am Schluss Stille)' },
+    { type: 'neu', text: 'Im Drehbuch «Logo: automatisch / am Anfang / als Abspann / aus»' },
+    { type: 'neu', text: 'Links im Abspann: unter Einstellungen «Meine Links» eintragen, im Drehbuch pro Song bis zu vier auswählen; sie stehen als Text unter dem Logo' },
+    { type: 'fix', text: 'Atmosphäre und Hintergrund in Songteilen ohne Text (z. B. eine Bridge nur mit Musik): sie bekommen jetzt die Zeit zwischen dem Teil davor und danach; vorher erschienen dort gewählte Effekte wie die Augen gar nicht' },
+    { type: 'besser', text: 'Bilder: «Verfügbare Bilder» lässt sich auf- und zuklappen (mit Anzahl und aktuellem Hintergrund)' }
+  ] },
   { version: '0.3.18.9', date: '2026-12-06', items: [
     { type: 'besser', text: 'Der Bereich «Video und Textspur» heisst jetzt «Render/Export»' }
   ] },

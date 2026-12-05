@@ -28,7 +28,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, claude: false, tapLag: null, hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, claude: false, tapLag: null, links: [], hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -163,6 +163,7 @@ ipcMain.handle('app:setting', (_e, key, value) => {
   if (key === 'theme' && !['system', 'light', 'dark'].includes(value)) value = 'system';
   if (key === 'autoUpdate' || key === 'claude') value = !!value;
   if (key === 'tapLag') value = value === null || value === '' || !Number.isFinite(Number(value)) ? null : Math.round(Math.min(1000, Math.max(-1000, Number(value))));
+  if (key === 'links') value = (Array.isArray(value) ? value : []).map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 10);   // Build 96: eigene Links
   if (key === 'hud') value = HUD_STEPS.includes(Number(value)) ? Number(value) : 100;
   if (key === 'volume') value = Number.isFinite(Number(value)) ? Math.round(Math.min(100, Math.max(0, Number(value)))) : 100;
   settings[key] = value; saveSettings();

@@ -271,7 +271,9 @@ function setFx(id, patch, APP) {
   const next = { ...cur };
   if ('titel' in p) next.titel = String(p.titel || '').trim().slice(0, 60) || name;
   if ('hook' in p) next.hook = String(p.hook || '').trim().slice(0, 80);
-  if ('logo' in p) next.logo = !!p.logo;
+  if ('logo' in p) next.logo = p.logo === 'anfang' || p.logo === 'ende' ? p.logo : !!p.logo;   // Build 96: true = automatisch
+  // Links im Abspann (Build 96): nur Text im Bild, höchstens 4 Zeilen
+  if ('links' in p) next.links = (Array.isArray(p.links) ? p.links : String(p.links || '').split(/[|\n]/)).map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 4);
   if ('ereignisse' in p) next.ereignisse = !!p.ereignisse;
   if ('mittig' in p) next.mittig = !!p.mittig;
   // KI-Hinweis (Build 77): kommt in die Metadaten des Videos; Text auch für die Videobeschreibung
