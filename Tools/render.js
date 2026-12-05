@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.18.5 · Build 91 · 2026-12-05
+// Lyricster · Renderer · v0.3.18.6 · Build 92 · 2026-12-05
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
