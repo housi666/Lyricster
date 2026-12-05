@@ -28,7 +28,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, claude: false, tapLag: null, hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -161,7 +161,8 @@ ipcMain.handle('app:ffmpeg', () => ffmpegInfo());
 ipcMain.handle('app:setting', (_e, key, value) => {
   if (!(key in DEFAULTS) || key === 'window' || key === 'lastVersion' || key === 'projects') return settings;
   if (key === 'theme' && !['system', 'light', 'dark'].includes(value)) value = 'system';
-  if (key === 'autoUpdate') value = !!value;
+  if (key === 'autoUpdate' || key === 'claude') value = !!value;
+  if (key === 'tapLag') value = value === null || value === '' || !Number.isFinite(Number(value)) ? null : Math.round(Math.min(1000, Math.max(-1000, Number(value))));
   if (key === 'hud') value = HUD_STEPS.includes(Number(value)) ? Number(value) : 100;
   if (key === 'volume') value = Number.isFinite(Number(value)) ? Math.round(Math.min(100, Math.max(0, Number(value)))) : 100;
   settings[key] = value; saveSettings();

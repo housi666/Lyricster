@@ -1,8 +1,13 @@
-// Lyricster · v0.3.18.4 · Build 90 · 2026-12-05
+// Lyricster · v0.3.18.5 · Build 91 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.18.5', date: '2026-12-05', items: [
+    { type: 'besser', text: 'Reaktionsausgleich und «Latenz messen» sind jetzt unter Einstellungen → TapTool und gelten für alle Songs' },
+    { type: 'neu', text: 'Claude lässt sich unter Einstellungen ein- und ausschalten; bei der Installation ist es aus (dann keine Kachel, kein Knopf und kein «Claude räumt auf»)' },
+    { type: 'besser', text: 'Tipps auf den neuesten Stand gebracht (Atmosphäre-Gruppen, Augen, rote Wörter in Farbe, Bilder pro Songteil, Einstellungen)' }
+  ] },
   { version: '0.3.18.4', date: '2026-12-05', items: [
     { type: 'besser', text: 'Update und Support sind jetzt unter Einstellungen; ist die automatische Suche eingeschaltet, meldet Lyricster beim Start ein neues Update unten rechts (mit «Ansehen»), und der Knopf Einstellungen bekommt einen Punkt' },
     { type: 'besser', text: 'Heller Modus etwas grauer, Knöpfe darin etwas dunkler als der Hintergrund' },

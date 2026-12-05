@@ -1,4 +1,4 @@
-Lyricster · v0.3.18.4 · Build 90 · 2026-12-05 · Pre-Alpha
+Lyricster · v0.3.18.5 · Build 91 · 2026-12-05 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -49,6 +49,7 @@ FAHRPLAN
 [ ] Phase E2 später (bei Bedarf): Reaktion der Ebenen auf Kick und Breakdown, weitere Silhouetten (z. B. Figuren, die durchlaufen). Echtes Feuer und Wasser nur mit lizenzierten Videoclips
 [x] Schreibwerkzeug (Build 60, Housi 29.11.2026): Text schreiben mit Vorschau, Export PDF und DOCX nach Housis Textblatt-Vorlage, Import TXT/DOCX/PDF (pdf.js), Aufräumen nach Regeln und mit Claude
 [ ] Housi prüft PDF und DOCX gegen sein Textblatt (Schrift, Abstände) und importiert alte Notizen zum Testen
+[x] Latenz in den Einstellungen, Claude ein/aus (Standard aus), Tipps aktualisiert (Build 91, Housi 05.12.2026)
 [x] Update und Support in den Einstellungen, Update-Hinweis beim Start, heller Modus grauer, alle Songteile im Drehbuch (Build 90, Housi 05.12.2026)
 [x] Glas-Look für Auswahlen und Eingabefelder (Build 89, Housi 05.12.2026)
 [x] Bilder-Zeichen: in diesem / in anderem Projekt verwendet (Build 88, Housi 05.12.2026)
