@@ -1,5 +1,10 @@
-Lyricster · Changelog · v0.3.15.1 · Build 82 · 2026-12-05
+Lyricster · Changelog · v0.3.15.2 · Build 83 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.15.2 · Build 83 · 05.12.2026 20:59
+- Wunsch Housi: im TapTool oben rechts ein Knopf «Tipps», dafür die Tipps unten im Bild weg. Die Fusszeile mit den Tasten ist entfernt; «Tipps» (rechts in der Kopfzeile, auch Taste H) öffnet ein Fenster mit denselben Inhalten nach Themen: Tippen, Abspielen, Mehrere Zeilen, In der Welle, Feinkorrektur, Text, Rückgängig und Speichern. Schliessen mit Esc, H, «Schliessen» oder Klick daneben; solange es offen ist, lösen Tasten im TapTool nichts aus. Der Hinweis «Bearbeiten ist aus» steht weiterhin über der grossen Zeile und in der Statuszeile
+- Tipp in der App ergänzt. Getestet mit der Scratchpad-Kopie von Scheissegal (Testserver): Knopf rechts, Fenster öffnet per Klick und Taste H, schliesst mit Esc und H, keine Fusszeile mehr
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.15.2-Build83.exe (SHA-256 94018ad1…a3ef64); Build 82 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.15.1 · Build 82 · 05.12.2026 20:47
 - Wunsch Housi: Beim Einfügen von Songteilen darf der Texteditor nicht nach oben scrollen. Ursache: Das Einfügen markierte den ganzen Text und ersetzte ihn (damit Strg+Z geht); dabei sprang das Textfeld an den Anfang. Neu wird nur der geänderte Bereich ersetzt (gleicher Anfang und gleiches Ende bleiben stehen), das Textfeld bekommt den Fokus ohne Scrollen, und der Scrollstand von Textfeld und Seite wird wiederhergestellt. Strg+Z geht weiterhin in einem Schritt

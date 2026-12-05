@@ -1,8 +1,11 @@
-// Lyricster · v0.3.15.1 · Build 82 · 2026-12-05
+// Lyricster · v0.3.15.2 · Build 83 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.15.2', date: '2026-12-05', items: [
+    { type: 'besser', text: 'TapTool: Knopf «Tipps» oben rechts (auch Taste H) mit allen Tasten nach Themen geordnet; die Hinweiszeilen unten im Bild sind weg, die Zeilenliste hat mehr Platz' }
+  ] },
   { version: '0.3.15.1', date: '2026-12-05', items: [
     { type: 'fix', text: 'Songteil einfügen (Klick oder Ziehen): der Text springt nicht mehr nach oben, die Ansicht bleibt, wo sie war' }
   ] },

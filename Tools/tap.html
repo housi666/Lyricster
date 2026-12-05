@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.15.1 · Build 82 · 2026-12-05 -->
+<!-- Lyricster · v0.3.15.2 · Build 83 · 2026-12-05 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -105,7 +105,10 @@
   tr.line.done td.t { color:var(--ok); }
   td.t { font-family:Consolas,monospace; color:var(--dim); }
   td.n { color:var(--dim); text-align:right; }
-  footer { padding:6px 12px; background:var(--panel); color:var(--dim); font-size:12px; line-height:1.9; }
+  #tipsbtn { --c:#e8a33d; margin-left:auto; } #tipsclose { --c:#9aa0b4; }
+  .modal .box.tips { width:min(820px, calc(100% - 32px)); } .tipsbody { overflow:auto; color:var(--dim); font-size:13px; line-height:1.8; }
+  .tipsbody h3 { margin:12px 0 2px; font-size:14px; font-weight:600; color:var(--fg); } .tipsbody h3:first-child { margin-top:0; }
+  .tipsbody ul { margin:0; padding-left:18px; }
   kbd { background:#2a3038; border:1px solid #3a424d; border-radius:3px; padding:0 5px; color:var(--fg); font-family:inherit; }
   #chooser { min-width:320px; text-align:left; }
   #chooser h2 { font-size:20px; margin:0 0 12px; }
@@ -164,6 +167,49 @@
   <div id="tinfo"></div>
   <div class="row"><button id="tapply">Übernehmen</button><button id="tclose">Abbrechen</button></div>
 </div></div>
+<div id="tipswin" class="modal"><div class="box tips">
+  <h2>Tipps</h2>
+  <div class="tipsbody">
+  <h3>Tippen</h3>
+  <ul>
+    <li><kbd>Leertaste</kbd> gedrückt halten, solange die Zeile gesungen wird</li>
+    <li><kbd>Rücktaste</kbd> letzte Zeile nochmals tippen · <kbd>F</kbd> Marker setzen (<kbd>Umschalt</kbd>+<kbd>F</kbd> nächsten Marker löschen)</li>
+    <li><kbd>B</kbd> Bearbeiten ein/aus. Aus = Schutz vor Verklickern: <kbd>Leertaste</kbd> oder <kbd>Enter</kbd> spielt ab, Klick in die Welle springt dorthin</li>
+  </ul>
+  <h3>Abspielen</h3>
+  <ul>
+    <li><kbd>Enter</kbd> Abspielen/Pause · <kbd>←</kbd> <kbd>→</kbd> 3 s zurück/vor · <kbd>V</kbd> Vorschau ein/aus</li>
+    <li><kbd>↑</kbd> <kbd>↓</kbd> Zeile wählen · <kbd>L</kbd> gewählte Zeile anhören</li>
+  </ul>
+  <h3>Mehrere Zeilen</h3>
+  <ul>
+    <li><kbd>Umschalt</kbd>+Klick oder <kbd>Umschalt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> Bereich, <kbd>Strg</kbd>+Klick einzeln dazu/weg · <kbd>Esc</kbd> Auswahl aufheben</li>
+    <li><kbd>Y</kbd> <kbd>X</kbd> Auswahl früher/später (10 ms, mit <kbd>Umschalt</kbd> 50 ms) · markierten Block im Zoom ziehen verschiebt alle</li>
+  </ul>
+  <h3>In der Welle</h3>
+  <ul>
+    <li><kbd>Umschalt</kbd>+Klick auf eine Zeile Bereich, <kbd>Strg</kbd>+Klick einzeln</li>
+    <li>Auf leerer Stelle (oder mit <kbd>Umschalt</kbd> überall) einen Rahmen ziehen = alle Zeilen darin markieren (mit <kbd>Strg</kbd> dazu)</li>
+    <li>Rechte oder mittlere Maustaste ziehen = Ansicht greifen und verschieben · <kbd>Umschalt</kbd>+Mausrad: Zoom enger/weiter (0,5 s bis ganzer Song)</li>
+    <li>Im Zoom: Textblock packen und verschieben, Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus (<kbd>Alt</kbd> beim Ziehen kehrt es kurz um) · Klick springt dorthin</li>
+  </ul>
+  <h3>Feinkorrektur der gewählten Zeile(n)</h3>
+  <ul>
+    <li><kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später (10 ms, mit <kbd>Umschalt</kbd> 50 ms)</li>
+  </ul>
+  <h3>Text</h3>
+  <ul>
+    <li>Doppelklick auf eine Zeile oder <kbd>T</kbd> bearbeiten (<kbd>Enter</kbd> übernehmen, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> an der Cursorstelle teilen, <kbd>Esc</kbd> abbrechen)</li>
+    <li>Doppelklick auf einen Songteil benennt ihn um · Knopf «Text» für den ganzen Text</li>
+  </ul>
+  <h3>Rückgängig und Speichern</h3>
+  <ul>
+    <li><kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig, <kbd>Strg</kbd>+<kbd>R</kbd> wiederherstellen (Zeiten, Marker, Verschieben und Text)</li>
+    <li>Speichert automatisch · <kbd>Strg</kbd>+<kbd>S</kbd> Stand unter einem Namen speichern · «Laden» holt einen gespeicherten Stand oder eine automatische Sicherung zurück</li>
+  </ul>
+  </div>
+  <div class="row"><button id="tipsclose">Schliessen</button></div>
+</div></div>
 <header>
   <b>TapTool</b><span id="songname"></span>
   <button id="editbtn" class="tog on" title="Taste B · Aus = Schutz vor Verklickern, Leertaste spielt ab">Bearbeiten</button>
@@ -181,31 +227,12 @@
   <span id="progress"></span>
   <span id="markcount"></span>
   <span id="status"></span>
+  <button id="tipsbtn" title="Tasten und Bedienung (Taste H)">Tipps</button>
 </header>
 <canvas id="overview"></canvas>
 <canvas id="zoom"></canvas>
 <div id="big"><div class="label" id="label">Als Nächstes tippen</div><div id="now"></div><div id="next"></div></div>
 <main><table id="list"></table></main>
-<footer>
-  <span id="hint-lock" style="display:none"><b>Bearbeiten ist aus:</b> <kbd>Leertaste</kbd> oder <kbd>Enter</kbd> Abspielen/Pause · Klick in die Welle springt dorthin ·
-  <kbd>B</kbd> Bearbeiten wieder einschalten<br></span>
-  <span id="hint-edit"><kbd>B</kbd> Bearbeiten aus (Schutz vor Verklickern) ·</span>
-  <kbd>Leertaste</kbd> gedrückt halten, solange die Zeile gesungen wird ·
-  <kbd>F</kbd> Marker setzen (<kbd>Umschalt</kbd>+<kbd>F</kbd> nächsten Marker löschen) ·
-  <kbd>V</kbd> Vorschau ein/aus ·
-  <kbd>Enter</kbd> Abspielen/Pause · <kbd>←</kbd> <kbd>→</kbd> 3 s zurück/vor ·
-  <kbd>Rücktaste</kbd> letzte Zeile nochmals tippen ·
-  <kbd>↑</kbd> <kbd>↓</kbd> Zeile wählen · <kbd>L</kbd> gewählte Zeile anhören<br>
-  Mehrere Zeilen: <kbd>Umschalt</kbd>+Klick oder <kbd>Umschalt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> Bereich, <kbd>Strg</kbd>+Klick einzeln dazu/weg · <kbd>Y</kbd> <kbd>X</kbd> Auswahl früher/später (10 ms, mit <kbd>Umschalt</kbd> 50 ms) · markierten Block im Zoom ziehen verschiebt alle · <kbd>Esc</kbd> Auswahl aufheben<br>
-  In der Welle: <kbd>Umschalt</kbd>+Klick auf eine Zeile Bereich, <kbd>Strg</kbd>+Klick einzeln, auf leerer Stelle (oder mit <kbd>Umschalt</kbd> überall) einen Rahmen ziehen = alle Zeilen darin markieren (mit <kbd>Strg</kbd> dazu) · rechte oder mittlere Maustaste ziehen = Ansicht greifen und verschieben · <kbd>Umschalt</kbd>+Mausrad: Zoom enger/weiter (0,5 s bis ganzer Song)<br>
-  Feinkorrektur der gewählten Zeile(n): <kbd>Q</kbd> <kbd>W</kbd> Anfang früher/später · <kbd>A</kbd> <kbd>S</kbd> Ende früher/später
-  (10 ms, mit <kbd>Umschalt</kbd> 50 ms)<br>
-  Maus im Zoom: Textblock packen und verschieben · Ränder und Marker ziehen · <kbd>E</kbd> Einrasten an vorherige/nächste Zeile ein/aus
-  (<kbd>Alt</kbd> beim Ziehen kehrt es kurz um) · Klick in die Welle springt dorthin · Speichert automatisch<br>
-  Text: Doppelklick auf eine Zeile oder <kbd>T</kbd> bearbeiten (<kbd>Enter</kbd> übernehmen, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> an der Cursorstelle teilen, <kbd>Esc</kbd> abbrechen) ·
-  Doppelklick auf einen Songteil benennt ihn um · <kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig, <kbd>Strg</kbd>+<kbd>R</kbd> wiederherstellen (Zeiten, Marker, Verschieben und Text) · Knopf «Text» für den ganzen Text<br>
-  <kbd>Strg</kbd>+<kbd>S</kbd> Stand unter einem Namen speichern · «Laden» holt einen gespeicherten Stand oder eine automatische Sicherung zurück
-</footer>
 
 <script src="/Tools/shine.js"></script>
 <script>
@@ -462,6 +489,7 @@ document.addEventListener('keydown', e => {
   if (lat.open) { latKey(e); return; }
   if (versionsOpen) { if (e.code === 'Escape') closeVersions(); return; }
   if (textOpen) { textKey(e); return; }
+  if (tipsOpen) { if (e.code === 'Escape' || e.code === 'KeyH') { e.preventDefault(); closeTips(); } return; }
   if (!buf) return;
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); saveAs(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') {
@@ -497,6 +525,7 @@ document.addEventListener('keydown', e => {
       if (e.repeat) return;
       e.shiftKey ? removeNearestMarker() : addMarker(e);
       break;
+    case 'KeyH': if (!e.repeat && !e.ctrlKey) openTips(); break;
     case 'KeyV': if (!e.repeat) togglePreview(); break;
     case 'KeyE': if (!e.repeat) setSnap(!snap); break;
     case 'Enter': e.preventDefault(); toggle(); break;
@@ -640,6 +669,13 @@ function applyTiming(saved) {
 }
 const fmtDate = iso => { const d = new Date(iso); return d.toLocaleDateString('de-CH') + ' ' + d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
 let versionsOpen = false;
+// Tipps (Housi 05.12.2026): oben rechts statt Fusszeile unten im Bild
+let tipsOpen = false;
+function openTips() { tipsOpen = true; $('tipswin').classList.add('open'); }
+function closeTips() { tipsOpen = false; $('tipswin').classList.remove('open'); }
+$('tipsbtn').onclick = () => { $('tipsbtn').blur(); openTips(); };
+$('tipsclose').onclick = closeTips;
+$('tipswin').addEventListener('mousedown', e => { if (e.target === $('tipswin')) closeTips(); });
 async function openVersions() {
   if (playing) pause();
   versionsOpen = true;
@@ -944,8 +980,6 @@ function setEdit(on, quiet) {
   for (const id of ['resetall', 'loadbtn', 'latopen', 'lag', 'textbtn']) $(id).disabled = !on;
   if (!on && inl) finishInline(true);
   if (lines.length) renderList();   // Zeilenknöpfe nur mit Bearbeiten an
-  $('hint-edit').style.display = on ? '' : 'none';
-  $('hint-lock').style.display = on ? 'none' : '';
   if (!quiet) flash(on ? 'Bearbeiten an' : 'Bearbeiten aus: Leertaste = Abspielen/Pause');
 }
 $('editbtn').onclick = () => { $('editbtn').blur(); setEdit(!editing); };
