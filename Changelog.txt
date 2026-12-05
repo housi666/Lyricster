@@ -1,5 +1,10 @@
-Lyricster · Changelog · v0.3.15.0 · Build 81 · 2026-12-05
+Lyricster · Changelog · v0.3.15.1 · Build 82 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.15.1 · Build 82 · 05.12.2026 20:47
+- Wunsch Housi: Beim Einfügen von Songteilen darf der Texteditor nicht nach oben scrollen. Ursache: Das Einfügen markierte den ganzen Text und ersetzte ihn (damit Strg+Z geht); dabei sprang das Textfeld an den Anfang. Neu wird nur der geänderte Bereich ersetzt (gleicher Anfang und gleiches Ende bleiben stehen), das Textfeld bekommt den Fokus ohne Scrollen, und der Scrollstand von Textfeld und Seite wird wiederhergestellt. Strg+Z geht weiterhin in einem Schritt
+- Getestet in der App (eigener Einstellungsordner, Repo-Kopie von Lääri Ouge, nichts gespeichert): Klick auf «Chorus» mitten im gescrollten Text (Textfeld 900, Seite 60) und Ziehen von «Bridge» (Textfeld 1500): Scrollstand danach unverändert, Songteil an der richtigen Stelle, Strg+Z stellt den Text genau wieder her
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.15.1-Build82.exe (SHA-256 9802e6a8…2efd12); Build 81 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.15.0 · Build 81 · 05.12.2026 20:33
 - Wunsch Housi: Abspielfunktion im Texteditor. Leiste über dem Text: −5 s, Abspielen/Pause (auch Strg+Leertaste), +5 s, «Ab Zeile», Zeitleiste zum Springen, Zeit. Gespielt wird das Haupt-Audio (Rolle Master), Lautstärke wie überall über den Regler in der Kopfzeile. Beim Verlassen der Schreibansicht hält der Ton an
