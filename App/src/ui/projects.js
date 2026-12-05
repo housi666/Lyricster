@@ -68,6 +68,30 @@ window.addEventListener('lyr-ready', () => {
   function refresh(st) { current = st || current; paint(); tellPlayer(); }
   // Abspieler in der Kopfzeile (Build 85) wissen lassen, welcher Song offen ist
   const tellPlayer = () => window.dispatchEvent(new CustomEvent('lyr-current', { detail: current }));
+  // Beim Ziehen eines Bildes (Build 93): gleich zu den Songteil-Kacheln scrollen, am oberen und unteren Rand weiterscrollen
+  const dragScroll = (() => {
+    let view = null, y = -1, raf = 0, t = 0;
+    const over = e => { y = e.clientY; };
+    const tick = () => {
+      if (!view) return;
+      const b = view.getBoundingClientRect(), edge = 90;
+      let v = 0;
+      if (y >= 0 && y < b.top + edge) v = -Math.ceil((b.top + edge - y) / 4);
+      else if (y > b.bottom - edge) v = Math.ceil((y - (b.bottom - edge)) / 4);
+      if (v) view.scrollTop += Math.max(-30, Math.min(30, v));
+      raf = requestAnimationFrame(tick);
+    };
+    return {
+      start(v, tiles) {
+        if (!v) return; view = v; y = -1;
+        document.addEventListener("dragover", over, true);
+        // Kacheln noch nicht ganz sichtbar: nach dem Packen hinunterscrollen, so dass sie unten im Bild stehen
+        t = setTimeout(() => { const tb = tiles.getBoundingClientRect(), vb = v.getBoundingClientRect(); if (tb.top > vb.bottom - 120 || tb.bottom > vb.bottom) v.scrollTo({ top: v.scrollTop + Math.min(tb.top - vb.top - 60, tb.bottom - vb.bottom + 20), behavior: "smooth" }); }, 120);
+        raf = requestAnimationFrame(tick);
+      },
+      stop() { clearTimeout(t); cancelAnimationFrame(raf); document.removeEventListener("dragover", over, true); view = null; }
+    };
+  })();
   // Anzeige eines Pfads: «@Schlüssel/…» aus einem weiteren Ordner zeigt den Ordnernamen
   function label(rel) {
     const m = /^@([0-9a-f]{6})\/(.+)$/.exec(rel || '');
@@ -224,8 +248,8 @@ window.addEventListener('lyr-ready', () => {
       card.dataset.rel = rel;
       // Ziehen auf einen Songteil (Build 92)
       card.draggable = true; img.draggable = false;
-      card.ondragstart = e => { e.dataTransfer.setData("application/x-lyr-img", rel); e.dataTransfer.effectAllowed = "copy"; const p = document.querySelector(".bgtiles"); if (p) p.classList.add("dragging"); };
-      card.ondragend = () => { const p = document.querySelector(".bgtiles"); if (p) p.classList.remove("dragging"); };
+      card.ondragstart = e => { e.dataTransfer.setData("application/x-lyr-img", rel); e.dataTransfer.effectAllowed = "copy"; const p = document.querySelector(".bgtiles"); if (p) { p.classList.add("dragging"); dragScroll.start(card.closest(".view"), p); } };
+      card.ondragend = () => { const p = document.querySelector(".bgtiles"); if (p) p.classList.remove("dragging"); dragScroll.stop(); };
       card.append(img, el('div', 'tname', label(rel)), roles);
       im.append(card);
     }
