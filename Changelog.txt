@@ -1,5 +1,14 @@
-Lyricster · Changelog · v0.3.17.0 · Build 85 · 2026-12-05
+Lyricster · Changelog · v0.3.18.0 · Build 86 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.0 · Build 86 · 05.12.2026 21:23
+- Wunsch Housi: verschiedene Augen, drei Stück, einzeln oder mehrere. Drehbuch atmo.augen "arten" (raubtier, daemon, spinne; gemischt, jedes Paar zufällig eine der gewählten Arten) und "anzahl" ("mehrere" wie bisher oder "einzeln": immer nur ein Paar, dann eine Pause). Raubtier = bisherige Mandelaugen mit Schlitzpupille. Dämon: runde Glut ohne Pupille, weissglühender Kern, stärker schräg, Glow flackert. Spinne: acht kleine Augen in zwei Reihen mit Glanzpunkt, gehen nacheinander an
+- Wunsch Housi: Bühnenlicht, verschiedene. Scheinwerfer: 2 bis 5 weiche Lichtkegel von oben, schwenken langsam, leuchten auf der Kick auf, heller Fleck an der Lampe. Farblicht: drei weiche Lichtflächen von unten, Farbe wechselt jeden Takt (Startfarbe und gedrehte Farbtöne), abwechselnd auf der Kick. Strobo: kurze Blitze übers ganze Bild auf kräftigen Schlägen (Dichte nach Stärke), Salve von 6 bis 12 Blitzen bei Drops
+- Wunsch Housi: Audiovisualizer. Spektrum aus dem Haupt-Audio (FFT 4096, Hann, 50 Bilder pro Sekunde, 64 Bänder logarithmisch 35 Hz bis 14 kHz, jedes Band auf sein 97. Perzentil normiert, steigt sofort und fällt langsam). Balken: 32 Balken Bass bis Höhen unten mit Spiegelbild. Kreis: Ring um die Bildmitte, schlägt aus (Bass unten, Höhen oben, gespiegelt), innerer Ring pumpt mit dem Bass. Welle (Idee Claude): Schwingung als Linie quer durchs Bild. Je Art Farbe und Grösse; alles wie die übrigen Ebenen mit Stärke, Lage und Songteilen
+- App: Atmosphäre in Gruppen (Wetter und Natur, Wesen, Licht und Bühne, Audiovisualizer); Farbe für Bühnenlicht und Visualizer, Grösse für Visualizer; bei den Augen Knöpfe Raubtier, Dämon, Spinne und Auswahl mehrere/einzeln. Claude in der App kennt die neuen Arten
+- Aufgeräumt (Housi): alter Ordner Songs im Projektordner (veraltete Kopien, 364 MB, nie im Repo) in den Papierkorb
+- Getestet: Prüfbilder 1:41 und 2:20 von einer Kopie von Scheissegal mit allen neuen Ebenen (Farblicht danach schwächer gestellt, es überstrahlte das Bild); App mit eigenem Einstellungsordner, nichts gespeichert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.0-Build86.exe (SHA-256 782d28a1…89b49c); Build 85 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.17.0 · Build 85 · 05.12.2026 21:11
 - Wunsch Housi: «Song überall abspielen». Neuer Abspieler in der Kopfzeile (App/src/ui/player.js): Abspielen/Pause, Songname, Zeitleiste zum Springen, Zeit; in schmalen Fenstern ohne Namen bzw. Zeit, damit die Kopfzeile einzeilig bleibt. Ein einziger Ton für die ganze App (lyr-audio): Kopfzeile und Texteditor steuern dasselbe Audio, es läuft beim Wechseln der Ansicht weiter (vorher hielt der Texteditor beim Verlassen an). Er nimmt das Haupt-Audio des offenen Projekts; läuft ein anderer Song, bleibt er bis zur Pause. TapTool und Videos halten ihn an. Strg+Leertaste überall (nicht im TapTool)

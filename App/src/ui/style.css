@@ -340,3 +340,4 @@ details.atmo > summary.atsum { cursor:pointer; padding:2px 0; list-style:revert;
 #hp-pos { width:90px; accent-color:var(--acc); } #hp-time { font-variant-numeric:tabular-nums; min-width:70px; }
 @media (max-width:1320px) { #hp-name { display:none; } }
 @media (max-width:1180px) { #hp-time { display:none; } #hp-pos { width:70px; } }
+.atgrp { margin:14px 0 2px; } details.atmo .atgrp:first-of-type { margin-top:8px; }
