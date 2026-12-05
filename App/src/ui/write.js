@@ -1,4 +1,4 @@
-// Lyricster · v0.3.14.2 · Build 80 · 2026-12-05
+// Lyricster · v0.3.15.0 · Build 81 · 2026-12-05
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -17,9 +17,11 @@ window.addEventListener('lyr-ready', () => {
     mtime = r.mtime; fileName = r.file; ta.value = r.text; saved = r.exists ? r.text : '';
     $('wv-name').textContent = song.name;
     show('write'); paint(); setTimeout(() => ta.focus(), 50);
+    setupPlay(r);
   });
   const back = () => {
     if (dirty() && !confirm('Der Text ist noch nicht gespeichert. Trotzdem zurück?')) return;
+    aud.pause();
     window.dispatchEvent(new CustomEvent('lyr-open-project', { detail: song.id }));
   };
   $('wv-back').onclick = back;
@@ -69,14 +71,80 @@ window.addEventListener('lyr-ready', () => {
       let lines = 0;
       for (const b of P.blocks) {
         if (b.s) sh.append(el('div', 'sh-sec', b.s.replace(/\s+\d+$/, '')));
-        for (const st of b.st) { const p = el('div', 'sh-st'); st.forEach(l => { p.append(el('div', null, l.replace(/'/g, '’'))); lines++; }); sh.append(p); }
+        for (const st of b.st) { const p = el('div', 'sh-st'); st.forEach(l => { const d = el('div', null, l.replace(/'/g, '’')); d.dataset.t = norm(l); p.append(d); lines++; }); sh.append(p); }
       }
       const foot = el('div', 'sh-foot'); foot.append(el('span', null, m.version ? 'Version ' + m.version : ''), el('span', null, '1')); sh.append(foot);
       $('wv-info').textContent = (fileName || song.name + '.txt') + ' · ' + lines + ' Zeilen in ' + P.blocks.filter(b => b.s).length + ' Songteilen' + (dirty() ? ' · nicht gespeichert' : ' · gespeichert');
       $('wv-save').classList.toggle('on', dirty());
+      nowLine = -2; markNow();
     }, 120);
   }
   ta.addEventListener('input', () => paint());
+
+  // ---------- Abspielen (Housi 05.12.2026) ----------
+  // Spielt das Haupt-Audio des Songs. Mit getippten Zeiten leuchtet die aktuelle Zeile im Textblatt, und «Ab Zeile»
+  // springt zur Zeile mit dem Cursor. Strg+Leertaste = Abspielen/Pause. Lautstärke wie überall oben in der Kopfzeile
+  const aud = $('wv-audio'), pos = $('wp-pos');
+  const norm = t => String(t || '').trim().replace(/[’‘`´]/g, "'").toLowerCase();
+  const mmss = t => !isFinite(t) ? '0:00' : Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  let timing = [], nowLine = -2, seeking = false;
+  const mediaUrl = (id, rel) => 'lyr-media://song/' + id + '/' + rel.split('/').map(encodeURIComponent).join('/');
+  function setupPlay(r) {
+    aud.pause(); timing = (r.timing || []).slice().sort((a, b) => a.start - b.start); nowLine = -2;
+    const has = !!r.audio;
+    for (const id of ['wp-back', 'wp-toggle', 'wp-fwd']) $(id).disabled = !has;
+    pos.disabled = !has; $('wp-line').disabled = !has || !timing.length;
+    $('wp-line').title = timing.length ? 'Ab der Zeile mit dem Cursor abspielen' : 'Braucht getippte Zeiten (TapTool)';
+    if (has) aud.src = mediaUrl(song.id, r.audio); else aud.removeAttribute('src');
+    $('wp-now').textContent = has ? (timing.length ? '' : 'Noch keine getippten Zeiten: es läuft nur der Ton') : 'Kein Haupt-Audio im Projekt (unter Audio die Rolle Master wählen)';
+    paintPlay();
+  }
+  function paintPlay() {
+    $('wp-toggle').textContent = aud.paused ? '▶ Abspielen' : '❚❚ Pause';
+    if (!seeking && aud.duration) pos.value = Math.round(aud.currentTime / aud.duration * 1000);
+    $('wp-time').textContent = mmss(aud.currentTime) + ' / ' + mmss(aud.duration);
+  }
+  // aktuelle Zeile: letzte getippte Zeile, die schon begonnen hat (und noch nicht vorbei ist)
+  function markNow() {
+    if (!timing.length) return;
+    const t = aud.currentTime;
+    let j = -1; for (let k = 0; k < timing.length && timing[k].start <= t; k++) j = k;
+    if (j >= 0 && timing[j].end != null && t > timing[j].end + 0.05) j = -1;
+    if (j === nowLine) return; nowLine = j;
+    const sh = $('wv-sheet'); sh.querySelectorAll('.now').forEach(d => d.classList.remove('now'));
+    if (j < 0) { if (!aud.paused || aud.currentTime) $('wp-now').textContent = ''; return; }
+    // gleiche Zeile mehrfach im Text (Chorus): die n-te gleiche getippte Zeile = das n-te gleiche Textblatt-Element
+    const key = norm(timing[j].text), n = timing.slice(0, j).filter(x => norm(x.text) === key).length;
+    const d = [...sh.querySelectorAll('.sh-st div')].filter(x => x.dataset.t === key)[n];
+    if (d) {
+      d.classList.add('now');
+      // nur im Textblatt scrollen, nie die ganze Seite
+      const box = sh.parentElement, br = box.getBoundingClientRect(), dr = d.getBoundingClientRect();
+      if (!aud.paused && (dr.top < br.top + 20 || dr.bottom > br.bottom - 20)) box.scrollTo({ top: box.scrollTop + dr.top - br.top - br.height / 3, behavior: 'smooth' });
+    }
+    $('wp-now').replaceChildren(el('span', null, '♪ '), el('b', null, timing[j].text));
+  }
+  const toggle = () => { if (!aud.src) return; if (aud.paused) aud.play().catch(e => toast('Abspielen ging nicht: ' + e.message)); else aud.pause(); };
+  $('wp-toggle').onclick = toggle;
+  $('wp-back').onclick = () => { aud.currentTime = Math.max(0, aud.currentTime - 5); };
+  $('wp-fwd').onclick = () => { aud.currentTime = Math.min(aud.duration || 0, aud.currentTime + 5); };
+  $('wp-line').onclick = () => {
+    // Zeile mit dem Cursor; gleiche Zeilen davor zählen, damit beim dritten Chorus auch der dritte gespielt wird
+    const before = ta.value.slice(0, ta.selectionStart).split('\n'), ls = ta.value.split('\n');
+    const key = norm(ls[before.length - 1]);
+    if (!key || key.startsWith('#') || key.startsWith('@') || key.startsWith('//')) { toast('Cursor auf eine Textzeile setzen'); return; }
+    const n = before.slice(0, -1).filter(l => norm(l) === key).length;
+    const hits = timing.filter(x => norm(x.text) === key);
+    const hit = hits[Math.min(n, hits.length - 1)];
+    if (!hit) { toast('Diese Zeile ist noch nicht getippt'); return; }
+    aud.currentTime = Math.max(0, hit.start - 0.5); aud.play().catch(() => {});
+  };
+  pos.addEventListener('input', () => { seeking = true; if (aud.duration) $('wp-time').textContent = mmss(pos.value / 1000 * aud.duration) + ' / ' + mmss(aud.duration); });
+  pos.addEventListener('change', () => { if (aud.duration) aud.currentTime = pos.value / 1000 * aud.duration; seeking = false; });
+  for (const ev of ['play', 'pause', 'loadedmetadata', 'seeked', 'ended']) aud.addEventListener(ev, () => { paintPlay(); markNow(); });
+  aud.addEventListener('timeupdate', () => { if ($('write').hidden) { aud.pause(); return; } paintPlay(); markNow(); });
+  aud.addEventListener('error', () => { if (aud.getAttribute('src')) $('wp-now').textContent = 'Audiodatei lässt sich nicht abspielen'; });
+  window.addEventListener('keydown', e => { if (!$('write').hidden && e.ctrlKey && (e.code === 'Space' || e.key === ' ')) { e.preventDefault(); toggle(); } });
 
   // ---------- Songteil einfügen (Housi 05.12.2026) ----------
   // Fügt «# Name» an der Cursorstelle ein: auf einer leeren Zeile ersetzt es diese, am Ende einer Textzeile kommt es danach,

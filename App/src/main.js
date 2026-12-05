@@ -1,4 +1,4 @@
-// Lyricster · v0.3.8.0 · Build 68 · 2026-11-29
+// Lyricster · v0.3.15.0 · Build 81 · 2026-12-05
 // Hauptprozess der Desktop-App (Phase A Gerüst, Phase B Projekte und Import, Phase C TapTool und Renderer, Phase D Claude, siehe Konzept.md)
 // Fenster, Einstellungen (%APPDATA%\Lyricster\Einstellungen.json), ffmpeg-Prüfung, Update, Projekte, Links nach aussen.
 'use strict';
@@ -258,6 +258,7 @@ function mediaResponse(req) {
   const file = parts.length >= 2 ? prj.mediaPath(parts[0], parts.slice(1).join('/')) : null;
   const kind = file && fs.existsSync(file) ? prj.kindOf(file) : null;
   if (kind === 'video') return videoResponse(req, file);
+  if (kind === 'audio') return videoResponse(req, file, AUDIO_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream');   // Abspielen im Texteditor (Build 81)
   if (kind !== 'image') return new Response('nicht gefunden', { status: 404 });
   if (u.searchParams.get('thumb')) {
     const st = fs.statSync(file), key = file + '|' + st.mtimeMs;
@@ -268,8 +269,9 @@ function mediaResponse(req) {
   return net.fetch(pathToFileURL(file).toString());
 }
 
-function videoResponse(req, file) {
-  const size = fs.statSync(file).size, type = /\.webm$/i.test(file) ? 'video/webm' : 'video/mp4';
+const AUDIO_TYPES = { '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.aif': 'audio/aiff', '.aiff': 'audio/aiff' };
+function videoResponse(req, file, audioType) {
+  const size = fs.statSync(file).size, type = audioType || (/\.webm$/i.test(file) ? 'video/webm' : 'video/mp4');
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
   if (!m) return new Response(Readable.toWeb(fs.createReadStream(file)), { status: 200, headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' } });
   const start = m[1] ? Number(m[1]) : 0, end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
