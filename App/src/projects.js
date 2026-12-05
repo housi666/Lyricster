@@ -299,6 +299,7 @@ function setFx(id, patch, APP) {
   }
   if ('wortfuerwort' in p) { const v = String(p.wortfuerwort || '').trim(); next.wortfuerwort = !v || /^auto/i.test(v) ? 'auto' : /^aus$/i.test(v) ? 'aus' : list(v); delete next.screams; }
   if ('rot' in p) next.rot = list(p.rot);
+  if ('rotfarbe' in p) { if (/^#[0-9a-f]{6}$/i.test(p.rotfarbe || '')) next.rotfarbe = p.rotfarbe.toLowerCase(); else delete next.rotfarbe; }
   if ('silben' in p) next.silben = list(p.silben);
   if ('teile' in p) { next.teile = {}; for (const [k, v] of Object.entries(p.teile || {})) if (FX_KINDS.includes(v)) next.teile[String(k).slice(0, 60)] = v; }
   next._info = `Lyricster · Effekt-Drehbuch ${name} · ${APP.name} v${APP.version} · Build ${APP.build} · ${new Date().toISOString().slice(0, 10)}`;

@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.16.0 · Build 84 · 2026-12-05
+Lyricster · Changelog · v0.3.17.0 · Build 85 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.17.0 · Build 85 · 05.12.2026 21:11
+- Wunsch Housi: «Song überall abspielen». Neuer Abspieler in der Kopfzeile (App/src/ui/player.js): Abspielen/Pause, Songname, Zeitleiste zum Springen, Zeit; in schmalen Fenstern ohne Namen bzw. Zeit, damit die Kopfzeile einzeilig bleibt. Ein einziger Ton für die ganze App (lyr-audio): Kopfzeile und Texteditor steuern dasselbe Audio, es läuft beim Wechseln der Ansicht weiter (vorher hielt der Texteditor beim Verlassen an). Er nimmt das Haupt-Audio des offenen Projekts; läuft ein anderer Song, bleibt er bis zur Pause. TapTool und Videos halten ihn an. Strg+Leertaste überall (nicht im TapTool)
+- Wunsch Housi: Farbwahl für die «roten» Wörter. Drehbuch "rotfarbe" (#rrggbb, Standard #ff2a1a wie bisher), Glow 12 % dunkler; in der App unter «Rote Wörter» Farbpunkte (Rot, Orange, Gelb, Gold, Grün, Blau, Violett, Pink, Weiss) und freie Farbwahl. Das Aufleuchten der ganzen Zeile auf dem Höhepunkt bleibt rot
+- Wunsch Housi: Effekte als Klappmenü. Die Atmosphäre im Drehbuch ist ein Klappmenü (zu beim Öffnen), die Kopfzeile zeigt «ein: Nebel, Glut …» oder «alle aus»; offen oder zu bleibt beim Speichern
+- Getestet in der App (eigener Einstellungsordner, Repo-Kopie von Scheissegal, stumm, nichts gespeichert): Abspieler zeigt Scheissegal, spielt, läuft in der Projektliste und im Texteditor weiter (gleiche Stelle, Knopf «Pause»), Strg+Leertaste pausiert; Kopfzeile einzeilig bei 1180 px. Prüfbild 1:41 mit Blau: «Mässer» blau
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.17.0-Build85.exe (SHA-256 a067a1e9…3e724e); Build 84 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.16.0 · Build 84 · 05.12.2026 21:05
 - Wunsch Housi: Augen-Effekt, am besten mehrere (RoadMap Zukunft «Effekt Augen»). Neue Atmosphäre-Ebene «augen»: Augenpaare als Mandelform mit Glühen in der gewählten Farbe und dunkler Schlitzpupille, innere Augenwinkel tiefer (böser Blick). Jedes Paar öffnet sich (Lid 0,26 s), blinzelt ein- bis zweimal, die Pupillen schauen in 2 bis 3 Blicken umher, am Schluss geht es wieder zu. Laufend im Schnitt 0,12 bis 0,67 neue Paare pro Sekunde, je 3 bis 8 s offen (bei voller Stärke rund 4 gleichzeitig); bei Drops öffnen sich 3 bis 8 Paare auf einmal. Ort oben, unten oder am Rand, damit die Schrift frei bleibt; Grösse zufällig (nah und fern)

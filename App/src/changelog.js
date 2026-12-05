@@ -1,8 +1,13 @@
-// Lyricster · v0.3.16.0 · Build 84 · 2026-12-05
+// Lyricster · v0.3.17.0 · Build 85 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.17.0', date: '2026-12-05', items: [
+    { type: 'neu', text: 'Song überall abspielen: Abspieler oben in der Kopfzeile (Abspielen/Pause, Springen, Zeit). Er spielt den Song des offenen Projekts und läuft weiter, wenn du die Ansicht wechselst; Texteditor und Kopfzeile teilen denselben Ton. Strg+Leertaste überall' },
+    { type: 'neu', text: 'Farbe der «roten» Wörter wählbar: Rot, Orange, Gelb, Gold, Grün, Blau, Violett, Pink, Weiss oder frei' },
+    { type: 'besser', text: 'Atmosphäre im Drehbuch als Klappmenü; die Kopfzeile zeigt, welche Effekte eingeschaltet sind' }
+  ] },
   { version: '0.3.16.0', date: '2026-12-05', items: [
     { type: 'neu', text: 'Atmosphäre «Augen»: mehrere leuchtende Augenpaare im Dunkeln mit Schlitzpupillen. Sie gehen auf, blinzeln, schauen umher und gehen wieder zu; bei Drops öffnen sich mehrere auf einmal. Farbe (Gelb, Rot, Grün, Blau, Weiss) und Grösse wählbar, Standard hinter dem Text und hinter Bäumen' }
   ] },
