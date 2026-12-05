@@ -99,6 +99,16 @@
         <label>Stimmung<input class="inp" id="wm-stimmung" placeholder="Dropped-A"></label>
         <label title="Die erste Zahl bestimmst du; die zweite zählt Lyricster bei jeder gespeicherten Änderung hoch">Version<input class="inp" id="wm-version" placeholder="1.0"></label>
       </div>
+      <div class="wplay" id="wv-play">
+        <button id="wp-back" title="5 Sekunden zurück">−5 s</button>
+        <button id="wp-toggle" title="Abspielen / Pause (Strg+Leertaste)">▶ Abspielen</button>
+        <button id="wp-fwd" title="5 Sekunden vor">+5 s</button>
+        <button id="wp-line" title="Ab der Zeile mit dem Cursor abspielen (braucht getippte Zeiten)">Ab Zeile</button>
+        <input type="range" id="wp-pos" min="0" max="1000" value="0">
+        <span class="dim small" id="wp-time">0:00 / 0:00</span>
+        <audio id="wv-audio" preload="metadata" hidden></audio>
+      </div>
+      <div class="dim small" id="wp-now"></div>
       <div class="wparts" id="wv-parts"><span class="dim small">Songteil einfügen:</span></div>
       <textarea id="wv-text" class="inp" spellcheck="false"></textarea>
       <div class="dim small">Eine Zeile = eine Einblendung im Video. <b># Name</b> = Songteil (z. B. # Chorus 1). Leerzeile = neue Strophe auf dem Textblatt. Zeilen mit // sind Notizen. Getippte Zeiten bleiben an ihren Zeilen, solange der Zeilentext gleich bleibt. Strg+S speichert.</div>

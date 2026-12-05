@@ -313,11 +313,17 @@ function setTextFile(id, file, APP) {
 function textPath(id) { const s = status(id); return s && s.text ? path.join(s.dir, s.text.file) : null; }
 // Schreibwerkzeug (Build 60): Zeilendatei lesen und speichern. Speichern sichert vorher (Sicherung/) und verweigert, wenn die
 // Datei seit dem Laden ausserhalb geändert wurde (TapTool, Claude, Editor), damit nichts verloren geht
+// Abspielen im Texteditor (Build 81): Haupt-Audio und getippte Zeiten mitgeben
+function playInfo(e, s) {
+  const t = readJson(path.join(e.dir, nameOf(e) + '_Timing.json'));
+  const lines = (t && Array.isArray(t.lines) ? t.lines : []).filter(l => l && l.start != null).map(l => ({ text: String(l.text || ''), start: Number(l.start), end: l.end == null ? null : Number(l.end) }));
+  return { audio: s.audio ? s.audio.file : null, timing: lines };
+}
 function readLineText(id) {
   const e = need(id), s = status(id), f = textPath(id);
-  if (f && fs.existsSync(f)) { const st = fs.statSync(f); return { file: path.basename(f), text: fs.readFileSync(f, 'utf8').replace(/^﻿/, ''), mtime: st.mtimeMs, exists: true }; }
+  if (f && fs.existsSync(f)) { const st = fs.statSync(f); return { file: path.basename(f), text: fs.readFileSync(f, 'utf8').replace(/^﻿/, ''), mtime: st.mtimeMs, exists: true, ...playInfo(e, s) }; }
   const audio = s.audio ? '@audio ' + s.audio.file.replace(/^@[0-9a-f]{6}\//, '') + '\n' : '';
-  return { file: nameOf(e) + '.txt', text: `${audio}@bpm ${s.audio && s.audio.bpm ? s.audio.bpm : ''}\n\n# Chorus 1\n`, mtime: 0, exists: false };
+  return { file: nameOf(e) + '.txt', text: `${audio}@bpm ${s.audio && s.audio.bpm ? s.audio.bpm : ''}\n\n# Chorus 1\n`, mtime: 0, exists: false, ...playInfo(e, s) };
 }
 function saveLineText(id, text, baseMtime, APP) {
   const e = need(id), name = nameOf(e), cur = textPath(id), f = cur || path.join(e.dir, name + '.txt');

@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.14.2 · Build 80 · 2026-12-05
+Lyricster · Changelog · v0.3.15.0 · Build 81 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.15.0 · Build 81 · 05.12.2026 20:33
+- Wunsch Housi: Abspielfunktion im Texteditor. Leiste über dem Text: −5 s, Abspielen/Pause (auch Strg+Leertaste), +5 s, «Ab Zeile», Zeitleiste zum Springen, Zeit. Gespielt wird das Haupt-Audio (Rolle Master), Lautstärke wie überall über den Regler in der Kopfzeile. Beim Verlassen der Schreibansicht hält der Ton an
+- Mit getippten Zeiten (Timing.json) leuchtet die aktuelle Zeile im Textblatt (gelb), das Textblatt scrollt mit (nur das Textblatt, nicht die Seite), darunter steht die Zeile. Gleiche Zeilen (Chorus) werden nach ihrer Reihenfolge zugeordnet. «Ab Zeile» spielt ab 0,5 s vor der Zeile mit dem Cursor (beim dritten gleichen Chorus der dritte)
+- App: lyr-media liefert jetzt auch Audio (WAV, MP3, FLAC, OGG, M4A, AIFF) mit Bereichsabfragen wie bei Videos, damit Springen geht. Der Texteditor bekommt Audio und getippte Zeiten mit dem Text
+- Getestet in der App (Entwicklungsstart mit eigenem Einstellungsordner, Repo-Kopie von Scheissegal, stumm, nichts gespeichert): Audio 3:58 lädt, «Ab Zeile» auf «wär de bisch?» springt auf 35,5 s und markiert die Zeile; auf «spile mit mim Mässer» (1:40) leuchtet die Zeile im Textblatt und es scrollt dorthin
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.15.0-Build81.exe (SHA-256 d6c00e56…8fe6ba); Build 80 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.14.2 · Build 80 · 05.12.2026 23:20
 - Wunsch Housi: Songteile packen und in den Text ziehen. Die Chips der Leiste «Songteil einfügen» sind ziehbar (ausser «Eigener …»); beim Loslassen bestimmt document.caretPositionFromPoint die Textstelle unter der Maus (auch im gescrollten Textfeld), sonst über die Zeilenhöhe. Danach gleiche Regeln wie beim Klick: leere Zeile wird ersetzt, am Zeilenende danach, sonst davor; gleichnamige Teile neu nummeriert; Strg+Z macht es rückgängig. Anderes Ziehen (Text, Dateien) bleibt wie gewohnt

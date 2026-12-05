@@ -320,3 +320,9 @@ html:not(.light) .ptile { background:linear-gradient(180deg, color-mix(in srgb, 
 /* Songteil einfügen (Build 78) */
 .wparts { display:flex; flex-wrap:wrap; gap:5px; align-items:center; } .wparts .dim { margin-right:4px; }
 .w-part { --c:#e8a33d; padding:3px 10px; font-size:11.5px; border-radius:999px; } .w-part.own { --c:#9aa0b4; }
+/* Abspielen im Texteditor (Build 81) */
+.wplay { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.wplay button { padding:4px 11px; font-size:12px; } #wp-toggle { --c:#2ee66b; min-width:108px; } #wp-back, #wp-fwd { --c:#9aa0b4; } #wp-line { --c:#e8a33d; }
+#wp-pos { flex:1; min-width:120px; accent-color:var(--acc); } #wp-time { font-variant-numeric:tabular-nums; min-width:84px; text-align:right; }
+#wp-now { min-height:16px; } #wp-now b { color:var(--acc); }
+.sh-st div.now { background:#ffe58a; border-radius:3px; margin-left:-4px; padding-left:4px; }
