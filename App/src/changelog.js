@@ -1,8 +1,11 @@
-// Lyricster · v0.3.18.7 · Build 93 · 2026-12-05
+// Lyricster · v0.3.18.8 · Build 94 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.18.8', date: '2026-12-05', items: [
+    { type: 'neu', text: 'Render-Dateien löschen: unter «Fertige Dateien» ankreuzen (einzeln, alle oder «Angefangene auswählen») und «Ausgewählte löschen»; sie kommen mit Rückfrage in den Papierkorb' }
+  ] },
   { version: '0.3.18.7', date: '2026-12-05', items: [
     { type: 'besser', text: 'Bild packen scrollt gleich hinunter zu den Songteil-Kacheln; am oberen und unteren Rand scrollt die Ansicht beim Ziehen weiter' }
   ] },

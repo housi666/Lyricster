@@ -586,16 +586,55 @@ window.addEventListener('lyr-ready', () => {
       right.append(el('div', c.ok ? 'okline' : 'badline', (c.ok ? '✓ Geprüft: ' : 'Prüfung: ') + c.frames + ' Bilder (erwartet ' + c.expectFrames + '), ' + fmtTime(c.duration) + (c.video ? ', mit Hintergrund' : ', Schwarz Y=' + c.ymin + (c.ymin === c.ymax ? '' : '–' + c.ymax) + (c.ymin === 16 && c.ymax === 16 ? ' (sauber)' : ' (sollte 16 sein)')) + ', ' + MB(c.size)));
     }
     if (s.renders.length) {
+      // Fertige Dateien (Build 94): ankreuzen und in den Papierkorb löschen; angefangene Teile (.teilN) sind markiert
       right.append(el('div', 'lbl', 'Fertige Dateien im Ordner Render'));
-      const ul = el('ul', 'rlist');
-      for (const v of s.renders.slice(0, 8)) {
-        const li = el('li'); li.append(el('span', 'grow', v.file.replace(/^Render\//, '')), el('span', 'dim small', MB(v.size)),
-          btn('Abspielen', 'r-play', () => play(s, v.file)), btn('Öffnen', 'r-open', () => api.openFile(s.id, v.file)));
+      const sel = new Set(), isPart = f => /\.teil\d+\.mp4$/i.test(f);
+      const ul = el('ul', 'rlist rfiles');
+      const bar = el('div', 'row rdel');
+      const delBtn = btn('Ausgewählte löschen', 'r-del', () => confirmTrash([...sel]));
+      const allBox = el('input'); allBox.type = 'checkbox'; allBox.title = 'Alle auswählen';
+      const update = () => {
+        delBtn.disabled = !sel.size || !!run; delBtn.textContent = sel.size ? 'Ausgewählte löschen (' + sel.size + ')' : 'Ausgewählte löschen';
+        allBox.checked = sel.size === s.renders.length; allBox.indeterminate = sel.size > 0 && sel.size < s.renders.length;
+        for (const li of ul.children) { const c = li.querySelector('input'); c.checked = sel.has(li.dataset.file); li.classList.toggle('on', c.checked); }
+      };
+      for (const v of s.renders) {
+        const li = el('li'); li.dataset.file = v.file;
+        const cb = el('input'); cb.type = 'checkbox'; cb.title = 'Zum Löschen auswählen';
+        cb.onchange = () => { cb.checked ? sel.add(v.file) : sel.delete(v.file); update(); };
+        const name = el('span', 'grow', v.file.replace(/^Render\//, ''));
+        name.onclick = () => { cb.checked = !cb.checked; cb.onchange(); };
+        li.append(cb, name);
+        if (isPart(v.file)) { const t = el('span', 'rpart', 'angefangen'); t.title = 'Rest eines abgebrochenen Renders, kann weg'; li.append(t); }
+        li.append(el('span', 'dim small', MB(v.size)));
+        if (!isPart(v.file)) li.append(btn('Abspielen', 'r-play', () => play(s, v.file)));
+        li.append(btn('Öffnen', 'r-open', () => api.openFile(s.id, v.file)));
         ul.append(li);
       }
-      right.append(ul);
+      allBox.onchange = () => { sel.clear(); if (allBox.checked) s.renders.forEach(v => sel.add(v.file)); update(); };
+      const allLbl = el('label', 'rall'); allLbl.append(allBox, el('span', null, 'Alle'));
+      bar.append(allLbl);
+      if (s.renders.some(v => isPart(v.file))) bar.append(btn('Angefangene auswählen', 'r-selparts', () => { sel.clear(); s.renders.filter(v => isPart(v.file)).forEach(v => sel.add(v.file)); update(); }));
+      bar.append(el('span', 'grow'), delBtn);
+      if (run) bar.append(el('span', 'dim small', 'Löschen geht, wenn der Render fertig ist'));
+      right.append(ul, bar); update();
     }
     grid.append(left, right); box.append(grid);
+  }
+  // Render-Dateien in den Papierkorb (Build 94), mit Rückfrage
+  function confirmTrash(files) {
+    const s = current; if (!s || !files.length) return;
+    const b = openModal(files.length === 1 ? 'Datei löschen?' : files.length + ' Dateien löschen?');
+    const total = files.reduce((n, f) => n + ((s.renders.find(v => v.file === f) || {}).size || 0), 0);
+    b.append(el('p', null, (files.length === 1 ? 'Die Datei kommt' : 'Die Dateien kommen') + ' in den Papierkorb (zusammen ' + MB(total) + '). Von dort kannst du sie wiederherstellen.'));
+    const ul = el('ul', 'flist'); files.slice(0, 12).forEach(f => ul.append(el('li', null, f.replace(/^Render\//, '')))); if (files.length > 12) ul.append(el('li', 'dim', '… und ' + (files.length - 12) + ' weitere'));
+    b.append(ul);
+    const row = el('div', 'row end');
+    row.append(btn('Abbrechen', 'close', closeModal), btn('In den Papierkorb', 'r-trash', async () => {
+      const r = await call(api.trashRender(s.id, files)); closeModal(); refresh(r.status);
+      toast(r.deleted === 1 ? 'Eine Datei im Papierkorb' : r.deleted + ' Dateien im Papierkorb');
+    }));
+    b.append(row);
   }
   // ---------- Schnitt (Housi 29.11.2026): Stille abschneiden, Start und Ende von Hand, Ein- und Ausblenden ----------
   // Zeiten als «1:02,5», «62.5» oder «62,5»; gilt für Entwurf und Video, nicht für die Textspur für Magix

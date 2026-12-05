@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('lyr', {
     relink: id => ipcRenderer.invoke('prj:relink', id),
     reveal: id => ipcRenderer.invoke('prj:reveal', id),
     openFile: (id, rel) => ipcRenderer.invoke('prj:openFile', id, rel),
+    trashRender: (id, rels) => ipcRenderer.invoke('prj:trashRender', id, rels),
     pathFor: file => webUtils.getPathForFile(file),          // Pfad einer hereingezogenen Datei oder eines Ordners
     onProgress: fn => ipcRenderer.on('prj:progress', (_e, x) => fn(x))
   },
