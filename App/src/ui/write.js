@@ -1,4 +1,4 @@
-// Lyricster · v0.3.15.0 · Build 81 · 2026-12-05
+// Lyricster · v0.3.15.1 · Build 82 · 2026-12-05
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -184,10 +184,17 @@ window.addEventListener('lyr-ready', () => {
   }
   function doInsert(name, at) {
     const r = partInsert(ta.value, at == null ? ta.selectionStart : at, name);
-    // über execCommand, damit Strg+Z den Schritt rückgängig macht
-    ta.focus(); ta.select();
-    if (!document.execCommand('insertText', false, r.text)) ta.value = r.text;
+    // Nur den geänderten Bereich ersetzen (gleicher Anfang und gleiches Ende bleiben stehen), über execCommand,
+    // damit Strg+Z den Schritt rückgängig macht. Scrollstand von Textfeld und Seite bleibt (Housi 05.12.2026: nicht nach oben springen)
+    const old = ta.value, nw = r.text, view = $('write'), st = ta.scrollTop, vt = view.scrollTop;
+    let a = 0; while (a < old.length && a < nw.length && old[a] === nw[a]) a++;
+    let b = 0; while (b < old.length - a && b < nw.length - a && old[old.length - 1 - b] === nw[nw.length - 1 - b]) b++;
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(a, old.length - b);
+    if (!document.execCommand('insertText', false, nw.slice(a, nw.length - b))) ta.setRangeText(nw.slice(a, nw.length - b), a, old.length - b, 'end');
     ta.setSelectionRange(r.caret, r.caret);
+    ta.scrollTop = st; view.scrollTop = vt;
+    requestAnimationFrame(() => { ta.scrollTop = st; view.scrollTop = vt; });
     paint();
     toast('Songteil ' + r.head + ' eingefügt' + (r.changes.length ? ' · neu nummeriert: ' + r.changes.join(', ') : ''));
   }

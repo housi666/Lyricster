@@ -1,8 +1,11 @@
-// Lyricster · v0.3.15.0 · Build 81 · 2026-12-05
+// Lyricster · v0.3.15.1 · Build 82 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.15.1', date: '2026-12-05', items: [
+    { type: 'fix', text: 'Songteil einfügen (Klick oder Ziehen): der Text springt nicht mehr nach oben, die Ansicht bleibt, wo sie war' }
+  ] },
   { version: '0.3.15.0', date: '2026-12-05', items: [
     { type: 'neu', text: 'Texteditor mit Abspielen: Song abspielen und pausieren (auch Strg+Leertaste), 5 Sekunden zurück und vor, Zeitleiste zum Springen. Mit getippten Zeiten leuchtet die aktuelle Zeile im Textblatt, und «Ab Zeile» spielt ab der Zeile mit dem Cursor' }
   ] },
