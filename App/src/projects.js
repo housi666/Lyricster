@@ -254,7 +254,7 @@ const FX_KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'sc
 // Atmosphäre-Arten mit Standardwerten (wie im Renderer)
 const ATMO_ARTEN = { nebel: { staerke: 50, lage: 'hinten' }, glut: { staerke: 50, lage: 'vorne' }, asche: { staerke: 40, lage: 'vorne' }, regen: { staerke: 50, lage: 'vorne' }, schnee: { staerke: 40, lage: 'vorne' },
   kraehen: { staerke: 40, lage: 'mitte' }, fledermaeuse: { staerke: 40, lage: 'mitte' }, blaetter: { staerke: 40, lage: 'vorne' }, schatten: { staerke: 30, lage: 'vorne' },
-  blitze: { staerke: 50, lage: 'hinten' }, laser: { staerke: 50, lage: 'hinten' } };
+  blitze: { staerke: 50, lage: 'hinten' }, laser: { staerke: 50, lage: 'hinten' }, augen: { staerke: 40, lage: 'hinten' } };
 function fxDefaults(name) { return { titel: name, logo: true, hook: name, rot: [], silben: [], teile: {}, stufen: {}, ereignisse: true, mittig: true, wortfuerwort: 'auto', tiefe: { von: 60, bis: 76 } }; }
 function readFx(dir, name) {
   const f = path.join(dir, name + '_Effekte.json'), j = readJson(f);
@@ -279,6 +279,9 @@ function setFx(id, patch, APP) {
     for (const [k, d] of Object.entries(ATMO_ARTEN)) {
       const o = src[k]; if (!o || typeof o !== 'object') continue;
       out[k] = { an: !!o.an, staerke: n(o.staerke, d.staerke), lage: ['hinten', 'mitte', 'vorne'].includes(o.lage) ? o.lage : d.lage, teile: list(o.teile) };
+      // Farbe und Grösse (Build 84, zuerst für die Augen)
+      if (/^#[0-9a-f]{6}$/i.test(o.farbe || '')) out[k].farbe = o.farbe.toLowerCase();
+      if (o.groesse != null && Number.isFinite(Number(o.groesse))) out[k].groesse = Math.round(Math.min(200, Math.max(40, Number(o.groesse))));
     }
     next.atmo = out;
   }
