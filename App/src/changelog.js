@@ -1,8 +1,11 @@
-// Lyricster · v0.3.18.6 · Build 92 · 2026-12-05
+// Lyricster · v0.3.18.7 · Build 93 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.18.7', date: '2026-12-05', items: [
+    { type: 'besser', text: 'Bild packen scrollt gleich hinunter zu den Songteil-Kacheln; am oberen und unteren Rand scrollt die Ansicht beim Ziehen weiter' }
+  ] },
   { version: '0.3.18.6', date: '2026-12-05', items: [
     { type: 'besser', text: 'Hintergrund pro Songteil als Kacheln: Bild aus der Galerie auf einen Songteil ziehen oder den Songteil anklicken und das Bild wählen; × setzt zurück' },
     { type: 'neu', text: '«alle Chorus gleich» (und so für jeden Songteil, der mehrmals vorkommt): ein Bild für alle gleichen Songteile auf einmal' }

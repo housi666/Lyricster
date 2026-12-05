@@ -1,5 +1,10 @@
-Lyricster · Changelog · v0.3.18.6 · Build 92 · 2026-12-05
+Lyricster · Changelog · v0.3.18.7 · Build 93 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.7 · Build 93 · 05.12.2026 23:36
+- Wunsch Housi (mit Bildschirmfoto von Lääri Ouge, lange Galerie): beim Packen eines Bildes automatisch hinunterscrollen. Nach dem Packen scrollt die Projektansicht weich, bis die Songteil-Kacheln unten im Bild stehen (oder ihr Anfang oben, wenn sie höher als das Fenster sind); zusätzlich scrollt sie beim Ziehen in den obersten und untersten 90 Pixeln weiter, je näher am Rand, desto schneller. Beim Loslassen oder Abbrechen hört das Scrollen auf
+- Getestet in der App mit der Testkopie Scheissegal: Packen bringt die Kacheln ganz ins Bild, Ziehen an den oberen Rand scrollt zurück nach oben, nach dem Loslassen kein Weiterscrollen
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.7-Build93.exe (SHA-256 b7c3bc06…48a963); Build 92 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.6 · Build 92 · 05.12.2026 23:29
 - Frage Housi «hast du Ideen für eine andere Darstellung?» (Hintergrund pro Songteil): vier Vorschläge, Housi wählte 1 (Kacheln zum Hineinziehen) und 4 (gleiche Songteile gemeinsam)
