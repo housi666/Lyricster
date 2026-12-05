@@ -1,5 +1,9 @@
-Lyricster · Changelog · v0.3.18.8 · Build 94 · 2026-12-05
+Lyricster · Changelog · v0.3.18.9 · Build 95 · 2026-12-06
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.9 · Build 95 · 06.12.2026 00:04
+- Wunsch Housi: «Video und Textspur» in «Render/Export» umbenennen. Geändert: Kachel in der Projektübersicht und Überschrift des Bereichs; die Tipps nannten den Bereich nicht beim Namen. Ältere Changelog-Einträge bleiben, wie sie waren
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.9-Build95.exe (SHA-256 6c216c56…8b76d8); Build 94 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.8 · Build 94 · 05.12.2026 23:56
 - Nach dem abgebrochenen Render von Lääri Ouge (vier liegengebliebene .teil-Dateien) wünscht Housi, bestehende Dateien per Knopf zu löschen; auf Rückfrage: die Render-Dateien; dazu «mehrere auswählen zum Löschen»
