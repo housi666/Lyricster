@@ -1,4 +1,4 @@
-// Lyricster · v0.3.18.3 · Build 89 · 2026-12-05
+// Lyricster · v0.3.18.4 · Build 90 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -107,7 +107,8 @@
       '<b>Speichern</b> im Schreibwerkzeug auch mit <kbd>Strg</kbd>+<kbd>S</kbd>. Fenster schliessen mit <kbd>Esc</kbd> oder Klick daneben.'
     ],
     'Update': [
-      '<b>Nur auf Knopfdruck:</b> Lyricster sucht nur, wenn du «Update suchen» drückst oder «Automatische Updates» einschaltest (Standard: aus).',
+      '<b>Wo:</b> Update und Support findest du unter «Einstellungen». Ein Punkt am Knopf Einstellungen zeigt ein gefundenes Update.',
+      '<b>Nur auf Knopfdruck:</b> Lyricster sucht nur, wenn du «Update suchen» drückst oder «Automatische Updates» einschaltest (Standard: aus). Eingeschaltet sucht es bei jedem Start und meldet ein neues Update unten rechts.',
       '<b>Sicher:</b> Heruntergeladen und installiert wird nie von selbst. Nach dem Download prüft Lyricster die Prüfsumme (SHA-256), erst dann lässt sich installieren.',
       '<b>Lokal:</b> Ohne GitHub installierst du einfach die neue Setup-Datei; Songs und Einstellungen bleiben.'
     ],
@@ -147,6 +148,11 @@
     });
     const paintT = () => theme.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === settings.theme));
     b.append(seg, el('h3', 'sh', 'Darstellung'), theme);
+    // Update und Support (seit Build 90 hier statt in der Kopfzeile)
+    const uRow = el('div', 'row');
+    uRow.append(btn('Update …', 'set-upd', () => showUpdate()), btn('Support & Social Media …', 'set-sup', () => showSupport()));
+    const uMsg = el('div', 'dim small', (U.message || 'Noch nicht nach Updates gesucht.') + (settings.autoUpdate ? '' : ' Automatische Suche beim Start: aus (unter «Update …» einschalten).'));
+    b.append(el('h3', 'sh', 'Update und Support'), uMsg, uRow);
     paint(); paintT();
     if (window.LYR_UI.settingsExtra) window.LYR_UI.settingsExtra(b);
   }
@@ -214,8 +220,8 @@
     b.append(tabs, body); paint(tab);
   }
 
-  // Support
-  $('b-support').onclick = () => {
+  // Support (seit Build 90 in den Einstellungen)
+  const showSupport = () => {
     const b = openModal('Support & Social Media');
     b.append(el('p', null, `Fragen, Probleme oder Ideen zu ${APP.name}? Schreib mir über einen dieser Kanäle, das ist gleichzeitig der Support-Kontakt.`));
     const r1 = el('div', 'row');
@@ -228,8 +234,23 @@
   // ---------- Update ----------
   const MB = n => (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
   let U = await window.lyr.upd.state(), paintUpd = null;
-  window.lyr.upd.onState(s => { U = s; if (paintUpd) paintUpd(); if (s.phase === 'available' && !$('modal').classList.contains('open')) toast(s.message); });
-  $('b-update').onclick = () => {
+  // Hinweis beim Start (Build 90): findet die Suche ein Update, erscheint unten rechts eine Meldung mit «Ansehen»;
+  // der Knopf Einstellungen bekommt einen Punkt, bis das Update installiert ist
+  const paintDot = () => {
+    const on = ['available', 'downloading', 'verifying', 'ready'].includes(U.phase), b = $('b-settings'), d = b.querySelector('.upddot');
+    if (on && !d) { const i = el('i', 'upddot'); b.append(i); b.title = 'Update verfügbar: unter Einstellungen'; } else if (!on && d) { d.remove(); b.title = ''; }
+  };
+  function updNote() {
+    if ($('updnote')) return;
+    const n = el('div', null); n.id = 'updnote';
+    n.append(el('b', null, 'Update verfügbar'), el('div', 'dim small', U.message || ''));
+    const row = el('div', 'row end');
+    row.append(btn('Später', 'un-later', () => n.remove()), btn('Ansehen', 'tog on un-open', () => { n.remove(); showUpdate(); }));
+    n.append(row); document.body.append(n);
+  }
+  window.lyr.upd.onState(s => { const was = U.phase; U = s; if (paintUpd) paintUpd(); paintDot(); if (s.phase === 'available' && was !== 'available' && !paintUpd) updNote(); });
+  paintDot(); if (U.phase === 'available') updNote();
+  const showUpdate = () => {
     const b = openModal('Update');
     const top = el('div', 'row');
     const auto = btn('', 'tog u-auto', async () => { settings = await window.lyr.setting('autoUpdate', !settings.autoUpdate); paint(); });

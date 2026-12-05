@@ -1,8 +1,13 @@
-// Lyricster · v0.3.18.3 · Build 89 · 2026-12-05
+// Lyricster · v0.3.18.4 · Build 90 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.18.4', date: '2026-12-05', items: [
+    { type: 'besser', text: 'Update und Support sind jetzt unter Einstellungen; ist die automatische Suche eingeschaltet, meldet Lyricster beim Start ein neues Update unten rechts (mit «Ansehen»), und der Knopf Einstellungen bekommt einen Punkt' },
+    { type: 'besser', text: 'Heller Modus etwas grauer, Knöpfe darin etwas dunkler als der Hintergrund' },
+    { type: 'behoben', text: 'Drehbuch: die Liste der Songteile zeigt alle Teile statt nur der ersten sechs' }
+  ] },
   { version: '0.3.18.3', date: '2026-12-05', items: [
     { type: 'besser', text: 'Alles im Glas-Look: Auswahlfelder sind Glasknöpfe in der Farbe des Bereichs (mit Glanz und Lichtstreifen), Eingabefelder, Lautstärke und Abspieler oben sind Glas' }
   ] },

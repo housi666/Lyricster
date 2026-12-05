@@ -397,7 +397,7 @@ window.addEventListener('lyr-ready', () => {
     const teile = {};
     if (names.length) {
       box.append(el('div', 'lbl', 'Songteile und ihre Art (bestimmt Auftritt und Stärke der Effekte)'));
-      const ul = el('ul', 'rlist roles-list');
+      const ul = el('ul', 'rlist roles-list fx-teile');
       for (const n of names) {
         const li = el('li'), sel = el('select', 'sel small-sel');
         const o0 = el('option', null, 'automatisch: ' + KIND_NAMES[autoKind(n)]); o0.value = ''; sel.append(o0);
