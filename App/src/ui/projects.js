@@ -221,9 +221,22 @@ window.addEventListener('lyr-ready', () => {
       const dm = btn('Tiefenkarte', 'tog r-dm', async () => refresh(await call(api.role(s.id, 'depthMap', s.depthMap === rel ? null : rel))));
       bg.classList.toggle('on', s.background === rel); dm.classList.toggle('on', s.depthMap === rel);
       roles.append(bg, dm);
+      card.dataset.rel = rel;
       card.append(img, el('div', 'tname', label(rel)), roles);
       im.append(card);
     }
+    // Zeichen (Build 88): ✓ = in diesem Projekt verwendet, ↗ = in einem anderen Projekt verwendet (Name im Hinweis)
+    if (s.images.length) call(api.imageUse(s.id)).then(u => {
+      if (!u || !current || current.id !== s.id) return;
+      for (const card of im.querySelectorAll('.thumb')) {
+        const rel = card.dataset.rel, h = (u.here || {})[rel], o = (u.other || {})[rel];
+        if (!h && !o) continue;
+        const marks = el('div', 'imarks');
+        if (h) { const m = el('span', 'imark here', '✓'); m.title = 'In diesem Projekt verwendet: ' + h.join(', '); marks.append(m); }
+        if (o) { const m = el('span', 'imark other', '↗'); m.title = 'In einem anderen Projekt verwendet: ' + o.join('; '); marks.append(m); }
+        card.append(marks);
+      }
+    }).catch(() => {});
     // Hintergrund pro Songteil (Build 87): pro Teil ein anderes Bild (mit eigener Tiefenkarte), weich überblendet
     const bp = $('pv-bgparts'); bp.replaceChildren();
     const teilNamen = [...new Set((s.text && s.text.names) || [])];

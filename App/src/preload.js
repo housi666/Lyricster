@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('lyr', {
     list: () => ipcRenderer.invoke('prj:list'),
     open: id => ipcRenderer.invoke('prj:open', id),
     role: (id, role, rel) => ipcRenderer.invoke('prj:role', id, role, rel),
+    imageUse: id => ipcRenderer.invoke('prj:imageUse', id),
     bgPart: (id, teil, bg, depth) => ipcRenderer.invoke('prj:bgPart', id, teil, bg, depth),
     bpm: (id, bpm) => ipcRenderer.invoke('prj:bpm', id, bpm),
     analyse: id => ipcRenderer.invoke('prj:analyse', id),

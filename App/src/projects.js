@@ -380,6 +380,46 @@ function writeProject(id, patch, APP) {
 }
 function readProject(id) { const e = entry(id); return e ? readJson(path.join(e.dir, nameOf(e) + '_Projekt.json')) || {} : {}; }
 // Beim ersten Öffnen: Projektdatei anlegen, bestehende Dateien bleiben, wie sie sind
+// Verwendung der Bilder (Build 88): wofür ein Bild in diesem Projekt gebraucht wird (Hintergrund, Tiefenkarte, Songteil)
+// und in welchen anderen Projekten dasselbe Bild verwendet wird. «Dasselbe» = gleicher Pfad oder gleicher Inhalt
+// (Grösse und Prüfsumme der ersten 256 KB), damit auch Kopien in anderen Songordnern erkannt werden
+const FP_CACHE = new Map();
+function fingerprint(p) {
+  try {
+    const st = fs.statSync(p), key = p + '|' + st.size + '|' + st.mtimeMs;
+    if (FP_CACHE.has(key)) return FP_CACHE.get(key);
+    const fd = fs.openSync(p, 'r'), buf = Buffer.alloc(Math.min(st.size, 262144)); fs.readSync(fd, buf, 0, buf.length, 0); fs.closeSync(fd);
+    const fp = st.size + ':' + crypto.createHash('sha1').update(buf).digest('hex'); FP_CACHE.set(key, fp); return fp;
+  } catch (_) { return null; }
+}
+function usedImages(proj) {
+  // rel → Liste der Verwendungen
+  const m = new Map(), add = (rel, what) => { if (rel) m.set(rel, [...(m.get(rel) || []), what]); };
+  if (!proj) return m;
+  add(proj.background, 'Hintergrund'); add(proj.depthMap, 'Tiefenkarte');
+  for (const [t, v] of Object.entries(proj.bgParts || {})) if (v) { add(v.bg, 'Hintergrund ' + t); add(v.depth, 'Tiefenkarte ' + t); }
+  return m;
+}
+function imageUse(id) {
+  const e = need(id), st = status(id); if (!st || st.missing) return { here: {}, other: {} };
+  const here = Object.fromEntries([...usedImages(readProject(id))].filter(([rel]) => st.images.includes(rel)));
+  const mine = new Map(st.images.map(rel => [rel, { abs: norm(resolveRel(e, rel) || ''), fp: null }]));
+  const other = {};
+  for (const o of entries()) {
+    if (o.id === id || !fs.existsSync(o.dir)) continue;
+    const used = usedImages(readJson(path.join(o.dir, nameOf(o) + '_Projekt.json')));
+    for (const [rel, what] of used) {
+      const abs = resolveRel(o, rel); if (!abs || !fs.existsSync(abs)) continue;
+      const a = norm(abs); let fpo = null;
+      for (const [myRel, me] of mine) {
+        let same = me.abs.toLowerCase() === a.toLowerCase();
+        if (!same) { if (me.fp === null) me.fp = fingerprint(me.abs) || ''; if (fpo === null) fpo = fingerprint(abs) || '-'; same = !!me.fp && me.fp === fpo; }
+        if (same) (other[myRel] = other[myRel] || []).push(nameOf(o) + ' (' + what.join(', ') + ')');
+      }
+    }
+  }
+  return { here, other };
+}
 function open(id, APP) {
   need(id);
   const st = status(id);
@@ -581,5 +621,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { importTargets, readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setBgPart, setAudioRole, setBpm,
+module.exports = { importTargets, readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, imageUse, setRole, setBgPart, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };

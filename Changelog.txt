@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.18.1 · Build 87 · 2026-12-05
+Lyricster · Changelog · v0.3.18.2 · Build 88 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.2 · Build 88 · 05.12.2026 21:39
+- Wunsch Housi: in der Bilderanzeige ein Zeichen, wenn ein Bild schon in diesem Projekt verwendet wird, und ein zweites, wenn es in einem anderen Projekt verwendet wurde. Grünes ✓ oben rechts im Bild = in diesem Projekt (Hintergrund, Tiefenkarte, Hintergrund/Tiefenkarte eines Songteils; Hinweis nennt wofür). Blaues ↗ = in einem anderen Projekt der Liste verwendet (Hinweis nennt Projekt und Rolle)
+- «Dasselbe Bild» = gleicher Pfad oder gleicher Inhalt (Grösse und SHA-1 der ersten 256 KB, zwischengespeichert), damit auch Kopien mit anderem Namen in anderen Songordnern erkannt werden. Gelesen werden nur die _Projekt.json der anderen Projekte (prj:imageUse, eigene Abfrage, damit das Öffnen nicht langsamer wird)
+- Getestet in der App (eigener Einstellungsordner, Kopien): zweites Projekt mit umbenannter Kopie des Hintergrunds als Hintergrund → ↗ mit «Zweittest (Hintergrund)»; ✓ bei Hintergrund, Tiefenkarte und dem Bild für Verse 1
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.2-Build88.exe (SHA-256 2b728a8a…abe6ba); Build 87 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.1 · Build 87 · 05.12.2026 21:35
 - Wunsch Housi: Hintergründe verschieden definieren, gewählt: pro Songteil ein Bild. Im Projekt (_Projekt.json "bgParts": {Teil: {bg, depth}}) unter Bilder → «Hintergrund pro Songteil»: je Songteil ein Bild und eine Tiefenkarte (Lyricster schlägt eine passende vor, wenn der Dateiname dazu passt); ohne Auswahl gilt der Hintergrund oben
