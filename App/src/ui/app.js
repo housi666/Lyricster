@@ -1,4 +1,4 @@
-// Lyricster · v0.3.18.0 · Build 86 · 2026-12-05
+// Lyricster · v0.3.18.1 · Build 87 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -80,6 +80,7 @@
     ],
     'Effekte': [
       '<b>Bühnenlicht und Audiovisualizer:</b> Unter Atmosphäre im Drehbuch: Scheinwerfer, Farblicht und Strobo sowie Balken, Kreis und Welle, die der Musik folgen. Strobo sparsam einsetzen (Lichtempfindlichkeit), am besten nur in einzelnen Songteilen.',
+      '<b>Hintergrund pro Songteil:</b> Unter Bilder kannst du jedem Songteil ein eigenes Bild geben, auf Wunsch mit eigener Tiefenkarte. Ohne Auswahl gilt der normale Hintergrund; beim Wechsel blendet das Bild weich über.',
       '<b>Drehbuch:</b> Kachel «Effekte und Atmosphäre»: Titel, Hook, rote Wörter, Art der Songteile, Wort für Wort, Tiefe.',
       '<b>Atmosphäre:</b> Nebel, Glut, Asche, Regen, Schnee, Blätter, Krähen, Fledermäuse, Schatten, Blitze, Augen und Laser. Pro Ebene Stärke, Lage (hinter dem Text, vor dem Text hinter Bäumen, ganz vorne) und Songteile per Klick.',
       '<b>Zurückhaltend:</b> Lieber wenige Ebenen gleichzeitig. Mit «Prüfbilder machen» siehst du in Sekunden, wie es aussieht.'

@@ -341,3 +341,5 @@ details.atmo > summary.atsum { cursor:pointer; padding:2px 0; list-style:revert;
 @media (max-width:1320px) { #hp-name { display:none; } }
 @media (max-width:1180px) { #hp-time { display:none; } #hp-pos { width:70px; } }
 .atgrp { margin:14px 0 2px; } details.atmo .atgrp:first-of-type { margin-top:8px; }
+.bgparts li { display:flex; align-items:center; gap:8px; } .bgparts li > .grow { min-width:110px; } .bgparts .sel { width:auto; max-width:360px; flex:0 1 auto; }
+#pv-bgparts { margin-top:12px; }

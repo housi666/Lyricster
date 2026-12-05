@@ -194,6 +194,7 @@ const sendProgress = p => win && win.webContents.send('prj:progress', p);
 ipcMain.handle('prj:list', safe(() => prj.list()));
 ipcMain.handle('prj:open', safe(id => prj.open(id, APP)));
 ipcMain.handle('prj:role', safe((id, role, rel) => prj.setRole(id, role, rel, APP)));
+ipcMain.handle('prj:bgPart', safe((id, teil, bg, depth) => prj.setBgPart(id, teil, bg, depth, APP)));
 ipcMain.handle('prj:bpm', safe((id, bpm) => prj.setBpm(id, bpm, APP)));
 ipcMain.handle('prj:analyse', safe(id => prj.analyse(id, APP)));
 ipcMain.handle('prj:import', safe((id, files, target) => prj.importFiles(id, (files || []).filter(f => typeof f === 'string'), APP, sendProgress, typeof target === 'string' ? target : 'auto')));

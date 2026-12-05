@@ -42,6 +42,7 @@ function next() {
   if (j.stems) args.push('--stems', JSON.stringify(j.stems));
   if (j.bg) args.push('--bg', j.bg);                 // Phase E: fertiges Video mit Hintergrund
   if (j.bg && j.depth) args.push('--depth', j.depth);
+  if (j.bg && j.bgParts) args.push('--bgteile', JSON.stringify(j.bgParts));   // Build 87: Hintergrund pro Songteil
   if (j.kind === 'frames') args.push('--frames', j.times.join(','));
   else { args.push('--build', 'B' + CFG.build); if (j.format === 'entwurf' || j.format === 'textspur') args.push('--format', j.format); }
   j.state = 'läuft'; j.started = Date.now(); j.message = 'Effektdatei wird berechnet …'; j.label = 'Effekte'; emit();

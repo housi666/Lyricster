@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.18.0 · Build 86 · 2026-12-05
+// Lyricster · Renderer · v0.3.18.1 · Build 87 · 2026-12-05
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -30,10 +30,18 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth', 'bgteile'].map(n => opt(n)).filter(v => typeof v === 'string'));
 // Phase E: fertiges Video mit Hintergrund (echte Transparenz statt Chroma Key) und Tiefenkarte (Text hinter dem Vordergrund)
 const BG_FILE = typeof opt('bg') === 'string' && fs.existsSync(opt('bg')) ? path.resolve(opt('bg')) : null;
 const DEPTH_FILE = BG_FILE && typeof opt('depth') === 'string' && fs.existsSync(opt('depth')) ? path.resolve(opt('depth')) : null;
+// Hintergrund pro Songteil (Build 87): --bgteile '{"Chorus 1": {"bg": "<Pfad>", "depth": "<Pfad>"|null}, …}'. Schlüssel = Songteil
+// (genauer Name, sonst Wortanfang wie bei der Atmosphäre: «Chorus» = alle Chorus-Teile). Ohne Eintrag gilt der Standard-Hintergrund
+const BG_TEILE = (() => {
+  if (!BG_FILE || typeof opt('bgteile') !== 'string') return [];
+  let j; try { j = JSON.parse(opt('bgteile')); } catch (_) { console.log('Hintergrund pro Songteil: ungültige Angabe, wird übergangen'); return []; }
+  return Object.entries(j || {}).map(([k, v]) => ({ teil: String(k).trim().toLowerCase(), bg: v && typeof v.bg === 'string' && fs.existsSync(v.bg) ? path.resolve(v.bg) : null, depth: v && typeof v.depth === 'string' && fs.existsSync(v.depth) ? path.resolve(v.depth) : null }))
+    .filter(x => x.teil && x.bg);
+})();
 const DIR_ARG = typeof opt('dir') === 'string' ? path.resolve(opt('dir')) : null;
 const song = typeof opt('name') === 'string' ? opt('name') : DIR_ARG ? path.basename(DIR_ARG) : (argv.find(a => !a.startsWith('--') && !optVals.has(a)) || 'Scheissegal');
 const SONG_DIR = DIR_ARG || path.join(ROOT, 'Songs', song);
@@ -318,7 +326,7 @@ const MITTIG = FX.mittig !== false;   // aktuelle Zeile in der Mitte (Standard);
 // Tiefe (Phase E): "tiefe": {"von": 60, "bis": 76} in Prozent der Helligkeit der Tiefenkarte; darunter liegt der Text vorne,
 // darüber das Bild, dazwischen weicher Übergang. Werte wie Schwellwert Video 1/2 in Magix (Housis Test 29.11.2026: 60/76). "tiefe": false = aus
 const TIEFE = (() => {
-  if (!DEPTH_FILE || FX.tiefe === false) return null;
+  if ((!DEPTH_FILE && !BG_TEILE.some(x => x.depth)) || FX.tiefe === false) return null;
   const t = FX.tiefe && typeof FX.tiefe === 'object' ? FX.tiefe : {};
   const num = (v, d) => Number.isFinite(Number(v)) ? Number(v) : d;
   const von = Math.min(99, Math.max(0, num(t.von, 60))), bis = Math.min(100, Math.max(von + 1, num(t.bis, 76)));
@@ -1333,22 +1341,52 @@ const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc'
 // ---------- Ebenen für das fertige Video (Phase E) ----------
 // Einmal vorbereitet (Render/Ebenen): Hintergrund in Zielgrösse, und der Vordergrund = dasselbe Bild, ausgeschnitten mit der
 // Tiefenkarte (hell = nah). Pro Bild legt ffmpeg nur noch: Hintergrund → Text (libass, echte Transparenz) → Vordergrund.
+// Hintergrund pro Songteil (Build 87): der Song wird in Abschnitte geteilt (Wechsel 0,8 s vor der ersten Zeile des Songteils,
+// 1 s weich überblendet); jeder Abschnitt ist eine eigene Ebene, die nur in ihrem Zeitfenster da ist (trim), Hintergrund
+// und Vordergrund blenden gleichzeitig über. Gleiche Bilder hintereinander werden ein Abschnitt
+const BG_FD = 1.0;
+function bgSegments() {
+  const imgs = [{ bg: BG_FILE, depth: DEPTH_FILE }], idx = (bg, depth) => { let k = imgs.findIndex(m => m.bg === bg && m.depth === depth); if (k < 0) { imgs.push({ bg, depth }); k = imgs.length - 1; } return k; };
+  if (!BG_TEILE.length) return { imgs, segs: [{ img: 0, a: -1e9, b: 1e9 }] };
+  const names = new Set(LINES.map(l => l.section.toLowerCase()));
+  const pick = sec => { const s = sec.toLowerCase(); return BG_TEILE.find(x => x.teil === s) || BG_TEILE.find(x => !names.has(x.teil) && s.startsWith(x.teil)); };
+  const segs = [{ img: 0, a: -1e9, b: 1e9 }];
+  let prevSec = null;
+  for (const l of LINES) {
+    if (l.section === prevSec) continue; prevSec = l.section;
+    const p = pick(l.section), img = p ? idx(p.bg, p.depth) : 0, last = segs[segs.length - 1];
+    if (img === last.img) continue;
+    const sw = Math.max(l.start - 0.8, last.a + BG_FD + 0.2, 0);
+    if (sw >= DUR - 0.5) break;
+    last.b = sw; segs.push({ img, a: sw, b: 1e9, teil: l.section });
+  }
+  return { imgs, segs };
+}
 async function layers(ff, w, h) {
   const dir = path.join(OUT_DIR, 'Ebenen'); fs.mkdirSync(dir, { recursive: true });
   const fit = `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},setsar=1`;
-  const bg = path.join(dir, `hintergrund_${w}x${h}.png`), fg = path.join(dir, `vordergrund_${w}x${h}.png`);
-  await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', BG_FILE, '-vf', `${fit},format=rgb24`, '-frames:v', '1', '-update', '1', bg], OUT_DIR, 'Hintergrund');
-  let hasFg = false;
-  if (TIEFE) {
-    const lo = TIEFE.von * 2.55, span = Math.max(1, (TIEFE.bis - TIEFE.von) * 2.55);
-    await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', BG_FILE, '-i', DEPTH_FILE, '-filter_complex',
-      `[0:v]${fit},format=rgb24[b];[1:v]${fit},format=gray,lut=y='clip((val-${lo.toFixed(2)})*255/${span.toFixed(2)},0,255)'[m];[b][m]alphamerge,format=rgba`,
-      '-frames:v', '1', '-update', '1', fg], OUT_DIR, 'Vordergrund');
-    hasFg = true;
+  const { imgs, segs } = bgSegments();
+  // pro Bild: Hintergrund und (mit Tiefenkarte) Vordergrund; Namen mit Nummer, ab dem zweiten Bild
+  for (const [k, m] of imgs.entries()) {
+    const sx = k ? `_${k + 1}` : '';
+    m.bgPng = path.join(dir, `hintergrund${sx}_${w}x${h}.png`);
+    await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', m.bg, '-vf', `${fit},format=rgb24`, '-frames:v', '1', '-update', '1', m.bgPng], OUT_DIR, 'Hintergrund');
+    m.fgPng = null;
+    if (TIEFE && m.depth) {
+      const lo = TIEFE.von * 2.55, span = Math.max(1, (TIEFE.bis - TIEFE.von) * 2.55);
+      m.fgPng = path.join(dir, `vordergrund${sx}_${w}x${h}.png`);
+      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', m.bg, '-i', m.depth, '-filter_complex',
+        `[0:v]${fit},format=rgb24[b];[1:v]${fit},format=gray,lut=y='clip((val-${lo.toFixed(2)})*255/${span.toFixed(2)},0,255)'[m];[b][m]alphamerge,format=rgba`,
+        '-frames:v', '1', '-update', '1', m.fgPng], OUT_DIR, 'Vordergrund');
+    }
   }
+  if (segs.length > 1 && !layers.logged) { layers.logged = true; console.log('Hintergrund pro Songteil: ' + segs.slice(1).map(s => `${s.teil} ab ${cs(s.a * 1000)} → ${path.basename(imgs[s.img].bg)}`).join(', ')); }
+  // Eingänge: pro Abschnitt Hintergrund und (falls vorhanden) Vordergrund
+  const files = [];
+  for (const s of segs) { s.bgIn = files.push(imgs[s.img].bgPng) - 1; s.fgIn = imgs[s.img].fgPng ? files.push(imgs[s.img].fgPng) - 1 : -1; }
   // Nebel (Phase E2): Rauschtextur klein (640x360), weich, nahtlos gespiegelt gekachelt; Gewichtung: dichter in der Ferne
   // (dunkel in der Tiefenkarte) und gegen unten. Pro Bild ziehen zwei Lagen verschieden schnell durch, die Stärke folgt den Songteilen
-  const N = ATMO.nebel, files = [bg, ...(hasFg ? [fg] : [])];
+  const N = ATMO.nebel;
   let fogIdx = -1;
   if (N) {
     const tile = path.join(dir, 'nebel_textur.png'), wgt = path.join(dir, `nebel_gewicht_${N.lage}.png`);
@@ -1364,6 +1402,9 @@ async function layers(ff, w, h) {
       await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=640x360:d=0.04', '-vf', `format=gray,geq=lum='255*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
     fogIdx = files.length; files.push(tile, wgt);
   }
+  const win = (s, i) => (i > 0 ? `trim=start=${s.a.toFixed(3)}` : 'trim=start=0') + (i < segs.length - 1 ? `:end=${(s.b + BG_FD).toFixed(3)}` : '') + ',';
+  const fadeIn = (s, i) => i > 0 ? `fade=t=in:st=${s.a.toFixed(3)}:d=${BG_FD}:alpha=1,` : '';
+  const fadeOut = (s, i) => i < segs.length - 1 ? `fade=t=out:st=${s.b.toFixed(3)}:d=${BG_FD}:alpha=1,` : '';
   return {
     count: files.length,
     // Jedes Bild nur einmal lesen (Build 76): früher «-loop 1» = PNG in jedem Bild neu dekodiert (4K: rund 25 ms pro Bild und Ebene).
@@ -1373,7 +1414,9 @@ async function layers(ff, w, h) {
     // Reihenfolge: Hintergrund → Atmosphäre hinten → Text → Vordergrund (Tiefenkarte) → Atmosphäre vorne
     graph: (pre, assName, post, fps, dur) => {
       const I = k => `[${k}:v]loop=loop=-1:size=1:start=0,setpts=N,trim=duration=${dur.toFixed(3)},`;
-      const g = [`${I(0)}${pre}format=rgb24[b0]`]; let cur = 'b0';
+      const g = [`${I(segs[0].bgIn)}${pre}format=rgb24[b0]`]; let cur = 'b0';
+      // weitere Hintergründe: im Zeitfenster eingeblendet über den vorherigen
+      segs.forEach((s, i) => { if (!i) return; g.push(`${I(s.bgIn)}${pre}format=rgba,${win(s, i)}${fadeIn(s, i)}null[bs${i}];[${cur}][bs${i}]overlay=eof_action=pass:format=rgb[bg${i}]`); cur = `bg${i}`; });
       if (N) {
         const S = `${(0.8 * N.staerke).toFixed(3)}*${spanExpr(atmoSpans(N.teile))}`;
         g.push(`${I(fogIdx)}${pre}format=gray,split[n1][n2];[n1]crop=640:360:x='mod(t*16,1280)':y=0[c1];[n2]crop=640:360:x='mod(t*7+500,1280)':y=0[c2];` +
@@ -1383,7 +1426,12 @@ async function layers(ff, w, h) {
       }
       g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}${ATMO_ASS.mitte ? ',' + subF(ATMO_ASS.mitte) : ''}[t]`); cur = 't';
       if (N && N.lage === 'mitte') { g.push(`[${cur}][fog]overlay=format=rgb[tm]`); cur = 'tm'; }
-      if (hasFg) { g.push(`${I(1)}${pre}format=rgba[f];[${cur}][f]overlay=format=rgb[t2]`); cur = 't2'; }
+      // Vordergründe: ein Abschnitt allein wie bisher; mehrere blenden im Zeitfenster ein und aus
+      segs.forEach((s, i) => {
+        if (s.fgIn < 0) return;
+        const tw = segs.length > 1 ? `${win(s, i)}${fadeIn(s, i)}${fadeOut(s, i)}` : '';
+        g.push(`${I(s.fgIn)}${pre}format=rgba,${tw}null[f${i}];[${cur}][f${i}]overlay=${segs.length > 1 ? 'eof_action=pass:' : ''}format=rgb[fg${i}]`); cur = `fg${i}`;
+      });
       if (N && N.lage === 'vorne') { g.push(`[${cur}][fog]overlay=format=rgb[t3]`); cur = 't3'; }
       g.push(`[${cur}]${ATMO_ASS.vorne ? subF(ATMO_ASS.vorne) : 'null'}${post}`);
       return g.join(';');
@@ -1433,7 +1481,7 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   const FORMAT = typeof opt('format') === 'string' ? opt('format') : 'final';
   // Mit Hintergrund (Phase E): Text direkt auf das Bild statt auf Schwarz; «textspur» erzwingt die Textspur für Magix
   const withBg = !!BG_FILE && FORMAT !== 'textspur';
-  if (withBg) console.log('Hintergrund: ' + path.basename(BG_FILE) + (TIEFE ? ` · Tiefenkarte ${path.basename(DEPTH_FILE)} (Tiefe ${TIEFE.von} bis ${TIEFE.bis})` : ''));
+  if (withBg) console.log('Hintergrund: ' + path.basename(BG_FILE) + (TIEFE && DEPTH_FILE ? ` · Tiefenkarte ${path.basename(DEPTH_FILE)}` : '') + (TIEFE ? ` (Tiefe ${TIEFE.von} bis ${TIEFE.bis})` : '') + (BG_TEILE.length ? ` · ${BG_TEILE.length} Songteil(e) mit eigenem Bild` : ''));
   if (withBg) for (const lage of LAGEN) {
     const name = `${song}_Atmo_${lage}.ass`, n = buildAtmoAss(lage, path.join(OUT_DIR, name));
     if (n) { ATMO_ASS[lage] = name; console.log(`Atmosphäre ${lage}: ${name} (${n} Teilchen-Stücke)`); }
