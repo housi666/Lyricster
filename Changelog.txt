@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.18.7 · Build 93 · 2026-12-05
+Lyricster · Changelog · v0.3.18.8 · Build 94 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.8 · Build 94 · 05.12.2026 23:56
+- Nach dem abgebrochenen Render von Lääri Ouge (vier liegengebliebene .teil-Dateien) wünscht Housi, bestehende Dateien per Knopf zu löschen; auf Rückfrage: die Render-Dateien; dazu «mehrere auswählen zum Löschen»
+- Unter «Fertige Dateien im Ordner Render» stehen jetzt alle Videos (nicht mehr nur die neuesten 8, Liste scrollt ab 320 px), jedes mit Kästchen; Klick auf den Namen kreuzt ebenfalls an. Darunter «Alle», «Angefangene auswählen» (nur wenn es .teilN-Reste gibt, die mit «angefangen» markiert sind und keinen Abspielknopf mehr haben) und «Ausgewählte löschen (n)». Rückfrage mit Liste und Gesamtgrösse, dann in den Papierkorb (shell.trashItem), also wiederherstellbar
+- Sicherheit: der Hauptprozess (prj:trashRender) nimmt nur Namen der Form Render/<Datei>.mp4 an und löscht nichts, solange für diesen Song ein Render läuft oder wartet; der Knopf ist dann gesperrt
+- Getestet in der App mit der Testkopie Scheissegal und vier Testdateien: «Angefangene auswählen» wählt die drei .teil-Dateien, Klick auf den Namen fügt die vierte dazu, Rückfrage zeigt 4 Dateien und 9 MB, danach sind sie im Papierkorb und aus der Liste weg
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.8-Build94.exe (SHA-256 f7183848…e1ae46); Build 93 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.7 · Build 93 · 05.12.2026 23:36
 - Wunsch Housi (mit Bildschirmfoto von Lääri Ouge, lange Galerie): beim Packen eines Bildes automatisch hinunterscrollen. Nach dem Packen scrollt die Projektansicht weich, bis die Songteil-Kacheln unten im Bild stehen (oder ihr Anfang oben, wenn sie höher als das Fenster sind); zusätzlich scrollt sie beim Ziehen in den obersten und untersten 90 Pixeln weiter, je näher am Rand, desto schneller. Beim Loslassen oder Abbrechen hört das Scrollen auf

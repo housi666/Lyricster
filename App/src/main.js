@@ -370,6 +370,16 @@ ipcMain.handle('cla:send', safe((id, text) => { const t = String(text || '').tri
 ipcMain.handle('cla:stop', safe(id => cla.stop(id)));
 ipcMain.handle('cla:reset', safe(id => cla.reset(id)));
 ipcMain.handle('cla:decide', safe((id, req, ok) => cla.decide(id, req, !!ok)));
+// Render-Dateien löschen (Build 94): nur .mp4 direkt im Ordner Render, in den Papierkorb; nicht während ein Render dieses Songs läuft
+ipcMain.handle('prj:trashRender', safe(async (id, rels) => {
+  const dir = prj.dirOf(id); if (!dir) throw new Error('Projekt nicht in der Liste');
+  if (rnd.state().jobs.some(j => j.projectId === id && (j.state === 'läuft' || j.state === 'wartet'))) throw new Error('Für diesen Song läuft gerade ein Render. Löschen geht danach');
+  const list = (Array.isArray(rels) ? rels : [rels]).map(String);
+  for (const rel of list) if (!/^Render\/[^/\\]+\.mp4$/i.test(rel)) throw new Error('Nur Videos im Ordner Render lassen sich hier löschen');
+  let n = 0;
+  for (const rel of list) { const f = path.join(dir, rel); if (fs.existsSync(f)) { await shell.trashItem(f); n++; } }
+  return { deleted: n, status: prj.status(id) };
+}));
 ipcMain.handle('prj:openFile', safe((id, rel) => { const f = prj.mediaPath(id, rel); if (f && fs.existsSync(f)) shell.openPath(f); }));
 
 // ---------- Start ----------
