@@ -117,7 +117,7 @@ window.addEventListener('lyr-ready', () => {
       ['claude', 'violet', '🤖', 'Claude', ['im Gespräch einstellen', 'Prüfbilder, Drehbuch, Text'], null]
     ];
     for (const [k, sec, ico, title, lines, state] of T) {
-      const c = el('button', 'ptile'); c.dataset.sec = sec;
+      const c = el('button', 'ptile'); c.dataset.sec = sec; c.dataset.k = k;
       const h = el('div', 'pt-h'); h.append(el('span', 'pt-ic', ico), el('span', 'pt-t', title));
       if (state) h.append(el('span', 'pt-dot ' + state));
       c.append(h); for (const l of lines) c.append(el('div', 'pt-l', l));

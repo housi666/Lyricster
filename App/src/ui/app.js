@@ -1,4 +1,4 @@
-// Lyricster · v0.3.18.4 · Build 90 · 2026-12-05
+// Lyricster · v0.3.18.5 · Build 91 · 2026-12-05
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -53,7 +53,7 @@
     'Allgemein': [
       '<b>Lyricster</b> macht Lyricvideos zu deinen eigenen Songs: Text schreiben, Timing tippen, Effekte einstellen, fertiges Video mit Hintergrund, ganz ohne Magix.',
       '<b>Ohne KI und ohne Internet:</b> Lyricster läuft selbstverständlich ganz ohne KI und ohne Internetverbindung: Projekte, Text, TapTool, Effekte, Prüfbilder, Video, PDF und DOCX entstehen alle auf deinem Rechner. Claude, Update suchen und die Links unter Support sind freiwillige Zusätze, die das Netz brauchen.',
-      '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. In der App hilft Claude auf Wunsch mit (Knopf «Claude»).',
+      '<b>Mit KI erstellt:</b> Lyricster wurde von Housi mit Claude (KI von Anthropic) programmiert. In der App hilft Claude auf Wunsch mit: unter «Einstellungen» einschalten (Standard aus), dann Knopf «Claude» im Projekt.',
       '<b>Deine Songs</b> bleiben, wo sie sind. Lyricster merkt sich nur die Ordner. Deinstallieren oder Updaten löscht nichts davon; vor jedem Speichern legt Lyricster eine Sicherung in <b>Sicherung/</b> an.'
     ],
     'Projekt': [
@@ -62,16 +62,18 @@
       '<b>Song hinzufügen:</b> Unter «Projekte» einen Ordner wählen oder ins Fenster ziehen. Ein Song kann aus mehreren Ordnern kommen (z. B. Tracks an einem anderen Ort).',
       '<b>Übersicht mit Kacheln:</b> Jede Kachel zeigt den Stand (Punkt grün, gelb, rot) und öffnet ihren Bereich als eigene Seite. «‹ Übersicht» führt zurück.',
       '<b>Audio:</b> Die Spur mit der Rolle <b>Master</b> ist der Ton im Video. Click, Drums, Snare, Bass, Gitarre, Gesang und Effekt steuern nur die Effekte (Click: Tempowechsel).',
-      '<b>Bilder:</b> Ein Bild als <b>Hintergrund</b> wählen macht aus der Textspur das fertige Video; eine <b>Tiefenkarte</b> (hell = nah) lässt Text hinter Bäume oder Figuren gehen.'
+      '<b>Bilder:</b> Ein Bild als <b>Hintergrund</b> wählen macht aus der Textspur das fertige Video; eine <b>Tiefenkarte</b> (hell = nah) lässt Text hinter Bäume oder Figuren gehen.',
+      '<b>Hintergrund pro Songteil:</b> Unter Bilder kannst du jedem Songteil ein eigenes Bild geben, auf Wunsch mit eigener Tiefenkarte. Ohne Auswahl gilt der normale Hintergrund; beim Wechsel blendet das Bild weich über.',
+      '<b>Bilder-Zeichen:</b> Unter Bilder zeigt ✓, dass ein Bild in diesem Projekt verwendet wird, und ↗, dass es (oder eine Kopie davon) schon in einem anderen Projekt verwendet wird. Fahr mit der Maus darüber für Details.'
     ],
     'Text': [
       '<b>Text schreiben:</b> Kachel «Text schreiben». Eine Zeile = eine Einblendung, <b># Chorus 1</b> = Songteil, Leerzeile = neue Strophe auf dem Textblatt, // = Notiz.',
       '<b>Textblatt:</b> PDF und DOCX im Layout deiner Vorlage (Titel und Datum oben, bpm und Stimmung auf Seite 1). «Heute» setzt das heutige Datum.',
-      '<b>Song überall abspielen:</b> Oben in der Kopfzeile spielt der Song des offenen Projekts; er läuft weiter, wenn du die Ansicht wechselst. Strg+Leertaste = Abspielen/Pause (nicht im TapTool, das hat sein eigenes).',
       '<b>Abspielen beim Schreiben:</b> Über dem Text läuft der Song (Strg+Leertaste = Abspielen/Pause). Sind Zeilen getippt, leuchtet die aktuelle Zeile im Textblatt, und «Ab Zeile» spielt ab der Zeile mit dem Cursor.',
       '<b>Songteil einfügen:</b> Songteil oben packen und an die Stelle im Text ziehen, oder Cursor setzen und anklicken. Gleichnamige Teile werden neu nummeriert (z. B. Chorus 2 wird Chorus 3); im Drehbuch gewählte Songteile dann kurz prüfen.',
       '<b>Import und Aufräumen:</b> TXT, DOCX und PDF lassen sich importieren. «Aufräumen» erkennt Songteile und entfernt Akkorde und Aufzählungszeichen; du siehst vorher, was sich ändert.',
       '<b>Version:</b> Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1 …). Die erste Zahl bestimmst du im Feld «Version».',
+      '<b>Reaktionsausgleich:</b> unter «Einstellungen → TapTool»; «Latenz messen» bestimmt ihn (Leertaste auf jeden Klick). Er wird von jeder getippten Zeit abgezogen und gilt für alle Songs.',
       '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst. Alle Tasten unter «Tipps» oben rechts (Taste H).',
       '<b>Rückgängig im TapTool:</b> Strg+Z macht jede Änderung rückgängig (Zeiten, Marker, Verschieben, Text), Strg+R stellt sie wieder her.',
       '<b>Welle greifen:</b> Im TapTool mit rechter oder mittlerer Maustaste die Wellenform greifen und verschieben. Auf leerer Stelle ziehen markiert alle Zeilen im Rahmen.',
@@ -80,10 +82,9 @@
     ],
     'Effekte': [
       '<b>Bühnenlicht und Audiovisualizer:</b> Unter Atmosphäre im Drehbuch: Scheinwerfer, Farblicht und Strobo sowie Balken, Kreis und Welle, die der Musik folgen. Strobo sparsam einsetzen (Lichtempfindlichkeit), am besten nur in einzelnen Songteilen.',
-      '<b>Hintergrund pro Songteil:</b> Unter Bilder kannst du jedem Songteil ein eigenes Bild geben, auf Wunsch mit eigener Tiefenkarte. Ohne Auswahl gilt der normale Hintergrund; beim Wechsel blendet das Bild weich über.',
-      '<b>Bilder-Zeichen:</b> Unter Bilder zeigt ✓, dass ein Bild in diesem Projekt verwendet wird, und ↗, dass es (oder eine Kopie davon) schon in einem anderen Projekt verwendet wird. Fahr mit der Maus darüber für Details.',
-      '<b>Drehbuch:</b> Kachel «Effekte und Atmosphäre»: Titel, Hook, rote Wörter, Art der Songteile, Wort für Wort, Tiefe.',
-      '<b>Atmosphäre:</b> Nebel, Glut, Asche, Regen, Schnee, Blätter, Krähen, Fledermäuse, Schatten, Blitze, Augen und Laser. Pro Ebene Stärke, Lage (hinter dem Text, vor dem Text hinter Bäumen, ganz vorne) und Songteile per Klick.',
+      '<b>Drehbuch:</b> Kachel «Effekte und Atmosphäre»: Titel, Hook, rote Wörter (Farbe per Farbpunkt oder frei wählbar), Art der Songteile, Wort für Wort, Tiefe, KI-Hinweis.',
+      '<b>Atmosphäre:</b> Klappmenü im Drehbuch, in Gruppen: Wetter und Natur (Nebel, Glut, Asche, Regen, Schnee, Blätter), Wesen (Krähen, Fledermäuse, Schatten, Augen), Licht und Bühne (Blitze, Laser, Scheinwerfer, Farblicht, Strobo) und Audiovisualizer (Balken, Kreis, Welle). Pro Ebene Stärke, Lage (hinter dem Text, vor dem Text hinter Bäumen, ganz vorne) und Songteile per Klick.',
+      '<b>Augen:</b> Raubtier, Dämon und Spinne beliebig mischen; «einzeln» zeigt immer nur ein Paar, «mehrere» auch viele gleichzeitig. Farbe und Grösse wählbar.',
       '<b>Zurückhaltend:</b> Lieber wenige Ebenen gleichzeitig. Mit «Prüfbilder machen» siehst du in Sekunden, wie es aussieht.'
     ],
     'Video': [
@@ -94,11 +95,13 @@
       '<b>Nie überschrieben:</b> Fertige Dateien tragen die Build-Nummer im Namen; gibt es sie schon, kommt -2, -3 dazu. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'
     ],
     'Claude': [
+      '<b>Einschalten:</b> Claude ist bei der Installation aus. Unter «Einstellungen → Claude» einschalten; dann erscheinen die Kachel und der Knopf «Claude» im Projekt und «Claude räumt auf» im Schreibwerkzeug.',
       '<b>Claude in der App</b> nutzt dein installiertes Claude Code mit deinem Abo. Beim ersten Mal «Bei Claude anmelden».',
       '<b>Was Claude darf:</b> in den Ordnern des Songs lesen, Drehbuch und Zeilendatei ändern (vorher gesichert). Das Timing ändert nur du im TapTool.',
       '<b>Renders</b> fragt Claude nur an; du gibst sie im Gespräch frei. «Claude räumt auf» im Schreibwerkzeug ordnet einen Text.'
     ],
     'Bedienung': [
+      '<b>Song überall abspielen:</b> Oben in der Kopfzeile spielt der Song des offenen Projekts; er läuft weiter, wenn du die Ansicht wechselst. Strg+Leertaste = Abspielen/Pause (nicht im TapTool, das hat sein eigenes).',
       '<b>Lautstärke:</b> Regler oben in der Kopfleiste, gilt für Videos und das TapTool. Doppelklick setzt 100 %.',
       '<b>Zurück und Vor:</b> Die Seitentasten der Maus führen eine Stufe zurück (Bereich, Übersicht, Projekte, Start; schliessen auch Fenster) und wieder vor.',
       '<b>HUD-Grösse:</b> Unter «Einstellungen» stellst du ein, wie gross Schrift und Knöpfe sind (75 bis 200 %).',
@@ -148,15 +151,73 @@
     });
     const paintT = () => theme.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === settings.theme));
     b.append(seg, el('h3', 'sh', 'Darstellung'), theme);
+    // TapTool (Build 91): Reaktionsausgleich und Latenz messen, vorher in der Leiste des TapTools
+    const lagIn = el('input', 'inp small-inp'); lagIn.type = 'number'; lagIn.step = 5; lagIn.value = settings.tapLag ?? ''; lagIn.placeholder = '0';
+    lagIn.onchange = async () => { settings = await window.lyr.setting('tapLag', lagIn.value === '' ? null : Number(lagIn.value)); lagIn.value = settings.tapLag ?? ''; toast('Reaktionsausgleich ' + (settings.tapLag ?? 0) + ' ms'); };
+    const lagRow = el('div', 'row'); lagRow.append(el('span', null, 'Reaktionsausgleich'), lagIn, el('span', 'dim', 'ms'), btn('Latenz messen …', 'set-lat', () => showLatency(v => { lagIn.value = v; lagIn.onchange(); })));
+    b.append(el('h3', 'sh', 'TapTool'), el('p', 'dim small', 'Wird von jeder getippten Zeit abgezogen: so viel tippst du samt Tastatur und Kopfhörer zu spät. Am besten mit «Latenz messen» bestimmen. Gilt für alle Songs.'), lagRow);
+    // Claude (Build 91): ein- und ausschaltbar, bei der Installation aus
+    const cl = btn('', 'tog set-claude', async () => { settings = await window.lyr.setting('claude', !settings.claude); paintClaude(); paintC(); });
+    const paintC = () => { cl.textContent = 'Claude in der App: ' + (settings.claude ? 'ein' : 'aus'); cl.classList.toggle('on', !!settings.claude); };
+    b.append(el('h3', 'sh', 'Claude'), el('p', 'dim small', 'Zeigt die Kachel und Leiste «Claude» im Projekt und «Claude räumt auf» im Schreibwerkzeug. Braucht ein installiertes Claude Code mit Abo. Lyricster funktioniert auch ganz ohne.'), cl);
+    paintC();
     // Update und Support (seit Build 90 hier statt in der Kopfzeile)
     const uRow = el('div', 'row');
     uRow.append(btn('Update …', 'set-upd', () => showUpdate()), btn('Support & Social Media …', 'set-sup', () => showSupport()));
     const uMsg = el('div', 'dim small', (U.message || 'Noch nicht nach Updates gesucht.') + (settings.autoUpdate ? '' : ' Automatische Suche beim Start: aus (unter «Update …» einschalten).'));
     b.append(el('h3', 'sh', 'Update und Support'), uMsg, uRow);
     paint(); paintT();
-    if (window.LYR_UI.settingsExtra) window.LYR_UI.settingsExtra(b);
+    if (window.LYR_UI.settingsExtra && settings.claude) window.LYR_UI.settingsExtra(b);
   }
   $('b-settings').onclick = showSettings;
+  // Claude ein/aus (Build 91): ausgeschaltet verschwinden Kachel, Knopf, Leiste und «Claude räumt auf»
+  function paintClaude() {
+    document.body.classList.toggle('no-claude', !settings.claude);
+    if (!settings.claude && document.body.classList.contains('chat-on')) { const c = $('ch-close'); if (c) c.click(); document.body.classList.remove('chat-on'); }
+  }
+  paintClaude();
+  // Latenz messen (Build 91, wie im TapTool): 4 Vorzähler, dann 8 Takte Klick mit 120 bpm; Leertaste auf jeden Klick.
+  // Ergebnis = Mittel der Treffer bis 60 ms um den Median, Ausgabelatenz des Geräts schon abgezogen
+  function showLatency(apply) {
+    const b = openModal('Latenz messen');
+    b.append(el('p', null, 'Du hörst 4 Vorzähler-Klicks, dann 8 Takte Klick. Drück die Leertaste genau auf jeden Klick der 8 Takte. Daraus wird berechnet, wie viel du (samt Tastatur und Kopfhörer) zu spät oder zu früh tippst.'));
+    const grid = el('div', 'latgrid'), res = el('div', 'msg'), row = el('div', 'row end');
+    const COUNT = 4, N = 32, beat = 0.5; let ctx = null, clicks = [], taps = [], running = false, result = null, raf = 0;
+    const heard = () => ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
+    const cells = []; for (let i = 0; i < COUNT + N; i++) { const c = el('div', i < COUNT ? 'count' : '', i < COUNT ? 'vor ' + (i + 1) : (Math.floor((i - COUNT) / 4) + 1) + '.' + ((i - COUNT) % 4 + 1)); cells.push(c); grid.append(c); }
+    const go = btn('▶ Start', 'lat-go', () => running ? stop() : start());
+    const ok = btn('Übernehmen', 'tog lat-ok', () => { if (result != null) { apply(result); closeModal(); } }); ok.disabled = true;
+    row.append(go, ok); b.append(grid, res, row);
+    function start() {
+      ctx = ctx || new AudioContext({ latencyHint: 'interactive' }); ctx.resume();
+      clicks = []; taps = []; result = null; ok.disabled = true; res.textContent = ''; cells.forEach(c => c.classList.remove('hit', 'miss', 'now'));
+      const t0 = ctx.currentTime + 0.5, gain = ((settings.volume ?? 100) / 100) ** 2;
+      for (let i = 0; i < COUNT + N; i++) {
+        const t = t0 + i * beat, o = ctx.createOscillator(), g = ctx.createGain(); clicks.push(t);
+        o.frequency.value = i % 4 === 0 ? 1760 : 1100; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.6 * gain, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.06);
+      }
+      running = true; go.firstChild.textContent = '■ Stopp';
+      const tick = () => { if (!running) return; const now = heard(); let idx = -1; clicks.forEach((t, i) => { if (now >= t - beat / 2) idx = i; }); cells.forEach((c, i) => c.classList.toggle('now', i === idx)); if (now > clicks[clicks.length - 1] + beat) return finish(); raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); go.firstChild.textContent = '▶ Start'; cells.forEach(c => c.classList.remove('now')); }
+    function finish() {
+      stop(); cells.forEach((c, i) => { if (i >= COUNT && !taps.some(x => x.i === i)) c.classList.add('miss'); });
+      if (taps.length < 8) { res.textContent = 'Zu wenige Treffer (' + taps.length + ' von ' + N + '). Nochmals versuchen.'; return; }
+      const offs = taps.map(x => x.off).sort((a, b) => a - b), med = offs[Math.floor(offs.length / 2)], good = offs.filter(o => Math.abs(o - med) <= 0.06);
+      result = Math.round(good.reduce((a, b) => a + b, 0) / good.length * 1000);
+      res.textContent = 'Dein Durchschnitt: ' + (result >= 0 ? '+' : '') + result + ' ms (' + good.length + ' Treffer). «Übernehmen» setzt den Reaktionsausgleich.'; ok.disabled = false; ok.classList.add('on');
+    }
+    const key = e => {
+      if (e.code !== 'Space') return; e.preventDefault(); e.stopPropagation(); if (e.repeat || !running) return;
+      const t = heard(); let best = -1; for (let i = COUNT; i < clicks.length; i++) if (best < 0 || Math.abs(clicks[i] - t) < Math.abs(clicks[best] - t)) best = i;
+      const off = t - clicks[best]; if (Math.abs(off) > beat / 2 || taps.some(x => x.i === best)) return;
+      taps.push({ i: best, off }); cells[best].classList.add('hit'); cells[best].textContent = (off >= 0 ? '+' : '') + Math.round(off * 1000);
+    };
+    document.addEventListener('keydown', key, true);
+    onClose = () => { stop(); document.removeEventListener('keydown', key, true); if (ctx) ctx.close(); };
+  }
 
   // Changelog: Hauptversion -> Nebenversion -> Version, aufklappbar
   function changelogTree() {
@@ -336,7 +397,7 @@
     $('vol').style.setProperty('--p', volume + '%');
     $('vol-ico').textContent = volume === 0 ? 'Stumm' : 'Ton';
     document.querySelectorAll('video, audio').forEach(v => { v.volume = (volume / 100) ** 2; });
-    const f = $('tv-frame'); if (f && f.contentWindow) f.contentWindow.postMessage({ lyrVolume: volume }, '*');
+    const f = $('tv-frame'); if (f && f.contentWindow) { f.contentWindow.postMessage({ lyrVolume: volume }, '*'); if (settings.tapLag != null) f.contentWindow.postMessage({ lyrLag: settings.tapLag }, '*'); }
   };
   $('vol').addEventListener('input', () => { volume = Number($('vol').value); applyVolume(); clearTimeout(volT); volT = setTimeout(async () => { settings = await window.lyr.setting('volume', volume); }, 300); });
   $('vol').addEventListener('dblclick', () => { volume = 100; applyVolume(); window.lyr.setting('volume', 100); });

@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.18.4 · Build 90 · 2026-12-05
+Lyricster · Changelog · v0.3.18.5 · Build 91 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.5 · Build 91 · 05.12.2026 22:57
+- Wunsch Housi: Latenzeinstellung in die Einstellungen. Neuer Abschnitt «TapTool» mit Reaktionsausgleich (ms, Einstellung tapLag, gilt für alle Songs) und «Latenz messen …» (gleiches Verfahren wie im TapTool: 4 Vorzähler, 8 Takte Klick mit 120 bpm, Leertaste; Mittel der Treffer bis 60 ms um den Median, Ausgabelatenz abgezogen; «Übernehmen»). Das TapTool in der App zeigt Feld und Knopf nicht mehr; es bekommt den Wert beim Laden von der App (Nachricht lyrLag) und fragt wie bisher, ob schon getippte Zeiten mitverschoben werden sollen, wenn er sich geändert hat. Als eigenständige Seite (ohne App) bleiben Feld und Knopf
+- Wunsch Housi: Claude in den Einstellungen ein- und ausschaltbar, bei der Installation aus. Einstellung "claude" (Standard false, auch bei bestehenden Einstellungen ohne Eintrag): aus = Kachel «Claude», Knopf «Claude» im Projekt, Claude-Leiste und «Claude räumt auf» verborgen, eine offene Leiste wird geschlossen; die Claude-Einstellungen (Pfad zu Claude Code) erscheinen nur, wenn Claude ein ist
+- Frage Housi «sind die Tipps aktuell?»: nicht ganz. Ergänzt bzw. umgestellt: Claude einschalten (Allgemein, Claude), Reaktionsausgleich in den Einstellungen (Text), Atmosphäre als Klappmenü mit Gruppen und allen Arten inkl. Bühnenlicht und Audiovisualizer, Augenarten, Farbe der roten Wörter, KI-Hinweis im Drehbuch (Effekte); Bilder pro Songteil und Bilder-Zeichen zu «Projekt», Song überall abspielen zu «Bedienung»
+- Getestet in der App (eigener Einstellungsordner): Claude aus beim Start (Kachel und Knopf weg), Schalter ein/aus, Einstellungen mit HUD, Darstellung, TapTool, Claude, Update und Support; «Latenz messen» öffnet mit 36 Feldern
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.5-Build91.exe (SHA-256 969ffac6…cba057); Build 90 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.4 · Build 90 · 05.12.2026 22:52
 - Housi (Bildschirmfoto Lääri Ouge): «es zeigt nicht alle Songteile an». Die Liste «Songteile und ihre Art» im Drehbuch hatte eine Höhe von 260 px mit eigener Bildlaufleiste (6 von 11 sichtbar); jetzt ganze Liste ohne Höhenbegrenzung

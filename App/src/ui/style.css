@@ -379,3 +379,9 @@ input.rotfarbe { border-radius:8px; border:1px solid rgba(255,255,255,.38); box-
 #updnote .row { margin-top:4px; } .un-open { --c:#ff2d78; } .set-upd { --c:#ff2d78; } .set-sup { --c:#f472b6; }
 html.light { --bg:#e9ebef; --panel:#f2f3f6; --line:#d3d6de; --hover:#e3e5eb; --dimmix:#c7cad4; }
 html.light button:not(:active), html.light select.sel { filter:brightness(.92) saturate(1.06); }
+/* Build 91: Claude aus = alles von Claude verborgen; Latenz messen in den Einstellungen */
+body.no-claude #pv-claude, body.no-claude #wv-claude, body.no-claude #chat, body.no-claude .ptile[data-k="claude"] { display:none !important; }
+.latgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:10px 0; }
+.latgrid > div { text-align:center; padding:6px 0; border-radius:8px; border:1px solid var(--line); font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums; }
+.latgrid > div.count { opacity:.6; } .latgrid > div.now { border-color:var(--acc); color:var(--fg); } .latgrid > div.hit { background:color-mix(in srgb, #22c55e 30%, transparent); color:var(--fg); } .latgrid > div.miss { background:color-mix(in srgb, #ef4444 25%, transparent); }
+.set-lat { --c:#60a5fa; } .set-claude { --c:#a78bfa; }
