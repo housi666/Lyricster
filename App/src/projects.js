@@ -116,7 +116,7 @@ function listRender(dir) {
   const rd = path.join(dir, 'Render'), pd = path.join(rd, 'Pruefbilder');
   const info = (d, f) => { const st = fs.statSync(path.join(d, f)); return { file: f, size: st.size, time: st.mtimeMs }; };
   let videos = [], checks = [];
-  try { videos = fs.readdirSync(rd).filter(f => /\.mp4$/i.test(f)).map(f => info(rd, f)).sort((a, b) => b.time - a.time).map(x => ({ ...x, file: 'Render/' + x.file })); } catch (_) {}
+  try { videos = fs.readdirSync(rd).filter(f => /\.(mp4|mov|webm)$/i.test(f)).map(f => info(rd, f)).sort((a, b) => b.time - a.time).map(x => ({ ...x, file: 'Render/' + x.file })); } catch (_) {}
   try { checks = fs.readdirSync(pd).filter(f => /\.png$/i.test(f)).sort().map(f => 'Render/Pruefbilder/' + f); } catch (_) {}
   return { videos, checks };
 }
@@ -172,8 +172,8 @@ function status(id) {
   const roles = {};
   for (const f of audios) roles[f] = f === audioFile ? 'master' : (ROLES.includes(saved[f]) && saved[f] !== 'master' ? saved[f] : (g => g === 'master' ? 'ignore' : g)(guessRole(f)));
   const tl = timing && Array.isArray(timing.lines) ? timing.lines : [];
-  const track = newest(path.join(dir, 'Render'), /_Textspur_.*\.mp4$/i);
-  const video = newest(path.join(dir, 'Render'), /_Video_.*\.mp4$/i);
+  const track = newest(path.join(dir, 'Render'), /_Textspur_.*\.(mp4|mov|webm)$/i);
+  const video = newest(path.join(dir, 'Render'), /_Video_.*\.(mp4|mov|webm)$/i);
   return {
     id, dir, name, nameSuggested: !e.name, hasProject: !!project, folders,
     text: text ? { file: lineFile, lines: text.lines, sections: text.sections, names: text.names, bpm: text.bpm, audio: text.audio, template: text.template } : null,

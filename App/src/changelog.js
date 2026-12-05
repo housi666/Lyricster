@@ -1,8 +1,14 @@
-// Lyricster · v0.3.19.0 · Build 96 · 2026-12-06
+// Lyricster · v0.3.19.1 · Build 97 · 2026-12-06
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.1', date: '2026-12-06', items: [
+    { type: 'neu', text: 'Render/Export: ein Knopf «Rendern …» öffnet ein Fenster mit Vorlagen (Entwurf 720p, YouTube 4K60, Social 1080p, Textspur transparent, Textspur auf Schwarz), Format (MP4 H.264, MP4 H.265, MOV ProRes 422, WebM VP9, MOV ProRes 4444 transparent), Auflösung (4K, 1440p, 1080p, 720p), Bilder pro Sekunde (60, 50, 30, 25, 24) und Qualität; die letzte Wahl bleibt gemerkt. Ersetzt die Knöpfe «Entwurf 720p», «Video 4K60» und «Textspur für Magix»' },
+    { type: 'neu', text: 'Textspur mit durchsichtigem Hintergrund (ProRes 4444): im Schnittprogramm ohne Chroma Key über das Video legen' },
+    { type: 'neu', text: 'Eigenes Logo: unter Einstellungen «Logo im Video» Housi-Logo, ein eigenes Bild (PNG, JPG oder WebP) oder kein Logo; das eigene Logo wird mit leichtem Leuchten ein- und ausgeblendet, am Anfang oder im Abspann wie im Drehbuch gewählt' },
+    { type: 'besser', text: 'Fertige Dateien: auch .mov und .webm erscheinen in der Liste und lassen sich löschen' }
+  ] },
   { version: '0.3.19.0', date: '2026-12-06', items: [
     { type: 'neu', text: 'Logo als Abspann: Beginnt der Gesang gleich am Anfang, kommen Titel und Logo nach der letzten Zeile statt über den ersten Zeilen; das Video wird dafür wenn nötig ein paar Sekunden länger (am Schluss Stille)' },
     { type: 'neu', text: 'Im Drehbuch «Logo: automatisch / am Anfang / als Abspann / aus»' },

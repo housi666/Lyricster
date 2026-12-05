@@ -1,4 +1,4 @@
-// Lyricster · v0.3.19.0 · Build 96 · 2026-12-06
+// Lyricster · v0.3.19.1 · Build 97 · 2026-12-06
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -90,10 +90,12 @@
       '<b>Zurückhaltend:</b> Lieber wenige Ebenen gleichzeitig. Mit «Prüfbilder machen» siehst du in Sekunden, wie es aussieht.'
     ],
     'Video': [
-      '<b>Prüfbilder</b> zuerst, dann <b>Entwurf 720p</b> (wenige Minuten) zum Anschauen, am Schluss <b>Video 4K60</b> mit Ton.',
+      '<b>Prüfbilder</b> zuerst, dann <b>Rendern …</b> mit der Vorlage «Entwurf 720p» (wenige Minuten) zum Anschauen, am Schluss «YouTube 4K60» mit Ton.',
+      '<b>Rendern …</b> öffnet ein Fenster: Vorlagen (Entwurf, YouTube, Social, Textspur), Format (MP4 H.264 oder H.265, MOV ProRes, WebM VP9), Auflösung (4K bis 720p), Bilder pro Sekunde und Qualität. Lyricster merkt sich deine letzte Wahl.',
+      '<b>Eigenes Logo:</b> Unter Einstellungen → «Logo im Video» wählst du Housi-Logo, ein eigenes Bild (am besten PNG mit durchsichtigem Hintergrund) oder kein Logo. Wann es kommt, steht im Drehbuch.',
       '<b>Schnitt:</b> Stille am Anfang und Ende automatisch abschneiden, Start und Ende von Hand, Ein- und Ausblenden. Das Timing bleibt unverändert.',
       '<b>KI-Hinweis:</b> Entwurf und Video mit Hintergrund tragen den Hinweis in den Metadaten. Beim Hochladen dieselbe Zeile in die Beschreibung setzen («Zeile kopieren» unter Rendern); bei YouTube das Häkchen für synthetische Inhalte nur bei realistisch wirkenden Bildern.',
-      '<b>Textspur für Magix</b> gibt es weiterhin, falls ein Song doch in Magix muss (Text auf Schwarz, immer der ganze Song).',
+      '<b>Textspur</b> fürs Schnittprogramm (Magix, DaVinci Resolve, Premiere): «Textspur transparent» (ProRes 4444, ohne Chroma Key) oder «Textspur auf Schwarz» (für Chroma Key). Immer der ganze Song, ohne Ton.',
       '<b>Nie überschrieben:</b> Fertige Dateien tragen die Build-Nummer im Namen; gibt es sie schon, kommt -2, -3 dazu. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'
     ],
     'Claude': [
@@ -164,6 +166,29 @@
     lk.placeholder = ['youtube.com/@deinname', 'instagram.com/deinname', 'spotify: Dein Name'].join(NL);
     lk.onchange = async () => { settings = await window.lyr.setting('links', lk.value.split(NL)); lk.value = (settings.links || []).join(NL); window.dispatchEvent(new CustomEvent('lyr-links')); toast((settings.links || []).length + ' Link(s) gespeichert'); };
     b.append(el('h3', 'sh', 'Meine Links'), el('p', 'dim small', 'Eine Zeile pro Link, so wie er im Video stehen soll (höchstens 10). Im Drehbuch eines Songs wählst du aus, welche im Abspann unter dem Logo erscheinen. Im Video sind sie nur Text; anklickbar machst du sie in der Beschreibung auf der Plattform.'), lk);
+    // Logo im Video (Build 97): Housi-Logo, eigenes Bild oder keines; gilt für alle Songs (im Drehbuch: wann es kommt)
+    const lgSeg = el('div', 'seg'), lgPrev = el('div', 'logo-prev'), lgInfo = el('div', 'dim small');
+    const lgPick = btn('Bild wählen …', 'set-logo', async () => { settings = await window.lyr.pickLogo(); paintLg(); });
+    [['housi', 'Housi-Logo'], ['eigen', 'Eigenes Logo'], ['aus', 'Kein Logo']].forEach(([v, n]) => {
+      const x = btn(n, 'lg-' + v, async () => {
+        if (v === 'eigen' && !settings.logoFile) { settings = await window.lyr.pickLogo(); paintLg(); return; }
+        settings = await window.lyr.setting('logo', v); paintLg();
+      });
+      x.dataset.v = v; lgSeg.append(x);
+    });
+    async function paintLg() {
+      lgSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === (settings.logo || 'housi')));
+      lgPrev.replaceChildren(); lgInfo.textContent = '';
+      if (settings.logo === 'eigen') {
+        const p = await window.lyr.logoPreview();
+        if (p) { const im = el('img'); im.src = p.url; im.alt = 'Eigenes Logo'; lgPrev.append(im); lgInfo.textContent = p.name + ' · ' + p.w + ' × ' + p.h + ' Pixel'; }
+        else lgInfo.textContent = 'Kein Bild gewählt: im Video steht dann das Housi-Logo.';
+      }
+      lgPick.hidden = settings.logo !== 'eigen';
+    }
+    const lgRow = el('div', 'row'); lgRow.append(lgSeg, lgPick);
+    b.append(el('h3', 'sh', 'Logo im Video'), el('p', 'dim small', 'Am besten ein PNG mit durchsichtigem Hintergrund, gross genug (mindestens 1000 Pixel breit). Lyricster blendet es mit einem leichten Leuchten ein und aus. Wann es kommt (am Anfang, als Abspann oder gar nicht), wählst du pro Song im Drehbuch.'), lgRow, lgPrev, lgInfo);
+    paintLg();
     // Claude (Build 91): ein- und ausschaltbar, bei der Installation aus
     const cl = btn('', 'tog set-claude', async () => { settings = await window.lyr.setting('claude', !settings.claude); paintClaude(); paintC(); });
     const paintC = () => { cl.textContent = 'Claude in der App: ' + (settings.claude ? 'ein' : 'aus'); cl.classList.toggle('on', !!settings.claude); };
