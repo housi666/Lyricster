@@ -5,7 +5,7 @@
 window.addEventListener('lyr-ready', () => {
   const { $, el, btn, openModal, closeModal, toast, show } = window.LYR_UI;
   const api = window.lyr.prj;
-  let current = null;              // offenes Projekt (Status)
+  let current = null, atmoOpen = false;   // atmoOpen: Klappmenü Atmosphäre offen              // offenes Projekt (Status)
 
   const mmss = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const mediaUrl = (id, rel, thumb) => 'lyr-media://song/' + id + '/' + rel.split('/').map(encodeURIComponent).join('/') + (thumb ? '?thumb=1' : '');
@@ -62,10 +62,12 @@ window.addEventListener('lyr-ready', () => {
   async function openProject(id) {
     show('project'); openCat(null);
     current = await call(api.open(id));
-    paint();
+    paint(); tellPlayer();
     if (current.audio && (!current.audio.measured || (!current.click && current.audios.some(f => current.roles[f] === 'click')))) measure(true);
   }
-  function refresh(st) { current = st || current; paint(); }
+  function refresh(st) { current = st || current; paint(); tellPlayer(); }
+  // Abspieler in der Kopfzeile (Build 85) wissen lassen, welcher Song offen ist
+  const tellPlayer = () => window.dispatchEvent(new CustomEvent('lyr-current', { detail: current }));
   // Anzeige eines Pfads: «@Schlüssel/…» aus einem weiteren Ordner zeigt den Ordnernamen
   function label(rel) {
     const m = /^@([0-9a-f]{6})\/(.+)$/.exec(rel || '');
@@ -242,6 +244,15 @@ window.addEventListener('lyr-ready', () => {
     const titel = field('Titel im Intro', fx.titel || s.name, 'erscheint nach dem Logo rund 5 Sekunden');
     const hook = field('Hook', fx.hook || '', 'Zeilen mit diesem Wort bekommen den Hook-Auftritt');
     const rot = field('Rote Wörter', (fx.rot || []).join(', '), 'mit Komma getrennt, z. B. Mässer, Bluet');
+    // Farbe dieser Wörter (Housi 05.12.2026): Vorgaben oder frei wählen
+    const rotF = el('input', 'rotfarbe'); rotF.type = 'color'; rotF.value = /^#[0-9a-f]{6}$/i.test(fx.rotfarbe || '') ? fx.rotfarbe : '#ff2a1a'; rotF.title = 'Farbe frei wählen';
+    const rotRow = el('span', 'rotrow');
+    for (const [c, n] of [['#ff2a1a', 'Rot'], ['#ff7a1a', 'Orange'], ['#ffd23a', 'Gelb'], ['#d4af37', 'Gold'], ['#3aff6a', 'Grün'], ['#3a8dff', 'Blau'], ['#b48cff', 'Violett'], ['#ff2d78', 'Pink'], ['#ffffff', 'Weiss']]) {
+      const b = btn('', 'rotdot', () => { rotF.value = c; paintDots(); }); b.style.setProperty('--dot', c); b.title = n; b.dataset.c = c; rotRow.append(b);
+    }
+    const paintDots = () => rotRow.querySelectorAll('.rotdot').forEach(b => b.classList.toggle('on', b.dataset.c === rotF.value.toLowerCase()));
+    rotF.addEventListener('input', paintDots); rotRow.append(rotF); paintDots();
+    rot.parentElement.insertBefore(rotRow, rot.nextSibling);
     const silben = field('Silbenzeilen im Schluss', (fx.silben || []).join(' | '), 'mit | getrennt; Bindestrich trennt Silben, z. B. so scheiss e-gal');
     const wfw = field('Wort für Wort (Screams)', Array.isArray(fx.wortfuerwort) ? fx.wortfuerwort.join(', ') : (fx.wortfuerwort === 'aus' ? 'aus' : ''), 'leer = automatisch bei lauten Zeilen · Songteile mit Komma, z. B. Breakdown, Chorus 3 · aus = nie; braucht eine Gesangsspur');
     const logo = btn(fx.logo === false ? 'Logo am Anfang: aus' : 'Logo am Anfang: ein', 'tog fx-logo', () => { logo.classList.toggle('on'); logo.firstChild.textContent = logo.classList.contains('on') ? 'Logo am Anfang: ein' : 'Logo am Anfang: aus'; });
@@ -273,8 +284,10 @@ window.addEventListener('lyr-ready', () => {
     const rowB = el('div', 'row'); rowB.append(logo, ev, mid, dep, ki);
     // Atmosphäre (Phase E2): Nebel, Glut, Asche; nur im fertigen Video mit Hintergrund
     const at = fx.atmo || {}, atRows = {};
-    const atBox = el('div', 'atmo');
-    atBox.append(el('div', 'lbl', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage, und in welchen Songteilen. Krähen, Fledermäuse, Schatten, Blitze, Glut und Augen reagieren auf Drops, Laser auf den Takt'));
+    // Klappmenü (Housi 05.12.2026): Kopfzeile zeigt, was eingeschaltet ist; offen/zu bleibt beim Speichern
+    const atBox = el('details', 'atmo'); atBox.open = atmoOpen; atBox.addEventListener('toggle', () => { atmoOpen = atBox.open; });
+    const atSum = el('summary', 'atsum'); atBox.append(atSum);
+    atBox.append(el('div', 'dim small', 'Atmosphäre (nur im Video mit Hintergrund): Stärke 0 bis 100, Lage, und in welchen Songteilen. Krähen, Fledermäuse, Schatten, Blitze, Glut und Augen reagieren auf Drops, Laser auf den Takt'));
     // Songteile zum Anklicken (Housi 29.11.2026); «ganzer Song» = keiner gewählt. Ältere Einträge wie «Chorus» wählen alle Chorus-Teile
     const partNames = [...new Set((s.text && s.text.names) || [])];
     for (const [k, name, d] of [['nebel', 'Nebel', { staerke: 50, lage: 'hinten' }], ['glut', 'Glut und Funken', { staerke: 50, lage: 'vorne' }], ['asche', 'Asche', { staerke: 40, lage: 'vorne' }],
@@ -313,8 +326,10 @@ window.addEventListener('lyr-ready', () => {
         parts.append(te); getParts = () => te.value;
       }
       parts.hidden = !o.an; atBox.append(parts);
-      atRows[k] = { on, st, lg, getParts, fb, gr };
+      atRows[k] = { on, st, lg, getParts, fb, gr, name };
     }
+    const paintSum = () => { const on = Object.values(atRows).filter(r => r.on.classList.contains('on')).map(r => r.name); atSum.replaceChildren(el('b', null, 'Atmosphäre'), el('span', 'dim small', on.length ? ' · ein: ' + on.join(', ') : ' · alle aus')); };
+    paintSum(); atBox.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('fx-at')) setTimeout(paintSum, 0); });
     box.append(grid, rowB, atBox, el('p', 'dim small', used.length
       ? 'Benutzt werden die Spuren mit der Rolle ' + used.map(r => ({ drums: 'Drums (Kick, Snare, Becken)', snare: 'Snare', effekt: 'Effekt (Drops)', gesang: 'Gesang (Glow, Wort für Wort)', bass: 'Bass (Chugs)', gitarre: 'Gitarre (Chugs, Vibration)' })[r]).join(', ') + '. Rollen stellst du unter Audio ein.'
       : 'Keine Stems mit den Rollen Drums, Snare, Effekt, Gesang, Bass oder Gitarre: die Effekte folgen dem Beat aus dem Master.'));
@@ -337,7 +352,7 @@ window.addEventListener('lyr-ready', () => {
     const row = el('div', 'row');
     row.append(btn('Drehbuch speichern', 'fx-save', async () => {
       const t = { ...(fx.teile || {}) }; for (const [k, v] of Object.entries(teile)) { if (v) t[k] = v; else delete t[k]; }
-      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false, ki: { an: ki.classList.contains('on'), text: kiTxt.value },
+      refresh(await call(api.fx(s.id, { titel: titel.value, hook: hook.value, rot: rot.value, rotfarbe: rotF.value, silben: silben.value.split('|'), logo: logo.classList.contains('on'), ereignisse: ev.classList.contains('on'), mittig: mid.classList.contains('on'), wortfuerwort: wfw.value, teile: t, tiefe: dep.classList.contains('on') ? { von: tVon.value, bis: tBis.value } : false, ki: { an: ki.classList.contains('on'), text: kiTxt.value },
         atmo: Object.fromEntries(Object.entries(atRows).map(([k, r]) => [k, { an: r.on.classList.contains('on'), staerke: r.st.value, lage: r.lg.value, teile: r.getParts(), ...(r.fb ? { farbe: r.fb.value } : {}), ...(r.gr ? { groesse: Number(r.gr.value) } : {}) }])) })));
       toast('Drehbuch gespeichert');
     }));
@@ -348,6 +363,7 @@ window.addEventListener('lyr-ready', () => {
   async function openTap(newText) {
     if (!current) return;
     const r = await call(window.lyr.tap.url(current.id, newText));
+    if (window.LYR_PLAYER) window.LYR_PLAYER.pause();   // das TapTool spielt selbst
     if (r.needText) { toast(r.hasAudio ? 'Noch kein Text' : 'Zuerst eine Audiodatei in den Ordner legen'); return; }
     $('tv-name').textContent = current.name;
     show('tap');

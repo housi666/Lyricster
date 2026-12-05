@@ -13,11 +13,13 @@
   <span class="logo word small" role="img" aria-label="Lyricster" title="Lyricster"></span>
   <button id="b-phase" class="badge" title="Was heisst das?"></button>
   <span class="grow"></span>
+  <div class="hplay" id="hp" hidden><button id="hp-toggle">▶</button><span id="hp-name"></span><input type="range" id="hp-pos" min="0" max="1000" value="0" title="Springen"><span id="hp-time">0:00 / 0:00</span></div>
   <label class="vol" title="Lautstärke für Videos und TapTool (Pfeiltasten: in 5er-Schritten)"><span id="vol-ico">Ton</span><input type="range" id="vol" min="0" max="100" step="5"><span id="vol-val"></span></label>
   <button id="b-settings">Einstellungen</button>
   <button id="b-update">Update</button>
   <button id="b-support">Support</button>
 </header>
+<audio id="lyr-audio" preload="metadata" hidden></audio>
 
 <main id="start">
   <span class="logo word" role="img" aria-label="Lyricster"></span>
@@ -106,7 +108,6 @@
         <button id="wp-line" title="Ab der Zeile mit dem Cursor abspielen (braucht getippte Zeiten)">Ab Zeile</button>
         <input type="range" id="wp-pos" min="0" max="1000" value="0">
         <span class="dim small" id="wp-time">0:00 / 0:00</span>
-        <audio id="wv-audio" preload="metadata" hidden></audio>
       </div>
       <div class="dim small" id="wp-now"></div>
       <div class="wparts" id="wv-parts"><span class="dim small">Songteil einfügen:</span></div>
@@ -146,6 +147,7 @@
 <script src="shine.js"></script>
 <script src="projects.js"></script>
 <script src="claude.js"></script>
+<script src="player.js"></script>
 <script src="write.js"></script>
 <script src="app.js"></script>
 </body>

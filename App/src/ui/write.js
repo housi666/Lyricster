@@ -1,4 +1,4 @@
-// Lyricster · v0.3.16.0 · Build 84 · 2026-12-05
+// Lyricster · v0.3.17.0 · Build 85 · 2026-12-05
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -21,7 +21,6 @@ window.addEventListener('lyr-ready', () => {
   });
   const back = () => {
     if (dirty() && !confirm('Der Text ist noch nicht gespeichert. Trotzdem zurück?')) return;
-    aud.pause();
     window.dispatchEvent(new CustomEvent('lyr-open-project', { detail: song.id }));
   };
   $('wv-back').onclick = back;
@@ -84,18 +83,17 @@ window.addEventListener('lyr-ready', () => {
   // ---------- Abspielen (Housi 05.12.2026) ----------
   // Spielt das Haupt-Audio des Songs. Mit getippten Zeiten leuchtet die aktuelle Zeile im Textblatt, und «Ab Zeile»
   // springt zur Zeile mit dem Cursor. Strg+Leertaste = Abspielen/Pause. Lautstärke wie überall oben in der Kopfzeile
-  const aud = $('wv-audio'), pos = $('wp-pos');
+  const aud = $('lyr-audio'), pos = $('wp-pos');   // derselbe Ton wie der Abspieler in der Kopfzeile (Build 85)
   const norm = t => String(t || '').trim().replace(/[’‘`´]/g, "'").toLowerCase();
   const mmss = t => !isFinite(t) ? '0:00' : Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   let timing = [], nowLine = -2, seeking = false;
-  const mediaUrl = (id, rel) => 'lyr-media://song/' + id + '/' + rel.split('/').map(encodeURIComponent).join('/');
   function setupPlay(r) {
-    aud.pause(); timing = (r.timing || []).slice().sort((a, b) => a.start - b.start); nowLine = -2;
+    timing = (r.timing || []).slice().sort((a, b) => a.start - b.start); nowLine = -2;
     const has = !!r.audio;
     for (const id of ['wp-back', 'wp-toggle', 'wp-fwd']) $(id).disabled = !has;
     pos.disabled = !has; $('wp-line').disabled = !has || !timing.length;
     $('wp-line').title = timing.length ? 'Ab der Zeile mit dem Cursor abspielen' : 'Braucht getippte Zeiten (TapTool)';
-    if (has) aud.src = mediaUrl(song.id, r.audio); else aud.removeAttribute('src');
+    if (has) window.LYR_PLAYER.load(song.id, r.audio, song.name);   // gleicher Song: Stelle und Abspielen bleiben
     $('wp-now').textContent = has ? (timing.length ? '' : 'Noch keine getippten Zeiten: es läuft nur der Ton') : 'Kein Haupt-Audio im Projekt (unter Audio die Rolle Master wählen)';
     paintPlay();
   }
@@ -142,9 +140,9 @@ window.addEventListener('lyr-ready', () => {
   pos.addEventListener('input', () => { seeking = true; if (aud.duration) $('wp-time').textContent = mmss(pos.value / 1000 * aud.duration) + ' / ' + mmss(aud.duration); });
   pos.addEventListener('change', () => { if (aud.duration) aud.currentTime = pos.value / 1000 * aud.duration; seeking = false; });
   for (const ev of ['play', 'pause', 'loadedmetadata', 'seeked', 'ended']) aud.addEventListener(ev, () => { paintPlay(); markNow(); });
-  aud.addEventListener('timeupdate', () => { if ($('write').hidden) { aud.pause(); return; } paintPlay(); markNow(); });
+  aud.addEventListener('timeupdate', () => { if ($('write').hidden) return; paintPlay(); markNow(); });   // spielt überall weiter (Build 85)
   aud.addEventListener('error', () => { if (aud.getAttribute('src')) $('wp-now').textContent = 'Audiodatei lässt sich nicht abspielen'; });
-  window.addEventListener('keydown', e => { if (!$('write').hidden && e.ctrlKey && (e.code === 'Space' || e.key === ' ')) { e.preventDefault(); toggle(); } });
+  // Strg+Leertaste: jetzt überall, im Abspieler der Kopfzeile (player.js)
 
   // ---------- Songteil einfügen (Housi 05.12.2026) ----------
   // Fügt «# Name» an der Cursorstelle ein: auf einer leeren Zeile ersetzt es diese, am Ende einer Textzeile kommt es danach,

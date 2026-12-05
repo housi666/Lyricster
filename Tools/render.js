@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.16.0 · Build 84 · 2026-12-05
+// Lyricster · Renderer · v0.3.17.0 · Build 85 · 2026-12-05
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -306,6 +306,7 @@ const disp = s => s.toUpperCase().replace(/'/g, '’');
 // <Song>_Effekte.json im Songordner legt fest, was nur für diesen Song gilt; alles andere ist die Engine.
 //   titel   Text im Intro nach dem Logo (Standard: Songname)          logo   Housis Logo am Anfang (Standard: true)
 //   hook    Wort oder Satzteil der Hook-Zeilen (Standard: Songname)    rot    Wörter, die rot leuchten (Standard: keine)
+//   rotfarbe  Farbe dieser Wörter als #rrggbb (Standard #ff2a1a, Rot)
 //   silben  Zeilen im Schluss, die Silbe für Silbe kommen («so scheiss e-gal»; Bindestrich trennt Silben)
 //   teile   Songteil-Name → Art (chorus, verse, break, clean, 2step, breakdown, schluss), z. B. { "Mimicore": "breakdown" }
 //   stufen  Intensität je Art und Nummer, z. B. { "chorus": [0.45, 0.68, 0.97] }
@@ -1035,7 +1036,10 @@ function schlussLine(l, t, f, out) {
 const hx = v => Math.round(clamp(v) * 255).toString(16).toUpperCase().padStart(2, '0');
 const alphaTag = a => `&H${hx(1 - a)}&`;
 const cs = ms => { const c = Math.round(ms / 10); const h = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60, s = Math.floor(c / 100) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
-const WHITE = '&HFFFFFF&', REDC = '&H1A2AFF&', GLOWC = '&HFFE2C4&', GLOWR = '&H1A1AE0&';
+// Farbe der «roten» Wörter (Housi 05.12.2026): Drehbuch "rotfarbe": "#rrggbb", Standard Rot wie bisher; der Glow etwas dunkler
+const ROTF = /^#[0-9a-f]{6}$/i.test(FX.rotfarbe || '') ? FX.rotfarbe : '#ff2a1a';
+const ROTG = '#' + [1, 3, 5].map(i => Math.round(parseInt(ROTF.slice(i, i + 2), 16) * 0.88).toString(16).padStart(2, '0')).join('');
+const WHITE = '&HFFFFFF&', REDC = assCol(ROTF), GLOWC = '&HFFE2C4&', GLOWR = assCol(ROTG);
 const r1 = v => Math.round(v * 10) / 10;
 const bgr = (r, g, b) => `&H${[b, g, r].map(v => Math.round(clamp(v / 255) * 255).toString(16).toUpperCase().padStart(2, '0')).join('')}&`;
 

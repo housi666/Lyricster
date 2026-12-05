@@ -326,3 +326,17 @@ html:not(.light) .ptile { background:linear-gradient(180deg, color-mix(in srgb, 
 #wp-pos { flex:1; min-width:120px; accent-color:var(--acc); } #wp-time { font-variant-numeric:tabular-nums; min-width:84px; text-align:right; }
 #wp-now { min-height:16px; } #wp-now b { color:var(--acc); }
 .sh-st div.now { background:#ffe58a; border-radius:3px; margin-left:-4px; padding-left:4px; }
+/* Farbe der roten Wörter und Klappmenü Atmosphäre (Build 85) */
+.rotrow { display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:4px; }
+.rotdot { width:20px; height:20px; min-width:0; padding:0; border-radius:50%; background:var(--dot) !important; border:2px solid var(--line); box-shadow:none; }
+.rotdot.on { border-color:var(--fg); outline:2px solid var(--acc); outline-offset:1px; }
+input.rotfarbe { width:30px; height:24px; padding:0; border:1px solid var(--line); border-radius:6px; background:none; cursor:pointer; }
+details.atmo > summary.atsum { cursor:pointer; padding:2px 0; list-style:revert; } details.atmo[open] > summary.atsum { margin-bottom:6px; }
+/* Abspieler in der Kopfzeile (Build 85) */
+.hplay { display:inline-flex; align-items:center; gap:8px; padding:3px 10px 3px 4px; border:1px solid var(--line); border-radius:12px; color:var(--soft); font-size:12px; flex-shrink:1; min-width:0; }
+.hplay[hidden] { display:none; }
+#hp-toggle { --c:#2ee66b; width:30px; height:26px; padding:0; border-radius:9px; font-size:12px; }
+#hp-name { max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg); font-weight:600; }
+#hp-pos { width:90px; accent-color:var(--acc); } #hp-time { font-variant-numeric:tabular-nums; min-width:70px; }
+@media (max-width:1320px) { #hp-name { display:none; } }
+@media (max-width:1180px) { #hp-time { display:none; } #hp-pos { width:70px; } }
