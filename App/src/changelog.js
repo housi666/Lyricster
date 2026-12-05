@@ -1,8 +1,11 @@
-// Lyricster · v0.3.18.2 · Build 88 · 2026-12-05
+// Lyricster · v0.3.18.3 · Build 89 · 2026-12-05
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.18.3', date: '2026-12-05', items: [
+    { type: 'besser', text: 'Alles im Glas-Look: Auswahlfelder sind Glasknöpfe in der Farbe des Bereichs (mit Glanz und Lichtstreifen), Eingabefelder, Lautstärke und Abspieler oben sind Glas' }
+  ] },
   { version: '0.3.18.2', date: '2026-12-05', items: [
     { type: 'neu', text: 'Bilder zeigen, wo sie verwendet werden: ✓ = in diesem Projekt (Hintergrund, Tiefenkarte oder Songteil), ↗ = in einem anderen Projekt, auch als Kopie; der Hinweis beim Darüberfahren nennt wofür bzw. welches Projekt' }
   ] },

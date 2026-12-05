@@ -1,4 +1,4 @@
-// Lyricster · v0.3.18.2 · Build 88 · 2026-12-05
+// Lyricster · v0.3.18.3 · Build 89 · 2026-12-05
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
