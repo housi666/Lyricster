@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.18.2 · Build 88 · 2026-12-05
+Lyricster · Changelog · v0.3.18.3 · Build 89 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.3 · Build 89 · 05.12.2026 21:45
+- Wunsch Housi: «alles so Glas-Buttons». Die Knöpfe waren schon Glas; jetzt auch die Auswahlfelder (select.sel): Fläche in der Farbe des Bereichs (z. B. Violett im Drehbuch, aufgehellt), Glanz oben, Schatten wie die Knöpfe, gemeinsamer Lichtstreifen (gleiches --shp wie shine.js), eigener Pfeil; die Liste beim Aufklappen bleibt dunkel bzw. hell und lesbar
+- Eingabefelder (.inp, auch Textfeld im Editor und Claude-Eingabe): dunkles Glas mit leichtem Glanz und Innenschatten, im hellen Modus helles Glas; Fokus mit goldenem Schein. Lautstärke und Abspieler in der Kopfzeile, Segmentknöpfe und das freie Farbfeld der roten Wörter ebenfalls mit Glas-Rand. Ruhemodus (weniger Bewegung): ohne Lichtstreifen
+- Getestet in der App, dunkel und hell (eigener Einstellungsordner, Kopie)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.3-Build89.exe (SHA-256 18c49bc4…a55bd5); Build 88 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.2 · Build 88 · 05.12.2026 21:39
 - Wunsch Housi: in der Bilderanzeige ein Zeichen, wenn ein Bild schon in diesem Projekt verwendet wird, und ein zweites, wenn es in einem anderen Projekt verwendet wurde. Grünes ✓ oben rechts im Bild = in diesem Projekt (Hintergrund, Tiefenkarte, Hintergrund/Tiefenkarte eines Songteils; Hinweis nennt wofür). Blaues ↗ = in einem anderen Projekt der Liste verwendet (Hinweis nennt Projekt und Rolle)

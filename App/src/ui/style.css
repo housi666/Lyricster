@@ -346,3 +346,28 @@ details.atmo > summary.atsum { cursor:pointer; padding:2px 0; list-style:revert;
 .thumb { position:relative; } .imarks { position:absolute; top:6px; right:6px; display:flex; gap:4px; }
 .imark { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:14px; font-weight:700; color:#fff; box-shadow:0 1px 4px rgba(0,0,0,.6); cursor:help; }
 .imark.here { background:#1f9d55; } .imark.other { background:#3a6dff; }
+/* Glas überall (Housi 05.12.2026, Build 89): Auswahlen sind Glasknöpfe wie die Knöpfe (Farbe des Bereichs, Glanz, gemeinsamer
+   Lichtstreifen, Pfeil); Eingabefelder und die Kästchen in der Kopfzeile sind dunkles bzw. helles Glas */
+select.sel { --c:color-mix(in srgb, var(--sec, #9aa0b4) 62%, #d8dbe6); -webkit-appearance:none; appearance:none; cursor:pointer;
+  font:inherit; font-weight:600; font-size:13px; color:#0b0d12; padding:7px 34px 7px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.38);
+  background-color:var(--c);
+  background-image:linear-gradient(120deg, transparent 46%, rgba(255,255,255,.5) 50%, transparent 54%), linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0) 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230b0d12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-attachment:fixed, scroll, scroll; background-repeat:no-repeat; background-size:1200px 100vh, 100% 100%, 12px 8px;
+  background-position:var(--shp, -2400px) 0, 0 0, right 12px center;
+  box-shadow:inset 0 -4px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.45), 0 1px 3px rgba(0,0,0,.45); }
+html.calm select.sel { background-image:none, linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0) 55%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230b0d12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+select.sel:hover { filter:brightness(1.06); } select.sel:active { filter:brightness(.88); }
+select.sel:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+select.sel option { background:var(--panel); color:var(--fg); font-weight:500; }
+select.sel.small-sel { padding:5px 30px 5px 12px; background-position:var(--shp, -2400px) 0, 0 0, right 10px center; }
+.inp { border-radius:12px; border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 45%), color-mix(in srgb, var(--sec, #000) 6%, var(--bg));
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07); }
+html.light .inp { border-color:rgba(0,0,0,.12); background:linear-gradient(180deg, rgba(255,255,255,1), rgba(240,241,246,1)); box-shadow:inset 0 2px 5px rgba(0,0,0,.08), 0 1px 0 rgba(255,255,255,.9); }
+.inp:focus { border-color:var(--acc); box-shadow:inset 0 2px 6px rgba(0,0,0,.45), 0 0 0 2px color-mix(in srgb, var(--acc) 35%, transparent); }
+.vol, .hplay { border-color:rgba(255,255,255,.12); background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 55%), rgba(0,0,0,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), inset 0 -3px 6px rgba(0,0,0,.25), 0 1px 3px rgba(0,0,0,.35); }
+html.light .vol, html.light .hplay { border-color:rgba(0,0,0,.1); background:linear-gradient(180deg, #fff, #eef0f5); box-shadow:inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.12); }
+.seg button { box-shadow:inset 0 -3px 6px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.35); }
+input.rotfarbe { border-radius:8px; border:1px solid rgba(255,255,255,.38); box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 1px 3px rgba(0,0,0,.45); }
