@@ -1,5 +1,13 @@
-Lyricster · Changelog · v0.3.18.3 · Build 89 · 2026-12-05
+Lyricster · Changelog · v0.3.18.4 · Build 90 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.4 · Build 90 · 05.12.2026 22:52
+- Housi (Bildschirmfoto Lääri Ouge): «es zeigt nicht alle Songteile an». Die Liste «Songteile und ihre Art» im Drehbuch hatte eine Höhe von 260 px mit eigener Bildlaufleiste (6 von 11 sichtbar); jetzt ganze Liste ohne Höhenbegrenzung
+- Wunsch Housi: helle Seiten etwas grauer, Knöpfe etwas dunkler als der Hintergrund. Heller Modus: Hintergrund #e9ebef (vorher #fafafb), Flächen #f2f3f6 (vorher weiss), Linien und gedämpfte Knöpfe dunkler; Knöpfe und Auswahlen im hellen Modus 8 % dunkler (Helligkeit 0,92)
+- Wunsch Housi: Update und Support nur in den Einstellungen. Knöpfe Update und Support aus der Kopfzeile entfernt; Einstellungen haben einen Abschnitt «Update und Support» mit Stand der Suche, «Update …» und «Support & Social Media …» (gleiche Fenster wie vorher)
+- Wunsch Housi: beim Start eine Benachrichtigung, wenn ein neues Update gefunden wurde. Meldung unten rechts «Update verfügbar» mit Version, «Später» und «Ansehen» (öffnet das Update-Fenster); der Knopf Einstellungen bekommt einen roten Punkt, solange ein Update bereitsteht. Gesucht wird beim Start nur mit eingeschalteten automatischen Updates (Regelwerk P29: Standard aus, nie automatisch herunterladen oder installieren)
+- Getestet in der App (eigener Einstellungsordner): Meldung und Punkt mit vorübergehend tieferer Versionsnummer (danach zurückgesetzt), Einstellungen mit den neuen Knöpfen, heller Modus, Drehbuch mit allen 10 Songteilen von Scheissegal
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.4-Build90.exe (SHA-256 e4909448…76c25a); Build 89 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.3 · Build 89 · 05.12.2026 21:45
 - Wunsch Housi: «alles so Glas-Buttons». Die Knöpfe waren schon Glas; jetzt auch die Auswahlfelder (select.sel): Fläche in der Farbe des Bereichs (z. B. Violett im Drehbuch, aufgehellt), Glanz oben, Schatten wie die Knöpfe, gemeinsamer Lichtstreifen (gleiches --shp wie shine.js), eigener Pfeil; die Liste beim Aufklappen bleibt dunkel bzw. hell und lesbar

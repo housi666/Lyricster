@@ -371,3 +371,11 @@ html.light .inp { border-color:rgba(0,0,0,.12); background:linear-gradient(180de
 html.light .vol, html.light .hplay { border-color:rgba(0,0,0,.1); background:linear-gradient(180deg, #fff, #eef0f5); box-shadow:inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.12); }
 .seg button { box-shadow:inset 0 -3px 6px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.35); }
 input.rotfarbe { border-radius:8px; border:1px solid rgba(255,255,255,.38); box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 1px 3px rgba(0,0,0,.45); }
+/* Build 90: Songteile im Drehbuch ganz zeigen; Update-Hinweis; heller Modus etwas grauer, Knöpfe etwas dunkler als der Grund */
+.fx-teile { max-height:none; overflow:visible; }
+.upddot { position:absolute; top:3px; right:5px; width:9px; height:9px; border-radius:50%; background:#ff2d78; box-shadow:0 0 0 2px rgba(255,255,255,.85); z-index:3; pointer-events:none; }
+#updnote { position:fixed; right:18px; bottom:18px; z-index:20; width:320px; padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.14); color:var(--fg);
+  background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 50%), var(--panel); box-shadow:0 10px 30px rgba(0,0,0,.5); display:flex; flex-direction:column; gap:6px; }
+#updnote .row { margin-top:4px; } .un-open { --c:#ff2d78; } .set-upd { --c:#ff2d78; } .set-sup { --c:#f472b6; }
+html.light { --bg:#e9ebef; --panel:#f2f3f6; --line:#d3d6de; --hover:#e3e5eb; --dimmix:#c7cad4; }
+html.light button:not(:active), html.light select.sel { filter:brightness(.92) saturate(1.06); }
