@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.18.0 · Build 86 · 2026-12-05
+Lyricster · Changelog · v0.3.18.1 · Build 87 · 2026-12-05
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.18.1 · Build 87 · 05.12.2026 21:35
+- Wunsch Housi: Hintergründe verschieden definieren, gewählt: pro Songteil ein Bild. Im Projekt (_Projekt.json "bgParts": {Teil: {bg, depth}}) unter Bilder → «Hintergrund pro Songteil»: je Songteil ein Bild und eine Tiefenkarte (Lyricster schlägt eine passende vor, wenn der Dateiname dazu passt); ohne Auswahl gilt der Hintergrund oben
+- Renderer: --bgteile (JSON Teil → Pfade; genauer Name, sonst Wortanfang wie bei der Atmosphäre). Der Song wird in Abschnitte geteilt, Wechsel 0,8 s vor der ersten Zeile des Songteils, 1 s Überblendung; gleiche Bilder hintereinander bleiben ein Abschnitt. Jeder Abschnitt ist eine eigene Ebene mit Zeitfenster (trim + fade mit Alpha, overlay eof_action=pass), Hintergrund und Vordergrund blenden gleichzeitig über. Ein Bild ohne Tiefenkarte hat keinen Vordergrund. Die Tiefe gilt auch, wenn nur ein Songteil-Bild eine Tiefenkarte hat. Ebenen-Dateien heissen hintergrund_2_…, vordergrund_2_… usw.
+- Getestet: Prüfbilder einer Kopie von Scheissegal mit «Verse» = blau gefärbtes Bild (vor, während und nach den Wechseln bei 0:43 und 1:01: Überblendung sauber, Bäume der Tiefenkarte bleiben vor dem Text); Entwurf 720p in Stücken ohne Fehler; App: Auswahl pro Songteil gespeichert und wieder angezeigt (eigener Einstellungsordner, Kopie)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.18.1-Build87.exe (SHA-256 8b8b9b0f…3386ff); Build 86 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.18.0 · Build 86 · 05.12.2026 21:23
 - Wunsch Housi: verschiedene Augen, drei Stück, einzeln oder mehrere. Drehbuch atmo.augen "arten" (raubtier, daemon, spinne; gemischt, jedes Paar zufällig eine der gewählten Arten) und "anzahl" ("mehrere" wie bisher oder "einzeln": immer nur ein Paar, dann eine Pause). Raubtier = bisherige Mandelaugen mit Schlitzpupille. Dämon: runde Glut ohne Pupille, weissglühender Kern, stärker schräg, Glow flackert. Spinne: acht kleine Augen in zwei Reihen mit Glanzpunkt, gehen nacheinander an

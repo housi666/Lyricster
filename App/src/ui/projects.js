@@ -224,6 +224,31 @@ window.addEventListener('lyr-ready', () => {
       card.append(img, el('div', 'tname', label(rel)), roles);
       im.append(card);
     }
+    // Hintergrund pro Songteil (Build 87): pro Teil ein anderes Bild (mit eigener Tiefenkarte), weich überblendet
+    const bp = $('pv-bgparts'); bp.replaceChildren();
+    const teilNamen = [...new Set((s.text && s.text.names) || [])];
+    if (s.background && teilNamen.length && s.images.length > 1) {
+      bp.append(el('div', 'lbl', 'Hintergrund pro Songteil'), el('div', 'dim small', 'Ohne Auswahl gilt der Hintergrund oben. Beim Wechsel blendet das Bild in einer Sekunde über, kurz bevor der Songteil beginnt. Jedes Bild kann eine eigene Tiefenkarte haben.'));
+      const isDepth = f => /depth|tiefe/i.test(f);
+      const guessDepth = f => { const base = f.split('/').pop().replace(/.[^.]+$/, '').replace(/[_ -]*(hintergrund|background|bg)$/i, '').toLowerCase(); return s.images.find(x => isDepth(x) && x.split('/').pop().toLowerCase().startsWith(base)) || null; };
+      const ul = el('ul', 'rlist bgparts');
+      for (const n of teilNamen) {
+        const cur = (s.bgParts || {})[n] || {}, li = el('li');
+        const sb = el('select', 'sel small-sel'); sb.title = 'Bild für ' + n;
+        const o0 = el('option', null, 'wie oben (' + label(s.background).split(/[/›]/).pop().trim() + ')'); o0.value = ''; sb.append(o0);
+        for (const f of s.images.filter(x => !isDepth(x))) { const o = el('option', null, label(f)); o.value = f; sb.append(o); }
+        sb.value = cur.bg || '';
+        const sd = el('select', 'sel small-sel'); sd.title = 'Tiefenkarte für dieses Bild';
+        const d0 = el('option', null, 'ohne Tiefenkarte'); d0.value = ''; sd.append(d0);
+        for (const f of s.images) { const o = el('option', null, label(f)); o.value = f; sd.append(o); }
+        sd.value = cur.depth || ''; sd.hidden = !cur.bg;
+        const save = async () => refresh(await call(api.bgPart(s.id, n, sb.value || null, sb.value ? (sd.value || null) : null)));
+        sb.onchange = () => { if (sb.value && !sd.value) sd.value = guessDepth(sb.value) || ''; save(); };
+        sd.onchange = save;
+        li.append(el('span', 'grow', n), sb, sd); ul.append(li);
+      }
+      bp.append(ul);
+    }
     // Videos
     const v = $('pv-videos'); v.replaceChildren();
     if (!s.videos.length) v.append(el('p', 'dim', 'Noch keine Videos.'));

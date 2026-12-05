@@ -186,6 +186,8 @@ function status(id) {
     click: project && project.click && project.click.file && audios.includes(project.click.file) && roles[project.click.file] === 'click' ? project.click : null,
     background: project && project.background && images.includes(project.background) ? project.background : null,
     depthMap: project && project.depthMap && images.includes(project.depthMap) ? project.depthMap : null,
+    // Hintergrund pro Songteil (Build 87): {Teil: {bg, depth}}; nur Bilder, die es noch gibt
+    bgParts: Object.fromEntries(Object.entries((project && project.bgParts) || {}).filter(([, v]) => v && images.includes(v.bg)).map(([k, v]) => [k, { bg: v.bg, depth: v.depth && images.includes(v.depth) ? v.depth : null }])),
     track: track && track.file, video: video && video.file, ...(r => ({ renders: r.videos, checks: r.checks }))(listRender(dir)),
     truncated: files.length >= MAX_FILES
   };
@@ -395,6 +397,16 @@ function setRole(id, role, rel, APP) {
   }
   return status(id);
 }
+// Hintergrund pro Songteil (Build 87): bg leer = Standard-Hintergrund für diesen Teil
+function setBgPart(id, teil, bg, depth, APP) {
+  const st = status(id); if (!st || st.missing) throw new Error('Projekt nicht gefunden');
+  const t = String(teil || '').trim().slice(0, 60); if (!t) throw new Error('Songteil fehlt');
+  if (bg && !st.images.includes(bg)) throw new Error('Bild nicht im Projekt');
+  if (depth && !st.images.includes(depth)) throw new Error('Tiefenkarte nicht im Projekt');
+  const next = { ...st.bgParts }; if (bg) next[t] = { bg, depth: depth || null }; else delete next[t];
+  writeProject(id, { bgParts: next }, APP);
+  return status(id);
+}
 // Rolle einer Audiodatei: «master» macht sie zum Haupt-Audio (die alte bekommt wieder ihre erratene Rolle)
 function setAudioRole(id, rel, role, APP) {
   const st = status(id); if (!st || st.missing) throw new Error('Projekt nicht gefunden');
@@ -550,7 +562,11 @@ function stemPaths(id) {
 }
 function clickRel(st) { return st.audios.find(f => st.roles[f] === 'click') || null; }
 // Phase E: Hintergrund und Tiefenkarte mit vollem Pfad (für den Renderer)
-function layerPaths(id) { const st = status(id); if (!st || st.missing || !st.background) return {}; return { bg: mediaPath(id, st.background), depth: st.depthMap ? mediaPath(id, st.depthMap) : null }; }
+function layerPaths(id) {
+  const st = status(id); if (!st || st.missing || !st.background) return {};
+  const parts = Object.entries(st.bgParts || {}).map(([k, v]) => [k, { bg: mediaPath(id, v.bg), depth: v.depth ? mediaPath(id, v.depth) : null }]);
+  return { bg: mediaPath(id, st.background), depth: st.depthMap ? mediaPath(id, st.depthMap) : null, ...(parts.length ? { bgParts: Object.fromEntries(parts) } : {}) };
+}
 function clickPath(id) { const st = status(id); const c = st && !st.missing ? clickRel(st) : null; return c ? mediaPath(id, c) : null; }
 function setBpm(id, bpm, APP) {
   const st = status(id), v = Math.round(Number(bpm));
@@ -565,5 +581,5 @@ function mediaPath(id, rel) { const e = entry(id); return e && resolveRel(e, rel
 function audioPath(id) { const s = status(id); return s && s.audio ? mediaPath(id, s.audio.file) : null; }
 function extraDirs(id) { const e = entry(id); return e ? (e.extra || []).map(x => x.dir) : []; }
 
-module.exports = { importTargets, readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setAudioRole, setBpm,
+module.exports = { importTargets, readLineText, saveLineText, layerPaths, stemPaths, setFx, FX_KINDS, clickPath, setup, list, status, add, remove, relink, migrate, fixNames, setName, setTextFile, textPath, addFolder, removeFolder, open, setRole, setBgPart, setAudioRole, setBpm,
   importFiles, analyse, mediaPath, audioPath, extraDirs, dirOf, nameOf: id => { const e = entry(id); return e ? nameOf(e) : null; }, ROLES, EXT, kindOf };
