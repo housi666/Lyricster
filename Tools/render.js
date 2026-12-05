@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.19.0 · Build 96 · 2026-12-06
+// Lyricster · Renderer · v0.3.19.1 · Build 97 · 2026-12-06
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -30,7 +30,7 @@ const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth', 'bgteile'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth', 'bgteile', 'logo', 'res', 'fps', 'codec', 'qualitaet'].map(n => opt(n)).filter(v => typeof v === 'string'));
 // Phase E: fertiges Video mit Hintergrund (echte Transparenz statt Chroma Key) und Tiefenkarte (Text hinter dem Vordergrund)
 const BG_FILE = typeof opt('bg') === 'string' && fs.existsSync(opt('bg')) ? path.resolve(opt('bg')) : null;
 const DEPTH_FILE = BG_FILE && typeof opt('depth') === 'string' && fs.existsSync(opt('depth')) ? path.resolve(opt('depth')) : null;
@@ -1051,32 +1051,41 @@ function itemsAt(t, f) {
 
 // Intro: zuerst Housis Logo, danach der Titel als flackernde Neonröhre (kurz)
 const LOGO_FILE = path.join(__dirname, 'logo', 'Housi Logo Weiss.svg');
-const LOGO = FX.logo !== false && fs.existsSync(LOGO_FILE) ? require('./svg2ass.js').svgToAss(LOGO_FILE, 1900) : null;
+// Eigenes Logo (Build 97): --logo <Bild> (PNG, JPG oder WebP, am besten mit transparentem Hintergrund) statt Housis Logo,
+// --logo aus = ohne Logo. Ein Bild-Logo kommt als Ebene ins Video (weich ein- und ausgeblendet, mit Schein); Housis Logo ist eine
+// Vektor-Zeichnung in der Textspur (flackert an, glitcht weg)
+const LOGO_ARG = typeof opt('logo') === 'string' ? opt('logo') : null;
+const LOGO_PNG = FX.logo !== false && LOGO_ARG && LOGO_ARG !== 'aus' && /.(png|jpe?g|webp)$/i.test(LOGO_ARG) && fs.existsSync(LOGO_ARG) ? path.resolve(LOGO_ARG) : null;
+const LOGO = FX.logo !== false && !LOGO_PNG && LOGO_ARG !== 'aus' && fs.existsSync(LOGO_FILE) ? require('./svg2ass.js').svgToAss(LOGO_FILE, 1900) : null;
+const HAS_LOGO = !!(LOGO || LOGO_PNG);
+if (LOGO_ARG && LOGO_ARG !== 'aus' && !LOGO_PNG && FX.logo !== false) console.log('Eigenes Logo nicht gefunden oder kein Bild (PNG, JPG, WebP): ' + LOGO_ARG);
 // Logo am Anfang oder als Abspann (Build 96, Housi 06.12.2026): Drehbuch "logo": true (automatisch) | "anfang" | "ende" | false.
 // Automatisch: Beginnt der Gesang vor 7 s, ist vorne kein Platz (Logo 0,5 bis 6 s) und Logo und Titel kommen nach der letzten
 // Zeile als Abspann: Titel 1,6 s, dann das Logo 4,2 s. Reicht der Song danach nicht, wird das Video verlängert (Ton: Stille)
 const FIRST = LINES[0] ? LINES[0].start : 13, LASTL = LINES[LINES.length - 1], LASTE = LASTL ? LASTL.end : 0;
-const LOGO_MODE = FX.logo === false ? "aus" : FX.logo === "anfang" || FX.logo === "ende" ? FX.logo : FIRST >= 7 ? "anfang" : "ende";
+const LOGO_MODE = !HAS_LOGO ? "aus" : FX.logo === "anfang" || FX.logo === "ende" ? FX.logo : FIRST >= 7 ? "anfang" : "ende";
 const LOGO_T = { from: 0.5, to: 6.0 };
 const TITLE = { from: Math.min(8.4, Math.max(1, FIRST - 5)), to: Math.max(2, FIRST - 0.12) };
-const TITLE_START = !(LOGO_MODE === "ende" && FIRST < 2.5);         // Titel vorne nur, wenn er nicht in den Gesang fällt
+const TITLE_END = FIRST < 2.5, TITLE_START = !TITLE_END;              // Titel vorne nur, wenn er nicht in den Gesang fällt, sonst im Abspann
 // Links im Abspann (Build 96, Housi: «funktioniert nur optisch»): Drehbuch "links": ["youtube.com/@…", …], höchstens 4 Zeilen
 // unter dem Logo; das Logo rückt dafür nach oben und wird kleiner. Ohne Logo im Abspann stehen die Links allein da
 const LINKS = (Array.isArray(FX.links) ? FX.links : []).map(x => String(x).trim()).filter(Boolean).slice(0, 4);
-const ABS = LASTL && (LOGO_MODE === "ende" || LINKS.length) ? (() => {
+const ABS = LASTL && (LOGO_MODE === "ende" || LINKS.length || TITLE_END) ? (() => {
   const from = LASTE + (LASTL.kind === "schluss" ? 3.0 : 1.0);       // nach dem Zerfallen der letzten Zeile
-  const withLogo = LOGO_MODE === "ende" && !!LOGO;
-  const t = LOGO_MODE === "ende" && !TITLE_START ? { from, to: from + 1.6 } : null;
+  const withLogo = LOGO_MODE === "ende";
+  const t = TITLE_END ? { from, to: from + 1.6 } : null;
   const s = t ? t.to - 0.2 : from;
   const lg = withLogo ? { from: s, to: s + (LINKS.length ? 6.2 : 4.2), links: LINKS.length > 0 } : null;
   const ln = LINKS.length ? { from: withLogo ? s + 1.8 : s, to: withLogo ? lg.to : s + 4.2 } : null;
-  return { title: t, logo: lg, links: ln, end: (lg ? lg.to : ln.to) + 0.5 };
+  return { title: t, logo: lg, links: ln, end: (lg ? lg.to : ln ? ln.to : t.to) + 0.5 };
 })() : null;
+// Bild-Logo: Zeitfenster (am Anfang oder im Abspann)
+const LOGO_WIN = LOGO_PNG ? (LOGO_MODE === "anfang" ? LOGO_T : ABS && ABS.logo) || null : null;
 // Ende der Zeitachse: Song oder Abspann, was später kommt
 const TLEND = ABS ? Math.max(DUR, ABS.end) : DUR;
 function intro(t, f, out) {
   if (LOGO && LOGO_MODE === "anfang") logoAt(LOGO_T, t, f, out);
-  if (ABS) { if (ABS.logo) logoAt(ABS.logo, t, f, out); if (ABS.title) titleAt(ABS.title, t, f, out); if (ABS.links) linksAt(ABS.links, t, f, out); }
+  if (ABS) { if (ABS.logo && LOGO) logoAt(ABS.logo, t, f, out); if (ABS.title) titleAt(ABS.title, t, f, out); if (ABS.links) linksAt(ABS.links, t, f, out); }
   if (TITLE_START) titleAt(TITLE, t, f, out);
 }
 function logoAt(W0, t, f, out) {
@@ -1401,6 +1410,31 @@ function runPar(ff, jobs, cwd, label, total) {
 // Schriften relativ zum Render-Ordner; liegt der Song auf einem anderen Laufwerk, absolut mit maskiertem Doppelpunkt
 const fontsRel = (() => { const r = path.relative(OUT_DIR, path.join(__dirname, 'fonts')).replace(/\\/g, '/'); return path.isAbsolute(r) ? "'" + r.replace(':', '\\:') + "'" : r; })();
 const subF = assName => `subtitles=${assName}:fontsdir=${fontsRel}`;
+// Bild-Logo als Ebene (Build 97): src = Eingang samt Zeitversatz (mit Komma am Ende), cur = bisheriges Bild, out = neuer Name
+let LOGO_DIM = null;
+function logoPng(src, cur, out, w, h) {
+  if (!LOGO_DIM) { const r = spawnSync(findFfmpeg(), ['-hide_banner', '-i', LOGO_PNG], { encoding: 'utf8' }); const m = /, (\d+)x(\d+)/.exec(String(r.stderr || '').split(/\r?\n/).find(l => /Video:/.test(l)) || ''); LOGO_DIM = m ? [Number(m[1]), Number(m[2])] : [1000, 600]; }
+  const W0 = LOGO_WIN, [iw, ih] = LOGO_DIM, s = Math.min(0.5 * w / iw, 0.42 * h / ih) * (W0.links ? 0.6 : 1);
+  const lw = Math.max(2, Math.round(iw * s / 2) * 2), lh = Math.max(2, Math.round(ih * s / 2) * 2);
+  const x = Math.round((w - lw) / 2), y = Math.round((W0.links ? CY - 360 : CY) / H * h - lh / 2), sg = Math.max(2, w * 0.004).toFixed(1);
+  return `${src}scale=${lw}:${lh}:flags=lanczos,format=rgba,fade=t=in:st=${W0.from.toFixed(3)}:d=0.9:alpha=1,fade=t=out:st=${(W0.to - 0.45).toFixed(3)}:d=0.45:alpha=1,split[${out}a][${out}b];` +
+    `[${out}b]gblur=sigma=${sg}[${out}g];[${cur}][${out}g]overlay=x=${x}:y=${y}:format=rgb[${out}c];[${out}c][${out}a]overlay=x=${x}:y=${y}:format=rgb[${out}]`;
+}
+// Ohne Hintergrund (Textspur, Video auf Schwarz): gleiche Schnittstelle wie layers(); alpha = durchsichtig statt Schwarz (ProRes 4444)
+function plainLayers(w, h, alpha) {
+  const files = LOGO_WIN ? [LOGO_PNG] : [];
+  return {
+    count: files.length,
+    inputs: fps => files.flatMap(x => ['-framerate', String(fps), '-i', x]),
+    graph: (pre, assName, post, fps, dur) => {
+      const g = [`color=c=black${alpha ? '@0.0' : ''}:s=${w}x${h}:r=${fps}:d=${dur.toFixed(3)},format=${alpha ? 'rgba' : 'rgb24'},${pre}${subF(assName)}${alpha ? ':alpha=1' : ''}[t]`];
+      let cur = 't';
+      if (files.length) { g.push(logoPng(`[0:v]loop=loop=-1:size=1:start=0,setpts=N,trim=duration=${dur.toFixed(3)},${pre}`, cur, 'lo', w, h)); cur = 'lo'; }
+      g.push(`[${cur}]null${post}`);
+      return g.join(';');
+    }
+  };
+}
 const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
 // ---------- Ebenen für das fertige Video (Phase E) ----------
@@ -1469,6 +1503,7 @@ async function layers(ff, w, h) {
       await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=640x360:d=0.04', '-vf', `format=gray,geq=lum='255*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
     fogIdx = files.length; files.push(tile, wgt);
   }
+  const logoIdx = LOGO_WIN ? files.push(LOGO_PNG) - 1 : -1;   // eigenes Bild-Logo (Build 97)
   const win = (s, i) => (i > 0 ? `trim=start=${s.a.toFixed(3)}` : 'trim=start=0') + (i < segs.length - 1 ? `:end=${(s.b + BG_FD).toFixed(3)}` : '') + ',';
   const fadeIn = (s, i) => i > 0 ? `fade=t=in:st=${s.a.toFixed(3)}:d=${BG_FD}:alpha=1,` : '';
   const fadeOut = (s, i) => i < segs.length - 1 ? `fade=t=out:st=${s.b.toFixed(3)}:d=${BG_FD}:alpha=1,` : '';
@@ -1493,6 +1528,7 @@ async function layers(ff, w, h) {
       }
       g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}${ATMO_ASS.mitte ? ',' + subF(ATMO_ASS.mitte) : ''}[t]`); cur = 't';
       if (N && N.lage === 'mitte') { g.push(`[${cur}][fog]overlay=format=rgb[tm]`); cur = 'tm'; }
+      if (logoIdx >= 0) { g.push(logoPng(I(logoIdx) + pre, cur, 'lo', w, h)); cur = 'lo'; }
       // Vordergründe: ein Abschnitt allein wie bisher; mehrere blenden im Zeitfenster ein und aus
       segs.forEach((s, i) => {
         if (s.fgIn < 0) return;
@@ -1570,7 +1606,7 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
-    const L = withBg ? await layers(ff, W, H) : null;
+    const L = withBg ? await layers(ff, W, H) : plainLayers(W, H, false);
     for (const s of String(frames).split(',').map(Number)) {
       const f = Math.round(s * FPS), T = (f / FPS).toFixed(4), name = `bild_${s.toFixed(2).padStart(7, '0')}.png`;
       const out = path.relative(OUT_DIR, path.join(dir, name));
@@ -1582,90 +1618,97 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   // Build-Nummer im Namen: alte Fassungen bleiben unberührt (auch wenn sie gerade in Magix offen sind).
   // Gibt es die Datei schon, kommt -2, -3 … dazu: es wird nie etwas überschrieben
   const BUILD = typeof opt('build') === 'string' ? opt('build').replace(/[^A-Za-z0-9-]/g, '') : 'B22';
-  // Entwurf (Housi 2026-11-29): schnell zum Anschauen, 720p mit 30 Bildern pro Sekunde, mit Ton, eine Datei
-  const TOYUV = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
-  // Kodieren mit der Grafikkarte (Build 76): NVIDIA NVENC, sonst AMD AMF, sonst Intel QSV, sonst Prozessor (libx264).
-  // Jede Karte wird mit einem winzigen Test-Kodieren geprüft; LYR_GPU=0 (oder --gpu aus) erzwingt den Prozessor.
-  // Gilt für Entwurf und Video; die Textspur für Magix bleibt bei libx264 (bitgenau wie bisher)
-  const GPU = (() => {
+  // Ausgabe wählbar (Build 97, Housi: ein Knopf «Rendern», Format und Auflösung im Fenster):
+  //   --format video (mit Hintergrund, sonst auf Schwarz; mit Ton und Schnitt) | textspur (nur Text, ganzer Song, ohne Ton, für Schnittprogramme)
+  //            | entwurf (= video, 720p30, schnell; wie früher)
+  //   --res 2160 | 1440 | 1080 | 720     --fps 24 | 25 | 30 | 50 | 60     --qualitaet hoch | schnell
+  //   --codec h264 (MP4) | h265 (MP4, HEVC) | prores (MOV, ProRes 422) | vp9 (WebM) | prores4444 (MOV mit Transparenz, nur Textspur)
+  const RES = { 2160: [3840, 2160, '4K'], 1440: [2560, 1440, '1440p'], 1080: [1920, 1080, '1080p'], 720: [1280, 720, '720p'] };
+  const DRAFT = FORMAT === 'entwurf', TRACK = FORMAT === 'textspur';
+  const [OW, OH, RL] = RES[String(opt('res') || (DRAFT ? 720 : 2160))] || RES[2160];
+  const OFPS = [24, 25, 30, 50, 60].includes(Number(opt('fps'))) ? Number(opt('fps')) : DRAFT ? 30 : 60;
+  let CODEC = ['h264', 'h265', 'prores', 'vp9', 'prores4444'].includes(opt('codec')) ? opt('codec') : 'h264';
+  if (CODEC === 'prores4444' && !TRACK) CODEC = 'prores';
+  const HQ = !DRAFT && opt('qualitaet') !== 'schnell';
+  const ALPHA = CODEC === 'prores4444';
+  const EXT = CODEC === 'vp9' ? '.webm' : CODEC.startsWith('prores') ? '.mov' : '.mp4';
+  const CODEC_NAME = { h264: 'H.264', h265: 'H.265', prores: 'ProRes 422', vp9: 'VP9', prores4444: 'ProRes 4444 mit Transparenz' }[CODEC];
+  // Kodieren mit der Grafikkarte (Build 76): NVIDIA NVENC, sonst AMD AMF, sonst Intel QSV, sonst Prozessor. Jede Karte wird mit
+  // einem winzigen Test-Kodieren geprüft; LYR_GPU=0 (oder --gpu aus) erzwingt den Prozessor. Gilt für H.264 und H.265
+  const gpuFor = encs => {
     if (process.env.LYR_GPU === '0' || opt('gpu') === 'aus') return null;
-    for (const enc of ['h264_nvenc', 'h264_amf', 'h264_qsv']) {
+    for (const enc of encs) {
       const r = spawnSync(ff, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=30:d=0.2', '-pix_fmt', 'yuv420p', '-c:v', enc, '-f', 'null', '-'], { encoding: 'utf8', timeout: 20000 });
       if (!r.error && r.status === 0) return enc;
     }
     return null;
-  })();
+  };
+  // Die Textspur in H.264 bleibt bei libx264 (bitgenau wie bisher, sauberes Schwarz für Chroma Key)
+  const GPU = CODEC === 'h264' && !TRACK ? gpuFor(['h264_nvenc', 'h264_amf', 'h264_qsv']) : CODEC === 'h265' ? gpuFor(['hevc_nvenc', 'hevc_amf', 'hevc_qsv']) : null;
   // q = Qualitätsstufe wie CRF bei libx264 (kleiner = besser). NVENC: cq = q + 4 ergibt dieselbe Qualität wie libx264 mit crf q
   // (gemessen an Scheissegal 4K60: x264 crf 17 SSIM 0.9958, NVENC cq 21 SSIM 0.9956; die Datei wird etwa doppelt so gross)
-  const VENC = (q, preset) => GPU === 'h264_nvenc' ? ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q + 4), '-b:v', '0', '-spatial-aq', '1', '-profile:v', 'high']
-    : GPU === 'h264_amf' ? ['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'cqp', '-qp_i', String(q), '-qp_p', String(q + 2), '-qp_b', String(q + 4)]
-    : GPU === 'h264_qsv' ? ['-c:v', 'h264_qsv', '-preset', 'slow', '-global_quality', String(q)]
-    : ['-c:v', 'libx264', '-preset', preset, '-crf', String(q)];
-  if (withBg || FORMAT === 'entwurf') console.log('Kodieren: ' + (GPU ? 'Grafikkarte (' + GPU + ')' : 'Prozessor (libx264)'));
+  const q = TRACK ? 16 : HQ ? 17 : 22, preset = HQ || TRACK ? 'medium' : 'veryfast';
+  const ENC = CODEC === 'h264'
+    ? (GPU === 'h264_nvenc' ? ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q + 4), '-b:v', '0', '-spatial-aq', '1', '-profile:v', 'high']
+      : GPU === 'h264_amf' ? ['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'cqp', '-qp_i', String(q), '-qp_p', String(q + 2), '-qp_b', String(q + 4)]
+      : GPU === 'h264_qsv' ? ['-c:v', 'h264_qsv', '-preset', 'slow', '-global_quality', String(q)]
+      : ['-c:v', 'libx264', '-preset', preset, '-crf', String(q)])
+    : CODEC === 'h265'
+    ? (GPU === 'hevc_nvenc' ? ['-c:v', 'hevc_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q + 6), '-b:v', '0', '-spatial-aq', '1', '-tag:v', 'hvc1']
+      : GPU === 'hevc_amf' ? ['-c:v', 'hevc_amf', '-quality', 'quality', '-rc', 'cqp', '-qp_i', String(q + 2), '-qp_p', String(q + 4), '-tag:v', 'hvc1']
+      : GPU === 'hevc_qsv' ? ['-c:v', 'hevc_qsv', '-preset', 'slow', '-global_quality', String(q + 2), '-tag:v', 'hvc1']
+      : ['-c:v', 'libx265', '-preset', HQ ? 'medium' : 'fast', '-crf', String(q + 4), '-tag:v', 'hvc1', '-x265-params', 'log-level=error'])
+    : CODEC === 'prores' ? ['-c:v', 'prores_ks', '-profile:v', HQ ? '3' : '2', '-vendor', 'apl0']
+    : CODEC === 'prores4444' ? ['-c:v', 'prores_ks', '-profile:v', '4', '-alpha_bits', '16', '-vendor', 'apl0']
+    : ['-c:v', 'libvpx-vp9', '-crf', HQ ? '24' : '34', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', HQ ? '2' : '5'];
+  const GOP = ['h264', 'h265'].includes(CODEC) ? ['-g', String(OFPS * 2)] : CODEC === 'vp9' ? ['-g', String(OFPS * 4)] : [];
+  const PIXF = `scale=out_color_matrix=bt709:out_range=tv,format=${ALPHA ? 'yuva444p10le' : CODEC === 'prores' ? 'yuv422p10le' : 'yuv420p'}`;
+  const AUD = EXT === '.webm' ? ['-c:a', 'libopus', '-b:a', HQ ? '256k' : '160k'] : ['-c:a', 'aac', '-b:a', HQ ? '320k' : '160k'];
+  const FAST = EXT === '.webm' ? [] : ['-movflags', '+faststart'];
+  console.log(`Ausgabe: ${TRACK ? 'Textspur' : withBg ? 'Video mit Hintergrund' : 'Video auf Schwarz'}, ${OW}x${OH}, ${OFPS} Bilder/s, ${CODEC_NAME}${HQ ? '' : ', schnell'}` +
+    (['h264', 'h265'].includes(CODEC) ? ' · Kodieren: ' + (GPU ? 'Grafikkarte (' + GPU + ')' : 'Prozessor') : ''));
   // In Stücken gleichzeitig rendern (Build 76): libass zeichnet den Text mit Glow pro Bild auf einem einzigen Kern; das ist der
   // grösste Teil der Renderzeit. Darum wird das Video in K gleich lange Stücke geteilt, die gleichzeitig laufen (jedes mit
   // seinem Zeitversatz, darum gleiche Bilder wie in einem Stück), danach ohne neues Kodieren aneinandergehängt und der Ton dazu.
   // K: halb so viele wie logische Prozessoren, höchstens 4, höchstens 1 pro 3 GB Arbeitsspeicher; LYR_PAR setzt K fest
   const os = require('os');
   const PAR = Math.max(1, Number(process.env.LYR_PAR) || Math.min(4, Math.floor(os.cpus().length / 2), Math.floor(os.totalmem() / 3e9)));
-  async function videoInParts(L, fps, venc, extra, abr, out, label) {
-    const nF = Math.round(CD * fps);
+  // R = Ausschnitt: { t0 Start im Song, d Länge, audio mit Ton, fades Ein- und Ausblenden des Schnitts }
+  async function videoInParts(L, out, label, R) {
+    const fps = OFPS, nF = Math.round(R.d * fps);
     let K = Math.max(1, Math.min(PAR, Math.floor(nF / (fps * 4))));   // Stücke mindestens 4 s
     // Ein- und Ausblenden dürfen nicht über eine Stückgrenze gehen
-    while (K > 1 && (CUT.ein > CD / K - 0.1 || CUT.aus > CD / K - 0.1)) K--;
+    while (K > 1 && R.fades && (CUT.ein > R.d / K - 0.1 || CUT.aus > R.d / K - 0.1)) K--;
     const bounds = [...Array(K + 1).keys()].map(i => Math.round(i * nF / K));
-    const parts = bounds.slice(0, -1).map((_, i) => out.replace(/\.mp4$/, `.teil${i + 1}.mp4`));
+    const parts = bounds.slice(0, -1).map((_, i) => out.replace(/(\.\w+)$/, `.teil${i + 1}$1`));
     const clean = () => { for (const p of [...parts, out + '.liste.txt']) try { fs.rmSync(path.join(OUT_DIR, p), { force: true }); } catch (_) {} };
     if (process.env.LYR_PROGRESS) console.log('@@parts ' + JSON.stringify(parts));
-    if (K > 1) console.log(`${label.trim()}: ${K} Stücke gleichzeitig`);
+    if (K > 1) console.log(`${label}: ${K} Stücke gleichzeitig`);
     const jobs = parts.map((p, i) => {
       const f0 = bounds[i], n = bounds[i + 1] - f0, s = f0 / fps, dur = n / fps;
-      const fades = `${CUT.ein && i === 0 ? `,fade=t=in:st=0:d=${CUT.ein}` : ''}${CUT.aus && i === K - 1 ? `,fade=t=out:st=${Math.max(0, CD - CUT.aus - s).toFixed(3)}:d=${CUT.aus}` : ''}`;
-      return ['-y', '-hide_banner', ...L.inputs(fps, dur), '-filter_complex', L.graph(`setpts=PTS+${(CUT.t0 + s).toFixed(6)}/TB,`, assName, ',setpts=PTS-STARTPTS' + fades + ',' + TOYUV + '[v]', fps, dur + 1 / fps),
-        '-map', '[v]', ...venc, ...extra, ...COLOR, '-frames:v', String(n), '-an', '-map_chapters', '-1', p];
+      const fades = !R.fades ? '' : `${CUT.ein && i === 0 ? `,fade=t=in:st=0:d=${CUT.ein}` : ''}${CUT.aus && i === K - 1 ? `,fade=t=out:st=${Math.max(0, R.d - CUT.aus - s).toFixed(3)}:d=${CUT.aus}` : ''}`;
+      return ['-y', '-hide_banner', ...L.inputs(fps, dur), '-filter_complex', L.graph(`setpts=PTS+${(R.t0 + s).toFixed(6)}/TB,`, assName, ',setpts=PTS-STARTPTS' + fades + ',' + PIXF + '[v]', fps, dur + 1 / fps),
+        '-map', '[v]', ...ENC, ...GOP, ...COLOR, '-frames:v', String(n), '-an', '-map_chapters', '-1', p];
     });
     try {
-      await runPar(ff, jobs, OUT_DIR, label, CD);
+      await runPar(ff, jobs, OUT_DIR, label, R.d);
       fs.writeFileSync(path.join(OUT_DIR, out + '.liste.txt'), parts.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n');
-      await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', ...AIN(), '-map', '0:v', '-map', '1:a', ...AF(),
-        '-c:v', 'copy', '-c:a', 'aac', '-b:a', abr, '-t', CD.toFixed(3), '-map_chapters', '-1', ...(KI ? ['-metadata', 'comment=' + KI, '-metadata', 'description=' + KI] : []), '-movflags', '+faststart', out], OUT_DIR, 'Ton', CD);
+      const meta = KI && !TRACK ? ['-metadata', 'comment=' + KI, '-metadata', 'description=' + KI] : [];
+      if (R.audio) await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', ...AIN(), '-map', '0:v', '-map', '1:a', ...AF(),
+        '-c:v', 'copy', ...AUD, '-t', R.d.toFixed(3), '-map_chapters', '-1', ...meta, ...FAST, out], OUT_DIR, 'Ton', R.d);
+      else await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', '-map', '0:v', '-c:v', 'copy', '-t', R.d.toFixed(3), '-map_chapters', '-1', ...meta, ...FAST, out], OUT_DIR, 'Zusammensetzen', R.d);
     } finally { clean(); }
   }
-  if (FORMAT === 'entwurf') {
-    let sx = '';
-    for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
-    const draft = `${song}_Entwurf_720p30_${BUILD}${sx}.mp4`;
-    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master: draft, fps: 30, video: withBg }));
-    const L = withBg ? await layers(ff, 1280, 720) : null;
-    if (L) { await videoInParts(L, 30, VENC(22, 'veryfast'), [], '160k', draft, 'Entwurf'); console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`); return; }
-    const vin = L ? L.inputs(30, CD) : ['-f', 'lavfi', '-i', `color=c=black:s=1280x720:r=30:d=${CD.toFixed(3)},format=rgb24`];
-    const ai = L ? L.count : 1, vpost = ',setpts=PTS-STARTPTS' + vFades(CD);
-    await run(ff, ['-n', '-hide_banner', ...vin, ...AIN(),
-      ...(L ? ['-filter_complex', L.graph(CPRE, assName, vpost + ',' + TOYUV + '[v]', 30, CD), '-map', '[v]'] : ['-map', '0:v', '-vf', `${CPRE}${subF(assName)}${vpost},${TOYUV}`]), '-map', ai + ':a', ...AF(),
-      ...VENC(22, 'veryfast'), ...COLOR, '-c:a', 'aac', '-b:a', '160k', '-t', CD.toFixed(3), '-map_chapters', '-1', '-movflags', '+faststart', draft], OUT_DIR, 'Entwurf', CD);
-    console.log(`Fertig:\n  ${path.join(OUT_DIR, draft)}`);
-    return;
-  }
-  // Fertiges Video (Phase E): 4K60 mit Ton und Hintergrund. Nie überschreiben. Die 1080p-Kopie entfällt seit Build 75 (Housi: zum Anschauen reicht der Entwurf 720p)
-  if (withBg) {
-    let sx = '';
-    for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Video_4K60_${BUILD}${sx}.mp4`)); i++) sx = '-' + i;
-    const master = `${song}_Video_4K60_${BUILD}${sx}.mp4`;
-    if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, video: true }));
-    const L = await layers(ff, W, H);
-    await videoInParts(L, FPS, VENC(17, 'medium'), ['-g', '120', '-bf', '2'], '320k', master, '4K60 ');
-    console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}`);
-    return;
-  }
-  let suffix = '';
-  for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${song}_Textspur_4K60_${BUILD}${suffix}.mp4`)) || fs.existsSync(path.join(OUT_DIR, `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4`)); i++) suffix = '-' + i;
-  const master = `${song}_Textspur_4K60_${BUILD}${suffix}.mp4`;
-  if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, preview: `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4` }));
-  await run(ff, ['-n', '-hide_banner', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=${TLEND.toFixed(3)},format=rgb24`,
-    '-vf', `${subF(assName)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-g', '120', '-bf', '2', ...COLOR, '-movflags', '+faststart', master], OUT_DIR, '4K60 ');
-  const prev = `${song}_Vorschau_1080p_mitTon_${BUILD}${suffix}.mp4`;
-  await run(ff, ['-n', '-hide_banner', '-i', master, '-i', path.relative(OUT_DIR, wavPath), '-map', '0:v', '-map', '1:a', '-vf', 'scale=1920:1080',
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', ...COLOR, ...(TLEND > DUR ? ['-af', 'apad'] : []), '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', prev], OUT_DIR, 'Vorschau');
-  console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}\n  ${path.join(OUT_DIR, prev)}`);
+  // Name: Art, Auflösung und Bildrate, Format (ausser H.264), Build; nie überschreiben
+  const kindName = TRACK ? 'Textspur' : HQ ? 'Video' : 'Entwurf';
+  const codecTag = { h264: '', h265: '_H265', prores: '_ProRes', vp9: '_VP9', prores4444: '_ProRes4444' }[CODEC];
+  const base = `${song}_${kindName}_${RL}${OFPS}${codecTag}_${BUILD}`;
+  let sx = '';
+  for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${base}${sx}${EXT}`)); i++) sx = '-' + i;
+  const master = `${base}${sx}${EXT}`;
+  if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, fps: OFPS, video: withBg || ALPHA || CODEC !== 'h264', width: OW, height: OH }));
+  const L = withBg ? await layers(ff, OW, OH) : plainLayers(OW, OH, ALPHA);
+  // Textspur: ganzer Song ohne Schnitt und ohne Ton (passt im Schnittprogramm genau auf den Song); Video: Schnitt mit Ton
+  await videoInParts(L, master, TRACK ? 'Textspur' : 'Video', TRACK ? { t0: 0, d: TLEND, audio: false, fades: false } : { t0: CUT.t0, d: CD, audio: true, fades: true });
+  console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}`);
 })().catch(e => { console.error(e.message); process.exit(1); });

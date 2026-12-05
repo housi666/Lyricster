@@ -419,3 +419,16 @@ button.r-del:not(:disabled), button.r-trash { background-color:#c83c3c; }
 /* Links im Abspann (Build 96) */
 textarea.links-in { width:100%; resize:vertical; font-family:inherit; line-height:1.5; }
 .linkchips { flex-wrap:wrap; gap:6px; } .linkchips button { padding:4px 10px; font-size:12.5px; }
+/* Build 97: Render-Fenster und eigenes Logo */
+.rdlg { display:flex; flex-direction:column; gap:10px; margin-bottom:12px; }
+.rdlg-g .lbl { margin-bottom:4px; }
+.rdlg .seg button:disabled { opacity:.35; }
+.rdlg .row.wrap { flex-wrap:wrap; gap:6px; }
+.rdlg .tog { --c:#4dd4ff; }
+.set-logo { --c:#ffd23a; } .lg-housi, .lg-eigen, .lg-aus { --c:#ffd23a; }
+.logo-prev { margin:8px 0 2px; }
+.logo-prev img { max-height:80px; max-width:100%; padding:8px; border-radius:8px; background:repeating-conic-gradient(#3a3f4d 0 25%, #252935 0 50%) 0 0/16px 16px; }
+.rdlg .seg { border:none; overflow:visible; flex-wrap:wrap; gap:6px; }
+.rdlg .seg button { --c:#4dd4ff; border-radius:10px; }
+.rdlg-g:nth-child(2) .seg button { --c:#2ee66b; } .rdlg-g:nth-child(3) .seg button { --c:#a78bfa; }
+.rdlg-g:nth-child(4) .seg button, .rdlg-g:nth-child(5) .seg button { --c:#ffd23a; } .rdlg-g:nth-child(6) .seg button { --c:#ff8a3d; }

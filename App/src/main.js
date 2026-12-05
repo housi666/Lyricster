@@ -28,7 +28,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- Einstellungen ----------
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'Einstellungen.json');
-const DEFAULTS = { theme: 'system', autoUpdate: false, claude: false, tapLag: null, links: [], hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
+const DEFAULTS = { theme: 'system', autoUpdate: false, claude: false, tapLag: null, links: [], logo: 'housi', logoFile: '', hud: 100, volume: 100, claudePath: '', window: null, projects: null, lastVersion: null };
 let settings = { ...DEFAULTS };
 function loadSettings() {
   try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (_) { settings = { ...DEFAULTS }; }
@@ -164,6 +164,8 @@ ipcMain.handle('app:setting', (_e, key, value) => {
   if (key === 'autoUpdate' || key === 'claude') value = !!value;
   if (key === 'tapLag') value = value === null || value === '' || !Number.isFinite(Number(value)) ? null : Math.round(Math.min(1000, Math.max(-1000, Number(value))));
   if (key === 'links') value = (Array.isArray(value) ? value : []).map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 10);   // Build 96: eigene Links
+  if (key === 'logo') value = ['housi', 'eigen', 'aus'].includes(value) ? value : 'housi';   // Build 97: Logo im Video
+  if (key === 'logoFile') return settings;                                                    // nur über «Logo wählen»
   if (key === 'hud') value = HUD_STEPS.includes(Number(value)) ? Number(value) : 100;
   if (key === 'volume') value = Number.isFinite(Number(value)) ? Math.round(Math.min(100, Math.max(0, Number(value)))) : 100;
   settings[key] = value; saveSettings();
@@ -318,10 +320,39 @@ ipcMain.handle('rnd:frames', safe((id, times) => {
   if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben, z. B. 13.5, 20');
   return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'frames', times: t, ...prj.layerPaths(id) });
 }));
-ipcMain.handle('rnd:full', safe((id, format) => {
+// Rendern (Build 97): ein Knopf, Format und Auflösung im Fenster. o = { inhalt: video|textspur, codec, res, fps, qualitaet }
+const R_CODECS = ['h264', 'h265', 'prores', 'vp9', 'prores4444'], R_RES = [2160, 1440, 1080, 720], R_FPS = [24, 25, 30, 50, 60];
+const CODEC_NAMES = { h264: 'MP4 H.264', h265: 'MP4 H.265', prores: 'MOV ProRes 422', vp9: 'WebM VP9', prores4444: 'MOV ProRes 4444' };
+const RES_NAMES = { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p' };
+ipcMain.handle('rnd:full', safe((id, o) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Zum Rendern braucht es mindestens eine getippte Zeile');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full', format: ['entwurf', 'textspur'].includes(format) ? format : 'final', ...prj.layerPaths(id) });
+  o = o && typeof o === 'object' ? o : {};
+  const inhalt = o.inhalt === 'textspur' ? 'textspur' : 'video';
+  let codec = R_CODECS.includes(o.codec) ? o.codec : 'h264'; if (codec === 'prores4444' && inhalt !== 'textspur') codec = 'prores';
+  const res = R_RES.includes(Number(o.res)) ? Number(o.res) : 2160, fps = R_FPS.includes(Number(o.fps)) ? Number(o.fps) : 60;
+  const qualitaet = o.qualitaet === 'schnell' && inhalt !== 'textspur' ? 'schnell' : 'hoch';
+  const logo = settings.logo === 'aus' ? 'aus' : settings.logo === 'eigen' && settings.logoFile && fs.existsSync(settings.logoFile) ? settings.logoFile : null;
+  const title = (inhalt === 'textspur' ? 'Textspur' : qualitaet === 'schnell' ? 'Entwurf' : 'Video') + ' ' + RES_NAMES[res] + fps + ' · ' + CODEC_NAMES[codec];
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full',
+    format: inhalt, opts: { codec, res, fps, qualitaet }, logo, title, ...(inhalt === 'textspur' ? { bg: null, depth: null, bgParts: null } : prj.layerPaths(id)) });
 }));
+// Eigenes Logo (Build 97): Bild wählen, wird in den Einstellungsordner kopiert (bleibt, auch wenn das Original verschoben wird)
+ipcMain.handle('app:pickLogo', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Logo wählen (am besten PNG mit transparentem Hintergrund)', properties: ['openFile'], filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
+  if (r.canceled || !r.filePaths[0]) return settings;
+  const src = r.filePaths[0], dir = path.join(app.getPath('userData'), 'Logo');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of fs.readdirSync(dir)) try { fs.rmSync(path.join(dir, f), { force: true }); } catch (_) {}
+  const dst = path.join(dir, 'logo' + path.extname(src).toLowerCase());
+  fs.copyFileSync(src, dst);
+  settings.logoFile = dst; settings.logo = 'eigen'; saveSettings();
+  return settings;
+});
+ipcMain.handle('app:logoPreview', () => {
+  if (!settings.logoFile || !fs.existsSync(settings.logoFile)) return null;
+  const im = nativeImage.createFromPath(settings.logoFile); if (im.isEmpty()) return null;
+  const sz = im.getSize(); return { url: im.resize({ height: Math.min(120, sz.height) }).toDataURL(), w: sz.width, h: sz.height, name: path.basename(settings.logoFile) };
+});
 ipcMain.handle('rnd:cancel', safe(jobId => rnd.cancel(jobId)));
 // Schnitt: wo im Master Ton ist (gleiche Messung wie im Renderer: unter -50 dB länger als 0,4 s gilt als Stille)
 const silenceCache = new Map();
@@ -371,12 +402,12 @@ ipcMain.handle('cla:send', safe((id, text) => { const t = String(text || '').tri
 ipcMain.handle('cla:stop', safe(id => cla.stop(id)));
 ipcMain.handle('cla:reset', safe(id => cla.reset(id)));
 ipcMain.handle('cla:decide', safe((id, req, ok) => cla.decide(id, req, !!ok)));
-// Render-Dateien löschen (Build 94): nur .mp4 direkt im Ordner Render, in den Papierkorb; nicht während ein Render dieses Songs läuft
+// Render-Dateien löschen (Build 94): nur Videos (.mp4, .mov, .webm) direkt im Ordner Render, in den Papierkorb; nicht während ein Render dieses Songs läuft
 ipcMain.handle('prj:trashRender', safe(async (id, rels) => {
   const dir = prj.dirOf(id); if (!dir) throw new Error('Projekt nicht in der Liste');
   if (rnd.state().jobs.some(j => j.projectId === id && (j.state === 'läuft' || j.state === 'wartet'))) throw new Error('Für diesen Song läuft gerade ein Render. Löschen geht danach');
   const list = (Array.isArray(rels) ? rels : [rels]).map(String);
-  for (const rel of list) if (!/^Render\/[^/\\]+\.mp4$/i.test(rel)) throw new Error('Nur Videos im Ordner Render lassen sich hier löschen');
+  for (const rel of list) if (!/^Render\/[^/\\]+\.(mp4|mov|webm)$/i.test(rel)) throw new Error('Nur Videos im Ordner Render lassen sich hier löschen');
   let n = 0;
   for (const rel of list) { const f = path.join(dir, rel); if (fs.existsSync(f)) { await shell.trashItem(f); n++; } }
   return { deleted: n, status: prj.status(id) };

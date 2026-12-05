@@ -548,7 +548,7 @@ window.addEventListener('lyr-ready', () => {
     const s = current, box = $('pv-render'); if (!s || !box) return;
     box.replaceChildren();
     if (!s.timing || !s.timing.done) { box.append(el('p', 'dim', 'Zum Rendern braucht es mindestens eine getippte Zeile (TapTool).')); return; }
-    if (s.timing.done < s.timing.total) box.append(el('p', 'warn', 'Erst ' + s.timing.done + ' von ' + s.timing.total + ' Zeilen getippt: gerendert werden nur die getippten Zeilen. Gut für einen Test, zum Beispiel mit «Entwurf 720p».'));
+    if (s.timing.done < s.timing.total) box.append(el('p', 'warn', 'Erst ' + s.timing.done + ' von ' + s.timing.total + ' Zeilen getippt: gerendert werden nur die getippten Zeilen. Gut für einen Test, zum Beispiel mit der Vorlage «Entwurf 720p».'));
     const mine = RS.jobs.filter(j => j.projectId === s.id);
     const run = mine.find(j => j.state === 'läuft' || j.state === 'wartet');
     const grid = el('div', 'rgrid'), left = el('div'), right = el('div');
@@ -576,15 +576,11 @@ window.addEventListener('lyr-ready', () => {
     const bgName = s.background ? s.background.split('/').pop() : null;
     const depthOn = !!s.depthMap && (s.fx || {}).tiefe !== false;
     right.append(el('div', 'lbl', bgName
-      ? 'Ganzer Song mit Hintergrund «' + bgName + '»' + (depthOn ? ' und Tiefenkarte' : '') + ': Entwurf zum Anschauen (720p) oder das fertige Video in 4K60 mit Ton'
-      : 'Ganzer Song: Entwurf zum schnellen Anschauen (720p, rund 2 bis 3 Minuten) oder die Textspur in 4K60. Mit einem Hintergrund (unter Bilder) entsteht das fertige Video'));
+      ? 'Ganzer Song mit Hintergrund «' + bgName + '»' + (depthOn ? ' und Tiefenkarte' : '') + '. Unter «Rendern …» wählst du Format, Auflösung und Bildrate'
+      : 'Ganzer Song auf Schwarz oder als Textspur. Unter «Rendern …» wählst du Format, Auflösung und Bildrate. Mit einem Hintergrund (unter Bilder) entsteht das fertige Video'));
     const r2 = el('div', 'row');
-    const draft = btn('Entwurf 720p', 'r-draft', async () => { await call(R.full(s.id, 'entwurf')); toast('Entwurf gestartet'); });
-    const full = btn(bgName ? 'Video 4K60 …' : 'Textspur 4K60 …', 'r-full', () => confirmFull(s, bgName ? 'final' : 'textspur'));
-    const btns = [draft, full];
-    if (bgName) btns.push(btn('Textspur für Magix …', 'r-track', () => confirmFull(s, 'textspur')));
-    for (const b of btns) b.disabled = !!run;
-    r2.append(...btns);
+    const go = btn('Rendern …', 'r-full', () => renderDialog(s)); go.disabled = !!run;   // Build 97: ersetzt Entwurf 720p, Video 4K60 und Textspur für Magix
+    r2.append(go);
     if (run) r2.append(btn('Abbrechen', 'r-cancel', () => R.cancel(run.id)));
     right.append(r2);
     if (bgName) {
@@ -600,7 +596,7 @@ window.addEventListener('lyr-ready', () => {
     right.append(cutBox(s));
     if (run) right.append(el('div', 'dim small', run.message + (run.eta ? ' · noch etwa ' + fmtTime(run.eta) : '')));
     const last = mine.filter(j => j.kind === 'full' && j.check).pop();
-    if (last) right.append(el('div', 'dim small', 'Zuletzt: ' + (last.format === 'entwurf' ? 'Entwurf 720p30' : last.check && last.check.video ? 'Video 4K60' : 'Textspur 4K60')));
+    if (last) right.append(el('div', 'dim small', 'Zuletzt: ' + (last.title ? last.title : last.format === 'entwurf' ? 'Entwurf 720p30' : last.check && last.check.video ? 'Video 4K60' : 'Textspur 4K60')));
     if (last) {
       const c = last.check;
       right.append(el('div', c.ok ? 'okline' : 'badline', (c.ok ? '✓ Geprüft: ' : 'Prüfung: ') + c.frames + ' Bilder (erwartet ' + c.expectFrames + '), ' + fmtTime(c.duration) + (c.video ? ', mit Hintergrund' : ', Schwarz Y=' + c.ymin + (c.ymin === c.ymax ? '' : '–' + c.ymax) + (c.ymin === 16 && c.ymax === 16 ? ' (sauber)' : ' (sollte 16 sein)')) + ', ' + MB(c.size)));
@@ -608,7 +604,7 @@ window.addEventListener('lyr-ready', () => {
     if (s.renders.length) {
       // Fertige Dateien (Build 94): ankreuzen und in den Papierkorb löschen; angefangene Teile (.teilN) sind markiert
       right.append(el('div', 'lbl', 'Fertige Dateien im Ordner Render'));
-      const sel = new Set(), isPart = f => /\.teil\d+\.mp4$/i.test(f);
+      const sel = new Set(), isPart = f => /\.teil\d+\.(mp4|mov|webm)$/i.test(f);
       const ul = el('ul', 'rlist rfiles');
       const bar = el('div', 'row rdel');
       const delBtn = btn('Ausgewählte löschen', 'r-del', () => confirmTrash([...sel]));
@@ -627,7 +623,7 @@ window.addEventListener('lyr-ready', () => {
         li.append(cb, name);
         if (isPart(v.file)) { const t = el('span', 'rpart', 'angefangen'); t.title = 'Rest eines abgebrochenen Renders, kann weg'; li.append(t); }
         li.append(el('span', 'dim small', MB(v.size)));
-        if (!isPart(v.file)) li.append(btn('Abspielen', 'r-play', () => play(s, v.file)));
+        if (!isPart(v.file) && !/\.mov$/i.test(v.file)) li.append(btn('Abspielen', 'r-play', () => play(s, v.file)));
         li.append(btn('Öffnen', 'r-open', () => api.openFile(s.id, v.file)));
         ul.append(li);
       }
@@ -657,13 +653,13 @@ window.addEventListener('lyr-ready', () => {
     b.append(row);
   }
   // ---------- Schnitt (Housi 29.11.2026): Stille abschneiden, Start und Ende von Hand, Ein- und Ausblenden ----------
-  // Zeiten als «1:02,5», «62.5» oder «62,5»; gilt für Entwurf und Video, nicht für die Textspur für Magix
+  // Zeiten als «1:02,5», «62.5» oder «62,5»; gilt für Entwurf und Video, nicht für die Textspur
   const toSec = v => { v = String(v || '').trim().replace(',', '.'); if (!v) return ''; const m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(v); const x = m ? Number(m[1]) * 60 + Number(m[2]) : Number(v); return Number.isFinite(x) ? x : ''; };
   const showT = x => x === null || x === undefined || x === '' ? '' : Math.floor(x / 60) + ':' + (x % 60).toFixed(2).padStart(5, '0').replace('.', ',');
   const silence = new Map();
   function cutBox(s) {
     const c = (s.fx && s.fx.schnitt) || {}, box = el('div', 'cutbox');
-    box.append(el('div', 'lbl', 'Schnitt (Entwurf und Video; die Textspur für Magix bleibt ganz). Dein Timing bleibt, wie es ist'));
+    box.append(el('div', 'lbl', 'Schnitt (Video und Entwurf; die Textspur bleibt ganz). Dein Timing bleibt, wie es ist'));
     const auto = btn('', 'tog cut-auto', () => { auto.classList.toggle('on'); auto.firstChild.textContent = autoTxt(); calc(); });
     const autoTxt = () => 'Stille am Anfang und Ende abschneiden: ' + (auto.classList.contains('on') ? 'ein' : 'aus');
     auto.textContent = 'x'; auto.classList.toggle('on', !!c.auto); auto.firstChild.textContent = autoTxt();
@@ -700,17 +696,69 @@ window.addEventListener('lyr-ready', () => {
     const d = s.audio && s.audio.duration ? s.audio.duration : 0;
     return d ? [0.15, 0.5, 0.85].map(f => (Math.round(d * f * 2) / 2).toFixed(1)).join(', ') : '';
   }
-  function confirmFull(s, format) {
-    const video = format === 'final';
+  // Render-Fenster (Build 97): ein Knopf «Rendern …», Format, Auflösung und Bildrate hier wählen; die Wahl bleibt gespeichert
+  const R_PRESETS = [
+    { k: 'entwurf', name: 'Entwurf 720p', tip: 'Zum schnellen Anschauen: 720p, 30 Bilder, H.264, schnell', o: { inhalt: 'video', codec: 'h264', res: 720, fps: 30, qualitaet: 'schnell' } },
+    { k: 'youtube', name: 'YouTube 4K60', tip: 'Das fertige Video: 4K, 60 Bilder, H.264 in hoher Qualität', o: { inhalt: 'video', codec: 'h264', res: 2160, fps: 60, qualitaet: 'hoch' } },
+    { k: 'social', name: 'Social 1080p', tip: 'Für Instagram, Facebook und Co.: 1080p, 30 Bilder, H.264', o: { inhalt: 'video', codec: 'h264', res: 1080, fps: 30, qualitaet: 'hoch' } },
+    { k: 'alpha', name: 'Textspur transparent', tip: 'Nur der Text mit durchsichtigem Hintergrund (ProRes 4444) für Magix, DaVinci Resolve, Premiere, Final Cut', o: { inhalt: 'textspur', codec: 'prores4444', res: 2160, fps: 60, qualitaet: 'hoch' } },
+    { k: 'chroma', name: 'Textspur auf Schwarz', tip: 'Nur der Text auf Schwarz (H.264) für Chroma Key, wie bisher «Textspur für Magix»', o: { inhalt: 'textspur', codec: 'h264', res: 2160, fps: 60, qualitaet: 'hoch' } }
+  ];
+  const R_CODECS = [
+    ['h264', 'MP4 · H.264', 'Läuft überall: YouTube, Handy, Schnittprogramme'],
+    ['h265', 'MP4 · H.265', 'Halb so gross bei gleicher Qualität; ältere Geräte spielen es nicht immer ab'],
+    ['prores', 'MOV · ProRes 422', 'Für den Schnitt: sehr gross, aber verlustarm'],
+    ['vp9', 'WebM · VP9', 'Offenes Format fürs Web; rendert langsamer'],
+    ['prores4444', 'MOV · ProRes 4444 transparent', 'Nur Textspur: Text mit durchsichtigem Hintergrund, ohne Chroma Key']
+  ];
+  const R_RESS = [[2160, '4K', '3840 × 2160'], [1440, '1440p', '2560 × 1440'], [1080, '1080p', '1920 × 1080'], [720, '720p', '1280 × 720']];
+  const R_FPSS = [60, 50, 30, 25, 24];
+  const R_KEY = 'lyr-render';
+  function renderDialog(s) {
+    const bgName = s.background ? s.background.split('/').pop() : null;
     const depthOn = !!s.depthMap && (s.fx || {}).tiefe !== false;
-    const b = openModal(video ? 'Video rendern' : 'Textspur rendern');
-    b.append(el('p', null, video
-        ? 'Lyricster rendert das fertige Video von «' + s.name + '»: Hintergrund, Text' + (depthOn ? ', Vordergrund aus der Tiefenkarte' : '') + ' und Ton, in 4K mit 60 Bildern pro Sekunde. Das dauert auf deinem Rechner etwa 15 bis 30 Minuten. Du kannst dabei weiterarbeiten. Zum schnellen Anschauen reicht «Entwurf 720p».'
-        : 'Lyricster rendert die Textspur von «' + s.name + '» (Text auf Schwarz, für Chroma Key in Magix) in 4K mit 60 Bildern pro Sekunde und danach eine Vorschau 1080p mit Ton. Das dauert auf deinem Rechner rund 12 bis 25 Minuten.'),
-      el('p', null, 'Die Dateien kommen in den Ordner Render, mit der Build-Nummer im Namen. Bestehende Dateien werden nie überschrieben. Am Schluss prüft Lyricster Bildanzahl und Länge' + (video ? '.' : ' und das Schwarz.')));
+    let o; try { o = JSON.parse(localStorage.getItem(R_KEY) || 'null'); } catch (_) { o = null; }
+    o = Object.assign({}, R_PRESETS[1].o, o || {});
+    const b = openModal('Rendern: ' + s.name);
+    const body = el('div', 'rdlg');
+    const group = (title, items, get, set, hint) => {
+      const w = el('div', 'rdlg-g'); w.append(el('div', 'lbl', title));
+      const seg = el('div', 'seg wrap'); const bs = [];
+      for (const [v, label, tip] of items) { const x = btn(label, '', () => { set(v); paint(); }); if (tip) x.title = tip; x.dataset.v = v; bs.push(x); seg.append(x); }
+      w.append(seg); if (hint) w.append(hint);
+      w.paint = () => bs.forEach(x => { const v = x.dataset.v, on = String(get()) === v; x.classList.toggle('on', on); x.disabled = !!(w.off && w.off(v)); });
+      return w;
+    };
+    const pre = el('div', 'rdlg-g'); pre.append(el('div', 'lbl', 'Vorlagen'));
+    const preRow = el('div', 'row wrap'); const preBtns = [];
+    for (const p of R_PRESETS) { const x = btn(p.name, 'tog small', () => { Object.assign(o, p.o); paint(); }); x.title = p.tip; x.dataset.k = p.k; preBtns.push(x); preRow.append(x); }
+    pre.append(preRow);
+    const gInhalt = group('Inhalt', [['video', bgName ? 'Video mit Hintergrund und Ton' : 'Video auf Schwarz mit Ton', bgName ? 'Hintergrund «' + bgName + '»' + (depthOn ? ', Tiefenkarte' : '') + ', Text, Effekte und Ton' : 'Text auf Schwarz mit Ton. Einen Hintergrund wählst du unter Bilder'], ['textspur', 'Textspur (nur Text, ohne Ton)', 'Nur der Text, zum Darüberlegen im Schnittprogramm. Immer der ganze Song, ohne Schnitt']], () => o.inhalt, v => { o.inhalt = v; if (v !== 'textspur' && o.codec === 'prores4444') o.codec = 'prores'; if (v === 'textspur') o.qualitaet = 'hoch'; });
+    const codecHint = el('div', 'dim small');
+    const gCodec = group('Format', R_CODECS, () => o.codec, v => { o.codec = v; }, codecHint);
+    gCodec.off = v => v === 'prores4444' && o.inhalt !== 'textspur';
+    const gRes = group('Auflösung', R_RESS, () => o.res, v => { o.res = Number(v); });
+    const gFps = group('Bilder pro Sekunde', R_FPSS.map(f => [f, String(f), null]), () => o.fps, v => { o.fps = Number(v); });
+    const gQ = group('Qualität', [['hoch', 'Hoch', 'Langsamer, beste Qualität (auf deiner Grafikkarte, wenn möglich)'], ['schnell', 'Schnell (Entwurf)', 'Schneller und kleiner; zum Anschauen']], () => o.qualitaet, v => { o.qualitaet = v; });
+    gQ.off = v => v === 'schnell' && o.inhalt === 'textspur';
+    const sum = el('p', 'dim small');
+    body.append(pre, gInhalt, gCodec, gRes, gFps, gQ, sum);
+    function paint() {
+      for (const g of [gInhalt, gCodec, gRes, gFps, gQ]) g.paint();
+      for (const x of preBtns) { const p = R_PRESETS.find(q => q.k === x.dataset.k).o; x.classList.toggle('on', Object.keys(p).every(k => String(p[k]) === String(o[k]))); }
+      codecHint.textContent = (R_CODECS.find(c => c[0] === o.codec) || [])[2] || '';
+      const px = o.res * o.res * 16 / 9 * o.fps, base = 3840 * 2160 * 60;
+      const min = Math.max(1, Math.round((o.inhalt === 'textspur' ? 18 : 22) * px / base * (o.qualitaet === 'schnell' ? 0.6 : 1) * (o.codec === 'vp9' ? 2 : 1)));
+      const tag = (o.inhalt === 'textspur' ? 'Textspur' : o.qualitaet === 'schnell' ? 'Entwurf' : 'Video') + '_' + ((R_RESS.find(r => r[0] === o.res) || [])[1] || '') + o.fps;
+      sum.textContent = 'Datei: ' + s.name + '_' + tag + '…' + (o.codec === 'vp9' ? '.webm' : /prores/.test(o.codec) ? '.mov' : '.mp4') + ' im Ordner Render, mit der Build-Nummer im Namen; bestehende Dateien werden nie überschrieben. Dauer grob ' + (min < 3 ? 'wenige Minuten' : 'etwa ' + min + ' Minuten') + '. Am Schluss prüft Lyricster Bildanzahl und Länge. Du kannst dabei weiterarbeiten.';
+    }
+    paint();
     const row = el('div', 'row end');
-    row.append(btn('Abbrechen', 'close', closeModal), btn('Rendern starten', 'r-full', async () => { closeModal(); await call(R.full(s.id, format)); toast('Render gestartet'); }));
-    b.append(row);
+    row.append(btn('Abbrechen', 'close', closeModal), btn('Rendern starten', 'r-full', async () => {
+      try { localStorage.setItem(R_KEY, JSON.stringify(o)); } catch (_) {}
+      closeModal(); await call(R.full(s.id, o)); toast('Render gestartet');
+    }));
+    b.append(body, row);
   }
   function play(s, rel) {
     const b = openModal(rel.replace(/^Render\//, ''), true);
@@ -724,7 +772,7 @@ window.addEventListener('lyr-ready', () => {
     $('rbar').hidden = !run; document.body.classList.toggle('rbar-on', !!run);
     if (!run) return;
     const waiting = RS.jobs.filter(j => j.state === 'wartet').length - (run.state === 'wartet' ? 1 : 0);
-    $('rb-name').textContent = run.name + ' · ' + (run.kind === 'full' ? (run.format === 'entwurf' ? 'Entwurf' : run.format === 'textspur' ? 'Textspur 4K60' : 'Video 4K60') : 'Prüfbilder');
+    $('rb-name').textContent = run.name + ' · ' + (run.kind === 'full' ? run.title || (run.format === 'entwurf' ? 'Entwurf' : run.format === 'textspur' ? 'Textspur 4K60' : 'Video 4K60') : 'Prüfbilder');
     $('rb-msg').textContent = run.message + (waiting > 0 ? ' · ' + waiting + ' wartet' : '');
     $('rb-fill').style.width = Math.round((run.frac || 0) * 100) + '%';
     $('rb-eta').textContent = run.eta ? 'noch etwa ' + fmtTime(run.eta) : '';

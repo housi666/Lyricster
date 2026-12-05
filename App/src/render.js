@@ -10,7 +10,7 @@ const jobs = [];          // { id, projectId, name, dir, kind, times, state, ...
 let seq = 0, child = null;
 
 function setup(cfg, onChange) { CFG = cfg; notify = onChange || notify; }
-const pub = j => ({ id: j.id, projectId: j.projectId, name: j.name, kind: j.kind, format: j.format, state: j.state, label: j.label, frac: j.frac, eta: j.eta,
+const pub = j => ({ id: j.id, projectId: j.projectId, name: j.name, kind: j.kind, format: j.format, title: j.title, opts: j.opts, state: j.state, label: j.label, frac: j.frac, eta: j.eta,
   speed: j.speed, message: j.message, files: j.files, check: j.check, started: j.started, ended: j.ended });
 function state() { return { busy: !!child, jobs: jobs.slice(-12).map(pub) }; }
 function emit() { notify(state()); }
@@ -44,7 +44,12 @@ function next() {
   if (j.bg && j.depth) args.push('--depth', j.depth);
   if (j.bg && j.bgParts) args.push('--bgteile', JSON.stringify(j.bgParts));   // Build 87: Hintergrund pro Songteil
   if (j.kind === 'frames') args.push('--frames', j.times.join(','));
-  else { args.push('--build', 'B' + CFG.build); if (j.format === 'entwurf' || j.format === 'textspur') args.push('--format', j.format); }
+  else {
+    args.push('--build', 'B' + CFG.build, '--format', j.format === 'textspur' ? 'textspur' : 'video');
+    const o = j.opts || {};   // Build 97: Format und Auflösung aus dem Render-Fenster
+    if (o.res) args.push('--res', String(o.res)); if (o.fps) args.push('--fps', String(o.fps)); if (o.codec) args.push('--codec', o.codec); if (o.qualitaet) args.push('--qualitaet', o.qualitaet);
+  }
+  if (j.logo) args.push('--logo', j.logo);   // Build 97: eigenes Logo oder «aus»
   j.state = 'läuft'; j.started = Date.now(); j.message = 'Effektdatei wird berechnet …'; j.label = 'Effekte'; emit();
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', LYR_FFMPEG: CFG.ffmpeg, LYR_PROGRESS: '1' };
   child = spawn(process.execPath, args, { cwd: CFG.toolsRoot, env, windowsHide: true });
@@ -55,8 +60,8 @@ function next() {
       const p = Math.min(1, Number(t) / Math.max(0.01, Number(tot)));
       if (!isFinite(p)) return;   // ffmpeg meldet am Anfang time=N/A
       // Anteile: Textspur 4K60 ist der grösste Teil, Vorschau danach, Prüfbilder einzeln
-      j.frac = j.kind === 'frames' ? j.frac : label === 'Entwurf' ? 0.04 + 0.86 * p : label === '4K60' ? 0.04 + 0.86 * p : 0.9 + 0.1 * p;
-      j.label = label === '4K60' ? (j.files && j.files.video ? 'Video 4K60' : 'Textspur 4K60') : label === 'Vorschau' ? 'Vorschau 1080p' : label === '1080p' ? 'Video 1080p' : label === 'Entwurf' ? 'Entwurf 720p' : label === 'Ton' ? 'Ton anfügen' : label;
+      j.frac = j.kind === 'frames' ? j.frac : label === 'Ton' || label === 'Zusammensetzen' ? 0.9 + 0.1 * p : 0.04 + 0.86 * p;
+      j.label = label === 'Ton' ? 'Ton' : label === 'Zusammensetzen' ? 'Zusammensetzen' : j.title || label;
       j.speed = speed;
       const el = (Date.now() - j.started) / 1000;
       j.eta = j.frac > 0.06 ? Math.max(0, el / j.frac - el) : null;

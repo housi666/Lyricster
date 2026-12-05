@@ -75,6 +75,6 @@
       "uninstallDisplayName": "Lyricster v${env.LYR_VER} (Build ${env.LYR_BUILD})",
       "artifactName": "Lyricster-Setup-v${env.LYR_VER}-Build${env.LYR_BUILD}.${ext}"
     },
-    "buildVersion": "0.3.19.0"
+    "buildVersion": "0.3.19.1"
   }
 }

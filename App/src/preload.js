@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('lyr', {
   info: () => ipcRenderer.invoke('app:info'),
   ffmpeg: () => ipcRenderer.invoke('app:ffmpeg'),
   setting: (key, value) => ipcRenderer.invoke('app:setting', key, value),
+  pickLogo: () => ipcRenderer.invoke('app:pickLogo'),
+  logoPreview: () => ipcRenderer.invoke('app:logoPreview'),
   open: which => ipcRenderer.invoke('app:open', which),
   onTheme: fn => ipcRenderer.on('app:theme', (_e, dark) => fn(dark)),
   onNav: fn => ipcRenderer.on('nav:go', (_e, dir) => fn(dir)),
@@ -45,7 +47,7 @@ contextBridge.exposeInMainWorld('lyr', {
   rnd: {
     state: () => ipcRenderer.invoke('rnd:state'),
     frames: (id, times) => ipcRenderer.invoke('rnd:frames', id, times),
-    full: (id, format) => ipcRenderer.invoke('rnd:full', id, format),
+    full: (id, opts) => ipcRenderer.invoke('rnd:full', id, opts),
     cancel: jobId => ipcRenderer.invoke('rnd:cancel', jobId),
     silence: id => ipcRenderer.invoke('rnd:silence', id),
     onState: fn => ipcRenderer.on('rnd:state', (_e, s) => fn(s))
