@@ -314,12 +314,14 @@ ipcMain.handle('tap:url', safe(async (id, newText) => {
 // ---------- Rendern (Phase C) ----------
 const sendRender = st => { if (win && !win.isDestroyed()) win.webContents.send('rnd:state', st); };
 ipcMain.handle('rnd:state', safe(() => rnd.state()));
-ipcMain.handle('rnd:frames', safe((id, times) => {
+ipcMain.handle('rnd:frames', safe((id, times, seite) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Für Prüfbilder braucht es mindestens eine getippte Zeile');
   const t = (Array.isArray(times) ? times : []).map(Number).filter(x => x >= 0 && x < 3600).slice(0, 12);
   if (!t.length) throw new Error('Bitte Zeiten in Sekunden angeben, z. B. 13.5, 20');
-  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'frames', times: t, ...prj.layerPaths(id) });
+  return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'frames', times: t, seite: seite === 'hoch' ? 'hoch' : 'quer', logo: logoArg(), ...prj.layerPaths(id) });
 }));
+// Logo für den Renderer (Build 97): eigenes Bild, «aus» oder nichts (= Housi-Logo)
+const logoArg = () => settings.logo === 'aus' ? 'aus' : settings.logo === 'eigen' && settings.logoFile && fs.existsSync(settings.logoFile) ? settings.logoFile : null;
 // Rendern (Build 97): ein Knopf, Format und Auflösung im Fenster. o = { inhalt: video|textspur, codec, res, fps, qualitaet }
 const R_CODECS = ['h264', 'h265', 'prores', 'vp9', 'prores4444'], R_RES = [2160, 1440, 1080, 720], R_FPS = [24, 25, 30, 50, 60];
 const CODEC_NAMES = { h264: 'MP4 H.264', h265: 'MP4 H.265', prores: 'MOV ProRes 422', vp9: 'WebM VP9', prores4444: 'MOV ProRes 4444' };
@@ -327,14 +329,18 @@ const RES_NAMES = { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p' };
 ipcMain.handle('rnd:full', safe((id, o) => {
   const s = prj.status(id); if (!s || s.missing || !s.timing || !s.timing.done) throw new Error('Zum Rendern braucht es mindestens eine getippte Zeile');
   o = o && typeof o === 'object' ? o : {};
-  const inhalt = o.inhalt === 'textspur' ? 'textspur' : 'video';
-  let codec = R_CODECS.includes(o.codec) ? o.codec : 'h264'; if (codec === 'prores4444' && inhalt !== 'textspur') codec = 'prores';
+  // Build 98 (Housi): drei Inhalte, Ton wahlweise. Ältere Angaben (Build 97): «video» = mit Hintergrund, «textspur» = nur Text
+  const lp = prj.layerPaths(id);
+  const inhalt = ['text', 'atmo', 'bild'].includes(o.inhalt) ? o.inhalt : o.inhalt === 'textspur' ? 'text' : lp.bg ? 'bild' : 'text';
+  if (inhalt === 'bild' && !lp.bg) throw new Error('Für «Text, Atmosphäre und Hintergrund» zuerst unter Bilder einen Hintergrund wählen');
+  const ton = typeof o.ton === 'boolean' ? o.ton : inhalt === 'bild';
+  let codec = R_CODECS.includes(o.codec) ? o.codec : 'h264'; if (codec === 'prores4444' && inhalt === 'bild') codec = 'prores';
   const res = R_RES.includes(Number(o.res)) ? Number(o.res) : 2160, fps = R_FPS.includes(Number(o.fps)) ? Number(o.fps) : 60;
-  const qualitaet = o.qualitaet === 'schnell' && inhalt !== 'textspur' ? 'schnell' : 'hoch';
-  const logo = settings.logo === 'aus' ? 'aus' : settings.logo === 'eigen' && settings.logoFile && fs.existsSync(settings.logoFile) ? settings.logoFile : null;
-  const title = (inhalt === 'textspur' ? 'Textspur' : qualitaet === 'schnell' ? 'Entwurf' : 'Video') + ' ' + RES_NAMES[res] + fps + ' · ' + CODEC_NAMES[codec];
+  const qualitaet = o.qualitaet === 'schnell' ? 'schnell' : 'hoch';
+  const logo = logoArg(), seite = o.seite === 'hoch' ? 'hoch' : 'quer';
+  const title = (inhalt === 'text' ? 'Nur Text' : inhalt === 'atmo' ? 'Text + Atmosphäre' : qualitaet === 'schnell' ? 'Entwurf' : 'Video') + ' ' + RES_NAMES[res] + fps + (seite === 'hoch' ? ' 9:16' : '') + ' · ' + CODEC_NAMES[codec] + (inhalt === 'bild' ? (ton ? '' : ' · ohne Ton') : (ton ? ' · mit Ton' : ''));
   return rnd.add({ projectId: id, name: s.name, dir: s.dir, audio: prj.audioPath(id), click: prj.clickPath(id), stems: prj.stemPaths(id), kind: 'full',
-    format: inhalt, opts: { codec, res, fps, qualitaet }, logo, title, ...(inhalt === 'textspur' ? { bg: null, depth: null, bgParts: null } : prj.layerPaths(id)) });
+    format: inhalt === 'text' ? 'textspur' : 'video', inhalt, ton, opts: { codec, res, fps, qualitaet }, seite, logo, title, ...(inhalt === 'bild' ? lp : { bg: null, depth: null, bgParts: null }) });
 }));
 // Eigenes Logo (Build 97): Bild wählen, wird in den Einstellungsordner kopiert (bleibt, auch wenn das Original verschoben wird)
 ipcMain.handle('app:pickLogo', async () => {

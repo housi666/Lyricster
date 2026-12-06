@@ -1,4 +1,4 @@
-Lyricster · v0.3.19.1 · Build 97 · 2026-12-06 · Pre-Alpha
+Lyricster · v0.3.19.2 · Build 98 · 2026-12-06 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -47,8 +47,10 @@ FAHRPLAN
 [x] App Phase E2 Teil 2 (Build 58): Regen, Schnee, Blätter, Krähen und Fledermäuse (Schwärme mit Flügelschlag, auch bei Drops), Schatten; Lage «mitte» (vor dem Text, hinter dem Vordergrund der Tiefenkarte)
 [x] App Phase E2 Teil 3 (Build 59): Blitze, Laserstrahlen (im Takt), Songteile per Klick wählen (Housi 29.11.2026)
 [ ] Phase E2 später (bei Bedarf): Reaktion der Ebenen auf Kick und Breakdown, weitere Silhouetten (z. B. Figuren, die durchlaufen). Echtes Feuer und Wasser nur mit lizenzierten Videoclips
+[ ] Spurentool zum Videoschneiden und Bearbeiten (Housi 06.12.2026)
 [x] Schreibwerkzeug (Build 60, Housi 29.11.2026): Text schreiben mit Vorschau, Export PDF und DOCX nach Housis Textblatt-Vorlage, Import TXT/DOCX/PDF (pdf.js), Aufräumen nach Regeln und mit Claude
 [ ] Housi prüft PDF und DOCX gegen sein Textblatt (Schrift, Abstände) und importiert alte Notizen zum Testen
+[x] Hochformat 9:16 (Reels, TikTok, Shorts); Export nur Text, Text + Atmosphäre oder mit Hintergrund, mit oder ohne Ton; Farben bei durchsichtiger Ausgabe korrigiert (Build 98, Housi 06.12.2026)
 [x] Render-Fenster mit Formaten (H.264, H.265, ProRes, VP9, ProRes 4444 transparent), Auflösung und Bildrate; eigenes Logo (Build 97, Housi 06.12.2026)
 [x] Logo als Abspann (automatisch, wenn der Gesang gleich beginnt), Links im Abspann aus «Meine Links», Effekte in Songteilen ohne Text, Bilder klappbar (Build 96, Housi 06.12.2026)
 [x] «Video und Textspur» heisst «Render/Export» (Build 95, Housi 06.12.2026)

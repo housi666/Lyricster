@@ -10,7 +10,7 @@ const jobs = [];          // { id, projectId, name, dir, kind, times, state, ...
 let seq = 0, child = null;
 
 function setup(cfg, onChange) { CFG = cfg; notify = onChange || notify; }
-const pub = j => ({ id: j.id, projectId: j.projectId, name: j.name, kind: j.kind, format: j.format, title: j.title, opts: j.opts, state: j.state, label: j.label, frac: j.frac, eta: j.eta,
+const pub = j => ({ id: j.id, projectId: j.projectId, name: j.name, kind: j.kind, format: j.format, title: j.title, opts: j.opts, seite: j.seite, inhalt: j.inhalt, ton: j.ton, state: j.state, label: j.label, frac: j.frac, eta: j.eta,
   speed: j.speed, message: j.message, files: j.files, check: j.check, started: j.started, ended: j.ended });
 function state() { return { busy: !!child, jobs: jobs.slice(-12).map(pub) }; }
 function emit() { notify(state()); }
@@ -46,10 +46,12 @@ function next() {
   if (j.kind === 'frames') args.push('--frames', j.times.join(','));
   else {
     args.push('--build', 'B' + CFG.build, '--format', j.format === 'textspur' ? 'textspur' : 'video');
+    if (j.inhalt) args.push('--inhalt', j.inhalt, '--ton', j.ton ? 'an' : 'aus');   // Build 98: nur Text / Text + Atmosphäre / mit Hintergrund, Ton wahlweise
     const o = j.opts || {};   // Build 97: Format und Auflösung aus dem Render-Fenster
     if (o.res) args.push('--res', String(o.res)); if (o.fps) args.push('--fps', String(o.fps)); if (o.codec) args.push('--codec', o.codec); if (o.qualitaet) args.push('--qualitaet', o.qualitaet);
   }
-  if (j.logo) args.push('--logo', j.logo);   // Build 97: eigenes Logo oder «aus»
+  if (j.logo) args.push('--logo', j.logo);
+  if (j.seite === 'hoch') args.push('--seite', 'hoch');   // Build 98: Hochformat 9:16   // Build 97: eigenes Logo oder «aus»
   j.state = 'läuft'; j.started = Date.now(); j.message = 'Effektdatei wird berechnet …'; j.label = 'Effekte'; emit();
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', LYR_FFMPEG: CFG.ffmpeg, LYR_PROGRESS: '1' };
   child = spawn(process.execPath, args, { cwd: CFG.toolsRoot, env, windowsHide: true });

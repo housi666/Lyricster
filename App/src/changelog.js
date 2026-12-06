@@ -1,8 +1,14 @@
-// Lyricster · v0.3.19.1 · Build 97 · 2026-12-06
+// Lyricster · v0.3.19.2 · Build 98 · 2026-12-06
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.2', date: '2026-12-06', items: [
+    { type: 'neu', text: 'Hochformat 9:16 für Reels, TikTok, YouTube Shorts und Stories: im Render-Fenster «Seitenverhältnis 16:9 quer / 9:16 hoch» und die Vorlage «Reels/TikTok 9:16»; der Text bricht schmaler um (bis drei Reihen), das Bild wird auf die Mitte zugeschnitten, Logo, Links und Nebel passen sich an. Auch Prüfbilder im Hochformat (Knopf neben «Prüfbilder machen»)' },
+    { type: 'neu', text: 'Drei Inhalte zum Exportieren: nur Text, Text + Atmosphäre, Text + Atmosphäre + Hintergrund; dazu per Knopf mit oder ohne Ton. Text + Atmosphäre geht auch durchsichtig (ProRes 4444) fürs eigene Video darunter' },
+    { type: 'fix', text: 'Durchsichtige Ausgabe (ProRes 4444): halbdurchsichtige Lichter, Nebel und die Glow-Ränder des Texts waren zu dunkel; die Farben stimmen jetzt' },
+    { type: 'besser', text: '«Social 1080p» (war querformatig) ersetzt durch «Reels/TikTok 9:16»; Prüfbilder im Hochformat werden in der Übersicht ganz gezeigt' }
+  ] },
   { version: '0.3.19.1', date: '2026-12-06', items: [
     { type: 'neu', text: 'Render/Export: ein Knopf «Rendern …» öffnet ein Fenster mit Vorlagen (Entwurf 720p, YouTube 4K60, Social 1080p, Textspur transparent, Textspur auf Schwarz), Format (MP4 H.264, MP4 H.265, MOV ProRes 422, WebM VP9, MOV ProRes 4444 transparent), Auflösung (4K, 1440p, 1080p, 720p), Bilder pro Sekunde (60, 50, 30, 25, 24) und Qualität; die letzte Wahl bleibt gemerkt. Ersetzt die Knöpfe «Entwurf 720p», «Video 4K60» und «Textspur für Magix»' },
     { type: 'neu', text: 'Textspur mit durchsichtigem Hintergrund (ProRes 4444): im Schnittprogramm ohne Chroma Key über das Video legen' },

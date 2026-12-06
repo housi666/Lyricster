@@ -46,7 +46,7 @@ contextBridge.exposeInMainWorld('lyr', {
   },
   rnd: {
     state: () => ipcRenderer.invoke('rnd:state'),
-    frames: (id, times) => ipcRenderer.invoke('rnd:frames', id, times),
+    frames: (id, times, seite) => ipcRenderer.invoke('rnd:frames', id, times, seite),
     full: (id, opts) => ipcRenderer.invoke('rnd:full', id, opts),
     cancel: jobId => ipcRenderer.invoke('rnd:cancel', jobId),
     silence: id => ipcRenderer.invoke('rnd:silence', id),

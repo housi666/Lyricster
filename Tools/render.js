@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.19.1 · Build 97 · 2026-12-06
+// Lyricster · Renderer · v0.3.19.2 · Build 98 · 2026-12-06
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -24,13 +24,16 @@
 const fs = require('fs'), path = require('path'), { spawn, spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const W = 3840, H = 2160, FPS = 60, CX = W / 2, CY = 1020, MAXW = 3600;
+// Hochformat 9:16 (Build 98, Housi): --seite hoch = Leinwand 2160x3840 statt 3840x2160; Text etwas über der Mitte,
+// schmalere Zeilen (bis drei Reihen statt kleiner Schrift); Logo, Links, Nebel und Prüfbilder passen sich an
+const HOCH = (i => i >= 0 && process.argv[i + 1] === 'hoch')(process.argv.indexOf('--seite'));
+const W = HOCH ? 2160 : 3840, H = HOCH ? 3840 : 2160, FPS = 60, CX = W / 2, CY = HOCH ? 1800 : 1020, MAXW = HOCH ? 1960 : 3600;
 const FONT_FILE = path.join(__dirname, 'fonts', 'Antonio-Bold.ttf');
 
 // ---------- Argumente ----------
 const argv = process.argv.slice(2);
 const opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
-const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth', 'bgteile', 'logo', 'res', 'fps', 'codec', 'qualitaet'].map(n => opt(n)).filter(v => typeof v === 'string'));
+const optVals = new Set(['dir', 'build', 'frames', 'format', 'name', 'audio', 'click', 'effekte', 'stems', 'bg', 'depth', 'bgteile', 'logo', 'res', 'fps', 'codec', 'qualitaet', 'seite', 'inhalt', 'ton'].map(n => opt(n)).filter(v => typeof v === 'string'));
 // Phase E: fertiges Video mit Hintergrund (echte Transparenz statt Chroma Key) und Tiefenkarte (Text hinter dem Vordergrund)
 const BG_FILE = typeof opt('bg') === 'string' && fs.existsSync(opt('bg')) ? path.resolve(opt('bg')) : null;
 const DEPTH_FILE = BG_FILE && typeof opt('depth') === 'string' && fs.existsSync(opt('depth')) ? path.resolve(opt('depth')) : null;
@@ -796,7 +799,7 @@ function buildAtmoAss(lage, file) {
     }
     // Kreis: Ring um die Bildmitte, schlägt nach aussen aus (Bass unten, Höhen oben, links und rechts gespiegelt) und pumpt mit dem Bass
     if (mine('kreis')) {
-      const K = A.kreis, col = assCol(K.farbe), spans = atmoSpans(K.teile), g = K.groesse, NP = 128, R0 = H * 0.24 * g, amp = H * 0.11 * g;
+      const K = A.kreis, col = assCol(K.farbe), spans = atmoSpans(K.teile), g = K.groesse, NP = 128, R0 = Math.min(W, H) * 0.24 * g, amp = Math.min(W, H) * 0.11 * g;
       for (let f = 0; f < SP.n; f++) {
         const lv = spanLevel(spans, f / R); if (lv <= 0.02) continue;
         const bass = SP.bass(f); let outer = '', inner = '';
@@ -887,6 +890,15 @@ function layout(l, fsWant, maxw = MAXW) {
       }
       const rows = [ws.slice(0, best).join(' '), ws.slice(best).join(' ')];
       res = { rows, fs: Math.min(...rows.map(r => fitFs(disp(r), fsWant, maxw))), split: null };
+      if (HOCH && ws.length >= 4 && res.fs < fsWant * 0.8) {
+        let b3 = null, w3 = 1e9;
+        for (let i = 1; i < ws.length - 1; i++) for (let j = i + 1; j < ws.length; j++) {
+          const rr = [ws.slice(0, i), ws.slice(i, j), ws.slice(j)].map(x => x.join(' '));
+          const w = Math.max(...rr.map(r => font.width(disp(r), fsWant))); if (w < w3) { w3 = w; b3 = rr; }
+        }
+        const fs3 = Math.min(...b3.map(r => fitFs(disp(r), fsWant, maxw)));
+        if (fs3 > res.fs * 1.12) res = { rows: b3, fs: fs3, split: null };
+      }
     }
   }
   LAYOUT.set(key, res); return res;
@@ -976,7 +988,7 @@ function lineItems(l, t, f, out, o) {
   const exd = outWin(l, exitDur(l.ex, calm));
   if (t < inT || t > l.end + exd) return;
   const p = pump(t), v = clamp((t - l.end) / exd);
-  const gap = L.fs * 0.98, two = L.rows.length === 2;
+  const gap = L.fs * 0.98, two = L.rows.length >= 2;
   L.rows.forEach((row, r) => {
     const rStart = two && L.split && r === 1 ? L.split - 0.03 : inT;
     if (t < rStart) return;
@@ -985,7 +997,7 @@ function lineItems(l, t, f, out, o) {
       // Doppelzeile: der zweite (aktuelle) Teil kommt in die Mitte, der erste rückt um eine Zeile nach oben (MITTIG);
       // bisher rückte das Paar um die Mitte
       if (L.split) { const m = eo((t - L.split + 0.03) / 0.12); y += MITTIG ? (r === 0 ? -gap * m : 0) : (r === 0 ? -gap / 2 * m : gap / 2); }
-      else y += (r - 0.5) * gap;
+      else y += (r - (L.rows.length - 1) / 2) * gap;
     }
     const s = entry(two && L.split && r === 1 ? l.ent2 : l.ent, t - rStart, l.dir * (r ? -1 : 1));
     exitApply(s, l.ex, v);
@@ -995,7 +1007,7 @@ function lineItems(l, t, f, out, o) {
     const ps = calm ? 1 : 1 + pumpAmt(I) * p;
     let segs = s.mode === 'c' ? charSegs(row, s.reveal) : wordSegs(row, s.mode === 'w' ? s.reveal : 1);
     if (l.wordT) {   // Scream: jedes Wort erscheint mit seinem Einsatz im Gesang und knallt kurz rein
-      const off = r ? words(L.rows[0]).length : 0;
+      const off = r ? words(L.rows.slice(0, r).join(' ')).length : 0;
       segs = wordSegs(row, 1).map((sg, j) => { const wt = l.wordT[off + j]; return wt == null ? sg : { ...sg, a: clamp((t - wt + 0.02) / 0.05) }; });
     }
     const salt = o.salt + r * 3;
@@ -1096,14 +1108,14 @@ function logoAt(W0, t, f, out) {
     const out1 = left < 0.45;                                                // glitcht weg
     if (out1 && hash(Math.floor(t * 30), 17) < 0.4) a *= 0.15;
     const up = W0.links ? eo(clamp((u - 1.4) / 0.8)) : 0;                    // mit Links: nach oben und kleiner
-    const sc = lerp(1.1, 1, eo(u / 1.2)) * (1 + 0.03 * p) * (out1 ? 1 + 0.25 * (1 - left / 0.45) : 1) * (1 - 0.4 * up);
+    const sc = (HOCH ? 0.9 : 1) * lerp(1.1, 1, eo(u / 1.2)) * (1 + 0.03 * p) * (out1 ? 1 + 0.25 * (1 - left / 0.45) : 1) * (1 - 0.4 * up);
     out.push({ segs: [{ t: `{\\p1}${LOGO.drawing}{\\p0}` }], x: CX + (out1 ? sh(f, 18) * 30 : 0), y: CY - 360 * up, sx: sc, sy: sc, fs: 600, a: a * (out1 ? left / 0.45 : 1), rot: 0, blur: 12 * (1 - eo(u / 0.9)), glow: 0.9 + 0.35 * Math.sin(u * 2.2) + 0.6 * p, glitch: out1 ? 0.8 : (hash(Math.floor(t * 20), 19) < 0.03 ? 0.5 : 0), salt: 2 });
   }
 }
 function linksAt(W0, t, f, out) {
   if (t < W0.from || t > W0.to) return;
   const left = W0.to - t, out1 = left < 0.45, n = LINKS.length;
-  const fsz = Math.min(...LINKS.map(s => fitFs(s, 130, 3000)));
+  const fsz = Math.min(...LINKS.map(s => fitFs(s, 130, Math.min(3000, MAXW))));
   const y0 = ABS.logo ? CY + 330 : CY - (n - 1) * 95;
   LINKS.forEach((s, i) => {
     const u = t - W0.from - 0.22 * i; if (u <= 0) return;                    // eine Zeile nach der anderen
@@ -1197,7 +1209,7 @@ function breakLine(l, t, f, out) {
   const u = clamp((t - inT) / (hold - inT)), j = 2 + 14 * T * T;
   const L = layout(l, 440, MAXW / 1.25), gap = L.fs * 0.98, sc = lerp(0.75, 1.02, u) + 0.2 * T * u;
   L.rows.forEach((row, r) => out.push({
-    segs: wordSegs(row), x: CX + sh(f, 22) * j, y: CY + (L.rows.length === 2 ? (r - 0.5) * gap * sc : 0) + sh(f, 23) * j, sx: sc, sy: sc, fs: L.fs, a, rot: 0,
+    segs: wordSegs(row), x: CX + sh(f, 22) * j, y: CY + (r - (L.rows.length - 1) / 2) * gap * sc + sh(f, 23) * j, sx: sc, sy: sc, fs: L.fs, a, rot: 0,
     glow: 0.6 + 1.2 * T, glitch: T > 0.8 && hash(f, 24) < 0.25 ? 0.5 : 0, salt: 400 + l.i * 3 + r,
   }));
 }
@@ -1414,13 +1426,18 @@ const subF = assName => `subtitles=${assName}:fontsdir=${fontsRel}`;
 let LOGO_DIM = null;
 function logoPng(src, cur, out, w, h) {
   if (!LOGO_DIM) { const r = spawnSync(findFfmpeg(), ['-hide_banner', '-i', LOGO_PNG], { encoding: 'utf8' }); const m = /, (\d+)x(\d+)/.exec(String(r.stderr || '').split(/\r?\n/).find(l => /Video:/.test(l)) || ''); LOGO_DIM = m ? [Number(m[1]), Number(m[2])] : [1000, 600]; }
-  const W0 = LOGO_WIN, [iw, ih] = LOGO_DIM, s = Math.min(0.5 * w / iw, 0.42 * h / ih) * (W0.links ? 0.6 : 1);
+  const W0 = LOGO_WIN, [iw, ih] = LOGO_DIM, s = Math.min((HOCH ? 0.8 : 0.5) * w / iw, (HOCH ? 0.25 : 0.42) * h / ih) * (W0.links ? 0.6 : 1);
   const lw = Math.max(2, Math.round(iw * s / 2) * 2), lh = Math.max(2, Math.round(ih * s / 2) * 2);
   const x = Math.round((w - lw) / 2), y = Math.round((W0.links ? CY - 360 : CY) / H * h - lh / 2), sg = Math.max(2, w * 0.004).toFixed(1);
   return `${src}scale=${lw}:${lh}:flags=lanczos,format=rgba,fade=t=in:st=${W0.from.toFixed(3)}:d=0.9:alpha=1,fade=t=out:st=${(W0.to - 0.45).toFixed(3)}:d=0.45:alpha=1,split[${out}a][${out}b];` +
     `[${out}b]gblur=sigma=${sg}[${out}g];[${cur}][${out}g]overlay=x=${x}:y=${y}:format=rgb[${out}c];[${out}c][${out}a]overlay=x=${x}:y=${y}:format=rgb[${out}]`;
 }
 // Ohne Hintergrund (Textspur, Video auf Schwarz): gleiche Schnittstelle wie layers(); alpha = durchsichtig statt Schwarz (ProRes 4444)
+// Durchsichtige Ausgabe (Build 98): libass und overlay mischen auf durchsichtigem Grund «vormultipliert» (Farbe schon mal Deckkraft);
+// Schnittprogramme erwarten aber gerade Farben. Ohne Umrechnung wirken halbdurchsichtige Lichter, Nebel und Glow-Ränder zu dunkel.
+// Umrechnen: Farbe = Farbe × 255 / Deckkraft, als Tabelle (lut2), darum schnell (4K rund 40 Bilder pro Sekunde)
+const UNPM_E = "'if(y,min(255,x*255/y),0)'";
+const UNPM = `format=gbrap,split[uc][ud];[ud]alphaextract,format=gbrap[ua];[uc][ua]lut2=c0=${UNPM_E}:c1=${UNPM_E}:c2=${UNPM_E}:c3=x,format=rgba`;
 function plainLayers(w, h, alpha) {
   const files = LOGO_WIN ? [LOGO_PNG] : [];
   return {
@@ -1430,7 +1447,7 @@ function plainLayers(w, h, alpha) {
       const g = [`color=c=black${alpha ? '@0.0' : ''}:s=${w}x${h}:r=${fps}:d=${dur.toFixed(3)},format=${alpha ? 'rgba' : 'rgb24'},${pre}${subF(assName)}${alpha ? ':alpha=1' : ''}[t]`];
       let cur = 't';
       if (files.length) { g.push(logoPng(`[0:v]loop=loop=-1:size=1:start=0,setpts=N,trim=duration=${dur.toFixed(3)},${pre}`, cur, 'lo', w, h)); cur = 'lo'; }
-      g.push(`[${cur}]null${post}`);
+      g.push(`[${cur}]${alpha ? UNPM : 'null'}${post}`);
       return g.join(';');
     }
   };
@@ -1463,10 +1480,12 @@ function bgSegments() {
   }
   return { imgs, segs };
 }
-async function layers(ff, w, h) {
+// o.bg = false (Build 98): Text und Atmosphäre ohne Hintergrund, auf Schwarz oder (o.alpha) durchsichtig
+async function layers(ff, w, h, o = { bg: true, alpha: false }) {
   const dir = path.join(OUT_DIR, 'Ebenen'); fs.mkdirSync(dir, { recursive: true });
   const fit = `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},setsar=1`;
-  const { imgs, segs } = bgSegments();
+  const { imgs, segs } = o.bg ? bgSegments() : { imgs: [], segs: [] };
+  const SA = o.alpha ? ':alpha=1' : '';   // Text und Teilchen auf durchsichtigem Grund
   // pro Bild: Hintergrund und (mit Tiefenkarte) Vordergrund; Namen mit Nummer, ab dem zweiten Bild
   for (const [k, m] of imgs.entries()) {
     const sx = k ? `_${k + 1}` : '';
@@ -1481,26 +1500,27 @@ async function layers(ff, w, h) {
         '-frames:v', '1', '-update', '1', m.fgPng], OUT_DIR, 'Vordergrund');
     }
   }
-  if (segs.length > 1 && !layers.logged) { layers.logged = true; console.log('Hintergrund pro Songteil: ' + segs.slice(1).map(s => `${s.teil} ab ${cs(s.a * 1000)} → ${path.basename(imgs[s.img].bg)}`).join(', ')); }
+  if (o.bg && segs.length > 1 && !layers.logged) { layers.logged = true; console.log('Hintergrund pro Songteil: ' + segs.slice(1).map(s => `${s.teil} ab ${cs(s.a * 1000)} → ${path.basename(imgs[s.img].bg)}`).join(', ')); }
   // Eingänge: pro Abschnitt Hintergrund und (falls vorhanden) Vordergrund
   const files = [];
   for (const s of segs) { s.bgIn = files.push(imgs[s.img].bgPng) - 1; s.fgIn = imgs[s.img].fgPng ? files.push(imgs[s.img].fgPng) - 1 : -1; }
   // Nebel (Phase E2): Rauschtextur klein (640x360), weich, nahtlos gespiegelt gekachelt; Gewichtung: dichter in der Ferne
   // (dunkel in der Tiefenkarte) und gegen unten. Pro Bild ziehen zwei Lagen verschieden schnell durch, die Stärke folgt den Songteilen
   const N = ATMO.nebel;
+  const FGW = HOCH ? 360 : 640, FGH = HOCH ? 640 : 360, FG = FGW + ':' + FGH, FGX = FGW + 'x' + FGH;   // Nebelraster (Build 98: hoch im Hochformat)
   let fogIdx = -1;
   if (N) {
     const tile = path.join(dir, 'nebel_textur.png'), wgt = path.join(dir, `nebel_gewicht_${N.lage}.png`);
     // Wolken aus zwei Grössen Rauschen (klein gerechnet, dann weich vergrössert, breiter als hoch = Schwaden), auf vollen Kontrast gestreckt
     await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=20x24:d=0.04', '-f', 'lavfi', '-i', 'color=c=gray:s=64x60:d=0.04', '-filter_complex',
-      `[0:v]noise=alls=100:allf=u,format=gray,scale=640:360:flags=bicubic,gblur=sigma=12[o1];[1:v]noise=alls=100:allf=u,format=gray,scale=640:360:flags=bicubic,gblur=sigma=5[o2];` +
+      `[0:v]noise=alls=100:allf=u,format=gray,scale=${FG}:flags=bicubic,gblur=sigma=12[o1];[1:v]noise=alls=100:allf=u,format=gray,scale=${FG}:flags=bicubic,gblur=sigma=5[o2];` +
       `[o1][o2]blend=all_expr='A*0.72+B*0.28',normalize=blackpt=black:whitept=white:smoothing=0,format=gray,split=3[a][b][c];[b]hflip[b2];[a][b2][c]hstack=3`,
       '-frames:v', '1', '-update', '1', tile], OUT_DIR, 'Nebel');
     const ramp = N.lage === 'vorne' ? 'clip(Y/H*1.8-0.6,0,1)' : 'clip(Y/H*1.7-0.35,0,1)';   // oben kaum, gegen unten dichter (Nebel liegt am Boden und am Horizont)
-    if (DEPTH_FILE && N.lage === 'hinten')
-      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', DEPTH_FILE, '-vf', `scale=640:360:force_original_aspect_ratio=increase,crop=640:360,format=gray,geq=lum='(255-0.8*p(X,Y))*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
+    if (o.bg && DEPTH_FILE && N.lage === 'hinten')
+      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', DEPTH_FILE, '-vf', `scale=${FG}:force_original_aspect_ratio=increase,crop=${FG},format=gray,geq=lum='(255-0.8*p(X,Y))*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
     else
-      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=640x360:d=0.04', '-vf', `format=gray,geq=lum='255*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
+      await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=white:s=${FGX}:d=0.04`, '-vf', `format=gray,geq=lum='255*${ramp}'`, '-frames:v', '1', '-update', '1', wgt], OUT_DIR, 'Nebel');
     fogIdx = files.length; files.push(tile, wgt);
   }
   const logoIdx = LOGO_WIN ? files.push(LOGO_PNG) - 1 : -1;   // eigenes Bild-Logo (Build 97)
@@ -1516,17 +1536,17 @@ async function layers(ff, w, h) {
     // Reihenfolge: Hintergrund → Atmosphäre hinten → Text → Vordergrund (Tiefenkarte) → Atmosphäre vorne
     graph: (pre, assName, post, fps, dur) => {
       const I = k => `[${k}:v]loop=loop=-1:size=1:start=0,setpts=N,trim=duration=${dur.toFixed(3)},`;
-      const g = [`${I(segs[0].bgIn)}${pre}format=rgb24[b0]`]; let cur = 'b0';
+      const g = [o.bg ? `${I(segs[0].bgIn)}${pre}format=rgb24[b0]` : `color=c=black${o.alpha ? '@0.0' : ''}:s=${w}x${h}:r=${fps}:d=${dur.toFixed(3)},${pre}format=${o.alpha ? 'rgba' : 'rgb24'}[b0]`]; let cur = 'b0';
       // weitere Hintergründe: im Zeitfenster eingeblendet über den vorherigen
       segs.forEach((s, i) => { if (!i) return; g.push(`${I(s.bgIn)}${pre}format=rgba,${win(s, i)}${fadeIn(s, i)}null[bs${i}];[${cur}][bs${i}]overlay=eof_action=pass:format=rgb[bg${i}]`); cur = `bg${i}`; });
       if (N) {
         const S = `${(0.8 * N.staerke).toFixed(3)}*${spanExpr(atmoSpans(N.teile))}`;
-        g.push(`${I(fogIdx)}${pre}format=gray,split[n1][n2];[n1]crop=640:360:x='mod(t*16,1280)':y=0[c1];[n2]crop=640:360:x='mod(t*7+500,1280)':y=0[c2];` +
+        g.push(`${I(fogIdx)}${pre}format=gray,split[n1][n2];[n1]crop=${FG}:x='mod(t*16,${2 * FGW})':y=0[c1];[n2]crop=${FG}:x='mod(t*7+500,${2 * FGW})':y=0[c2];` +
           `[c1][c2]blend=all_mode=lighten[nz];${I(fogIdx + 1)}${pre}format=gray[wg];[nz][wg]blend=all_mode=multiply,geq=lum='clip((lum(X,Y)-40)*1.5,0,255)*${S}',format=gray[fa];` +
-          `color=c=0x${N.farbe.slice(1)}:s=640x360:r=${fps}:d=${dur.toFixed(3)},${pre}format=rgb24[fc];[fc][fa]alphamerge,scale=${w}:${h}:flags=bicubic,format=rgba[fog]`);
+          `color=c=0x${N.farbe.slice(1)}:s=${FGX}:r=${fps}:d=${dur.toFixed(3)},${pre}format=rgb24[fc];[fc][fa]alphamerge,scale=${w}:${h}:flags=bicubic,format=rgba[fog]`);
         if (N.lage === 'hinten') { g.push(`[${cur}][fog]overlay=format=rgb[b1]`); cur = 'b1'; }
       }
-      g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + ',' : ''}${subF(assName)}${ATMO_ASS.mitte ? ',' + subF(ATMO_ASS.mitte) : ''}[t]`); cur = 't';
+      g.push(`[${cur}]${ATMO_ASS.hinten ? subF(ATMO_ASS.hinten) + SA + ',' : ''}${subF(assName)}${SA}${ATMO_ASS.mitte ? ',' + subF(ATMO_ASS.mitte) + SA : ''}[t]`); cur = 't';
       if (N && N.lage === 'mitte') { g.push(`[${cur}][fog]overlay=format=rgb[tm]`); cur = 'tm'; }
       if (logoIdx >= 0) { g.push(logoPng(I(logoIdx) + pre, cur, 'lo', w, h)); cur = 'lo'; }
       // Vordergründe: ein Abschnitt allein wie bisher; mehrere blenden im Zeitfenster ein und aus
@@ -1536,7 +1556,7 @@ async function layers(ff, w, h) {
         g.push(`${I(s.fgIn)}${pre}format=rgba,${tw}null[f${i}];[${cur}][f${i}]overlay=${segs.length > 1 ? 'eof_action=pass:' : ''}format=rgb[fg${i}]`); cur = `fg${i}`;
       });
       if (N && N.lage === 'vorne') { g.push(`[${cur}][fog]overlay=format=rgb[t3]`); cur = 't3'; }
-      g.push(`[${cur}]${ATMO_ASS.vorne ? subF(ATMO_ASS.vorne) : 'null'}${post}`);
+      g.push(`[${cur}]${ATMO_ASS.vorne ? subF(ATMO_ASS.vorne) + SA : 'null'}${o.alpha ? '[pm];[pm]' + UNPM : ''}${post}`);
       return g.join(';');
     }
   };
@@ -1574,7 +1594,7 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   const mm = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
   LINES.filter(l => l.split).forEach(l => console.log(`  Doppelzeile ${l.i + 1} (${mm(l.start)}): «${l.rows[0]}» / «${l.rows[1]}», zweiter Teil ab ${mm(l.split.t)} ${l.split.marker ? '(Marker)' : '(geschätzt)'}`));
   if (opt('list')) {
-    LINES.filter(l => !l.split).forEach(l => { const L = layout(l, 440); if (L.rows.length === 2) console.log(`  Umbruch ${l.i + 1}: «${L.rows[0]}» / «${L.rows[1]}» (beide gleichzeitig)`); });
+    LINES.filter(l => !l.split).forEach(l => { const L = layout(l, 440); if (L.rows.length >= 2) console.log(`  Umbruch ${l.i + 1}: «${L.rows.join('» / «')}» (gleichzeitig)`); });
     return;
   }
   const st = buildAss(assFile);
@@ -1582,14 +1602,19 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   if (opt('ass')) return;
   const ff = findFfmpeg();
   const FORMAT = typeof opt('format') === 'string' ? opt('format') : 'final';
-  // Mit Hintergrund (Phase E): Text direkt auf das Bild statt auf Schwarz; «textspur» erzwingt die Textspur für Magix
-  const withBg = !!BG_FILE && FORMAT !== 'textspur';
+  // Inhalt (Build 98, Housi: drei Exportmöglichkeiten): --inhalt text (nur Text) | atmo (Text und Atmosphäre) | bild (Text,
+  // Atmosphäre und Hintergrund); --ton an | aus. Ohne --inhalt wie bisher: «textspur» = nur Text ohne Ton, sonst mit Hintergrund (falls da)
+  const INHALT = ['text', 'atmo', 'bild'].includes(opt('inhalt')) ? opt('inhalt') : FORMAT === 'textspur' ? 'text' : BG_FILE ? 'bild' : 'text';
+  if (INHALT === 'bild' && !BG_FILE) throw new Error('Für «Text, Atmosphäre und Hintergrund» braucht es einen Hintergrund (unter Bilder)');
+  const TON = opt('ton') === 'an' ? true : opt('ton') === 'aus' ? false : FORMAT !== 'textspur';
+  // Mit Hintergrund (Phase E): Text direkt auf das Bild statt auf Schwarz
+  const withBg = INHALT === 'bild', withAtmo = INHALT !== 'text';
   if (withBg) console.log('Hintergrund: ' + path.basename(BG_FILE) + (TIEFE && DEPTH_FILE ? ` · Tiefenkarte ${path.basename(DEPTH_FILE)}` : '') + (TIEFE ? ` (Tiefe ${TIEFE.von} bis ${TIEFE.bis})` : '') + (BG_TEILE.length ? ` · ${BG_TEILE.length} Songteil(e) mit eigenem Bild` : ''));
-  if (withBg) for (const lage of LAGEN) {
+  if (withAtmo) for (const lage of LAGEN) {
     const name = `${song}_Atmo_${lage}.ass`, n = buildAtmoAss(lage, path.join(OUT_DIR, name));
     if (n) { ATMO_ASS[lage] = name; console.log(`Atmosphäre ${lage}: ${name} (${n} Teilchen-Stücke)`); }
   }
-  if (withBg) { const on = Object.entries(ATMO).filter(([, v]) => v).map(([k, v]) => `${k} ${Math.round(v.staerke * 100)} % ${v.lage}`); if (on.length) console.log('Atmosphäre: ' + on.join(', ')); }
+  if (withAtmo) { const on = Object.entries(ATMO).filter(([, v]) => v).map(([k, v]) => `${k} ${Math.round(v.staerke * 100)} % ${v.lage}`); if (on.length) console.log('Atmosphäre: ' + on.join(', ')); }
   // Schnitt (Housi 29.11.2026): Ausschnitt [t0, t1] des Songs, Ein- und Ausblenden. Gilt für Entwurf und Video, nicht für die Textspur (Magix)
   const CUT = cutRange(ff);
   if (CUT.t0 > 0.01 || CUT.t1 < DUR - 0.01 || CUT.ein || CUT.aus) console.log(`Schnitt: ${cs(CUT.t0 * 1000)} bis ${cs(CUT.t1 * 1000)} (${CUT.how})${CUT.ein ? ', einblenden ' + CUT.ein + ' s' : ''}${CUT.aus ? ', ausblenden ' + CUT.aus + ' s' : ''}`);
@@ -1606,12 +1631,12 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   const frames = opt('frames');
   if (frames) {
     const dir = path.join(OUT_DIR, 'Pruefbilder'); fs.mkdirSync(dir, { recursive: true });
-    const L = withBg ? await layers(ff, W, H) : plainLayers(W, H, false);
+    const L = withAtmo ? await layers(ff, W, H, { bg: withBg, alpha: false }) : plainLayers(W, H, false);
     for (const s of String(frames).split(',').map(Number)) {
       const f = Math.round(s * FPS), T = (f / FPS).toFixed(4), name = `bild_${s.toFixed(2).padStart(7, '0')}.png`;
       const out = path.relative(OUT_DIR, path.join(dir, name));
-      if (L) await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', ...L.inputs(FPS, 0.05), '-filter_complex', L.graph(`setpts=PTS+${T}/TB,`, assName, ',scale=1280:720', FPS, 0.05), '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
-      else await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=0.05,format=rgb24`, '-vf', `setpts=PTS+${T}/TB,${subF(assName)},scale=1280:720`, '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
+      if (L) await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', ...L.inputs(FPS, 0.05), '-filter_complex', L.graph(`setpts=PTS+${T}/TB,`, assName, ',scale=' + (HOCH ? '720:1280' : '1280:720'), FPS, 0.05), '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
+      else await run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=${FPS}:d=0.05,format=rgb24`, '-vf', `setpts=PTS+${T}/TB,${subF(assName)},scale=${HOCH ? '720:1280' : '1280:720'}`, '-frames:v', '1', '-update', '1', out], OUT_DIR, name);
     }
     console.log('Prüfbilder in ' + dir); return;
   }
@@ -1624,11 +1649,12 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   //   --res 2160 | 1440 | 1080 | 720     --fps 24 | 25 | 30 | 50 | 60     --qualitaet hoch | schnell
   //   --codec h264 (MP4) | h265 (MP4, HEVC) | prores (MOV, ProRes 422) | vp9 (WebM) | prores4444 (MOV mit Transparenz, nur Textspur)
   const RES = { 2160: [3840, 2160, '4K'], 1440: [2560, 1440, '1440p'], 1080: [1920, 1080, '1080p'], 720: [1280, 720, '720p'] };
-  const DRAFT = FORMAT === 'entwurf', TRACK = FORMAT === 'textspur';
-  const [OW, OH, RL] = RES[String(opt('res') || (DRAFT ? 720 : 2160))] || RES[2160];
+  const DRAFT = FORMAT === 'entwurf', TRACK = INHALT === 'text';   // TRACK: reine Textspur (sauberes Schwarz, libx264)
+  const [RW, RH, RL] = RES[String(opt('res') || (DRAFT ? 720 : 2160))] || RES[2160];
+  const OW = HOCH ? RH : RW, OH = HOCH ? RW : RH;   // Hochformat: 2160x3840, 1440x2560, 1080x1920, 720x1280
   const OFPS = [24, 25, 30, 50, 60].includes(Number(opt('fps'))) ? Number(opt('fps')) : DRAFT ? 30 : 60;
   let CODEC = ['h264', 'h265', 'prores', 'vp9', 'prores4444'].includes(opt('codec')) ? opt('codec') : 'h264';
-  if (CODEC === 'prores4444' && !TRACK) CODEC = 'prores';
+  if (CODEC === 'prores4444' && withBg) CODEC = 'prores';   // transparent nur ohne Hintergrund
   const HQ = !DRAFT && opt('qualitaet') !== 'schnell';
   const ALPHA = CODEC === 'prores4444';
   const EXT = CODEC === 'vp9' ? '.webm' : CODEC.startsWith('prores') ? '.mov' : '.mp4';
@@ -1665,7 +1691,7 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   const PIXF = `scale=out_color_matrix=bt709:out_range=tv,format=${ALPHA ? 'yuva444p10le' : CODEC === 'prores' ? 'yuv422p10le' : 'yuv420p'}`;
   const AUD = EXT === '.webm' ? ['-c:a', 'libopus', '-b:a', HQ ? '256k' : '160k'] : ['-c:a', 'aac', '-b:a', HQ ? '320k' : '160k'];
   const FAST = EXT === '.webm' ? [] : ['-movflags', '+faststart'];
-  console.log(`Ausgabe: ${TRACK ? 'Textspur' : withBg ? 'Video mit Hintergrund' : 'Video auf Schwarz'}, ${OW}x${OH}, ${OFPS} Bilder/s, ${CODEC_NAME}${HQ ? '' : ', schnell'}` +
+  console.log(`Ausgabe: ${{ text: 'nur Text', atmo: 'Text und Atmosphäre', bild: 'Text, Atmosphäre und Hintergrund' }[INHALT]}${ALPHA ? ' (durchsichtig)' : withBg ? '' : ' auf Schwarz'}, ${TON ? 'mit Ton' : 'ohne Ton'}, ${OW}x${OH}${HOCH ? ' (9:16 hoch)' : ''}, ${OFPS} Bilder/s, ${CODEC_NAME}${HQ ? '' : ', schnell'}` +
     (['h264', 'h265'].includes(CODEC) ? ' · Kodieren: ' + (GPU ? 'Grafikkarte (' + GPU + ')' : 'Prozessor') : ''));
   // In Stücken gleichzeitig rendern (Build 76): libass zeichnet den Text mit Glow pro Bild auf einem einzigen Kern; das ist der
   // grösste Teil der Renderzeit. Darum wird das Video in K gleich lange Stücke geteilt, die gleichzeitig laufen (jedes mit
@@ -1693,22 +1719,23 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
     try {
       await runPar(ff, jobs, OUT_DIR, label, R.d);
       fs.writeFileSync(path.join(OUT_DIR, out + '.liste.txt'), parts.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n');
-      const meta = KI && !TRACK ? ['-metadata', 'comment=' + KI, '-metadata', 'description=' + KI] : [];
+      const meta = KI && withBg ? ['-metadata', 'comment=' + KI, '-metadata', 'description=' + KI] : [];
       if (R.audio) await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', ...AIN(), '-map', '0:v', '-map', '1:a', ...AF(),
         '-c:v', 'copy', ...AUD, '-t', R.d.toFixed(3), '-map_chapters', '-1', ...meta, ...FAST, out], OUT_DIR, 'Ton', R.d);
       else await run(ff, ['-n', '-hide_banner', '-f', 'concat', '-safe', '0', '-i', out + '.liste.txt', '-map', '0:v', '-c:v', 'copy', '-t', R.d.toFixed(3), '-map_chapters', '-1', ...meta, ...FAST, out], OUT_DIR, 'Zusammensetzen', R.d);
     } finally { clean(); }
   }
   // Name: Art, Auflösung und Bildrate, Format (ausser H.264), Build; nie überschreiben
-  const kindName = TRACK ? 'Textspur' : HQ ? 'Video' : 'Entwurf';
+  const kindName = INHALT === 'text' ? 'Textspur' : INHALT === 'atmo' ? 'Textspur-Atmo' : HQ ? 'Video' : 'Entwurf';
+  const tonTag = withBg ? (TON ? '' : '_ohneTon') : (TON ? '_mitTon' : '');
   const codecTag = { h264: '', h265: '_H265', prores: '_ProRes', vp9: '_VP9', prores4444: '_ProRes4444' }[CODEC];
-  const base = `${song}_${kindName}_${RL}${OFPS}${codecTag}_${BUILD}`;
+  const base = `${song}_${kindName}_${RL}${OFPS}${HOCH ? '_9x16' : ''}${codecTag}${tonTag}_${BUILD}`;
   let sx = '';
   for (let i = 2; fs.existsSync(path.join(OUT_DIR, `${base}${sx}${EXT}`)); i++) sx = '-' + i;
   const master = `${base}${sx}${EXT}`;
-  if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, fps: OFPS, video: withBg || ALPHA || CODEC !== 'h264', width: OW, height: OH }));
-  const L = withBg ? await layers(ff, OW, OH) : plainLayers(OW, OH, ALPHA);
-  // Textspur: ganzer Song ohne Schnitt und ohne Ton (passt im Schnittprogramm genau auf den Song); Video: Schnitt mit Ton
-  await videoInParts(L, master, TRACK ? 'Textspur' : 'Video', TRACK ? { t0: 0, d: TLEND, audio: false, fades: false } : { t0: CUT.t0, d: CD, audio: true, fades: true });
+  if (process.env.LYR_PROGRESS) console.log('@@files ' + JSON.stringify({ master, fps: OFPS, video: !TRACK || ALPHA || CODEC !== 'h264', width: OW, height: OH }));
+  const L = withAtmo ? await layers(ff, OW, OH, { bg: withBg, alpha: ALPHA }) : plainLayers(OW, OH, ALPHA);
+  // Ohne Ton: ganzer Song ohne Schnitt (passt im Schnittprogramm genau auf die Musik); mit Ton: Schnitt, Ein- und Ausblenden
+  await videoInParts(L, master, TRACK ? 'Textspur' : 'Video', TON ? { t0: CUT.t0, d: CD, audio: true, fades: true } : { t0: 0, d: TLEND, audio: false, fades: false });
   console.log(`Fertig:\n  ${path.join(OUT_DIR, master)}`);
 })().catch(e => { console.error(e.message); process.exit(1); });
