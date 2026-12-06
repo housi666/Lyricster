@@ -559,8 +559,12 @@ window.addEventListener('lyr-ready', () => {
     const r1 = el('div', 'row');
     r1.append(btn('Prüfbilder machen', 'r-frames', async () => {
       const times = inp.value.split(/[,;\s]+/).map(x => Number(x.replace(',', '.'))).filter(x => !isNaN(x));
-      await call(R.frames(s.id, times)); toast('Prüfbilder werden gemacht …');
+      await call(R.frames(s.id, times, rOpts().seite)); toast('Prüfbilder werden gemacht …');
     }));
+    // Seitenverhältnis (Build 98): gilt für Prüfbilder und das Render-Fenster
+    const seg = el('div', 'seg r-seite');
+    for (const [v, n] of [['quer', '16:9 quer'], ['hoch', '9:16 hoch']]) { const x = btn(n, '', () => { rSave({ ...rOpts(), seite: v }); seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }); x.dataset.v = v; x.classList.toggle('on', rOpts().seite === v); seg.append(x); }
+    r1.append(seg);
     left.append(inp, r1);
     if (s.checks.length) {
       const g = el('div', 'checks');
@@ -698,27 +702,30 @@ window.addEventListener('lyr-ready', () => {
   }
   // Render-Fenster (Build 97): ein Knopf «Rendern …», Format, Auflösung und Bildrate hier wählen; die Wahl bleibt gespeichert
   const R_PRESETS = [
-    { k: 'entwurf', name: 'Entwurf 720p', tip: 'Zum schnellen Anschauen: 720p, 30 Bilder, H.264, schnell', o: { inhalt: 'video', codec: 'h264', res: 720, fps: 30, qualitaet: 'schnell' } },
-    { k: 'youtube', name: 'YouTube 4K60', tip: 'Das fertige Video: 4K, 60 Bilder, H.264 in hoher Qualität', o: { inhalt: 'video', codec: 'h264', res: 2160, fps: 60, qualitaet: 'hoch' } },
-    { k: 'social', name: 'Social 1080p', tip: 'Für Instagram, Facebook und Co.: 1080p, 30 Bilder, H.264', o: { inhalt: 'video', codec: 'h264', res: 1080, fps: 30, qualitaet: 'hoch' } },
-    { k: 'alpha', name: 'Textspur transparent', tip: 'Nur der Text mit durchsichtigem Hintergrund (ProRes 4444) für Magix, DaVinci Resolve, Premiere, Final Cut', o: { inhalt: 'textspur', codec: 'prores4444', res: 2160, fps: 60, qualitaet: 'hoch' } },
-    { k: 'chroma', name: 'Textspur auf Schwarz', tip: 'Nur der Text auf Schwarz (H.264) für Chroma Key, wie bisher «Textspur für Magix»', o: { inhalt: 'textspur', codec: 'h264', res: 2160, fps: 60, qualitaet: 'hoch' } }
+    { k: 'entwurf', name: 'Entwurf 720p', tip: 'Zum schnellen Anschauen: mit Hintergrund und Ton, 720p, 30 Bilder, H.264, schnell', o: { inhalt: 'bild', ton: true, codec: 'h264', res: 720, fps: 30, qualitaet: 'schnell' } },
+    { k: 'youtube', name: 'YouTube 4K60', tip: 'Das fertige Video: mit Hintergrund und Ton, 4K, 60 Bilder, H.264 in hoher Qualität', o: { inhalt: 'bild', ton: true, codec: 'h264', res: 2160, fps: 60, qualitaet: 'hoch', seite: 'quer' } },
+    { k: 'reels', name: 'Reels/TikTok 9:16', tip: 'Hochformat für Reels, TikTok, YouTube Shorts und Stories: mit Hintergrund und Ton, 1080 × 1920, 30 Bilder, H.264', o: { inhalt: 'bild', ton: true, codec: 'h264', res: 1080, fps: 30, qualitaet: 'hoch', seite: 'hoch' } },
+    { k: 'alpha', name: 'Text transparent', tip: 'Nur der Text mit durchsichtigem Hintergrund (ProRes 4444), ohne Ton, für Magix, DaVinci Resolve, Premiere, Final Cut', o: { inhalt: 'text', ton: false, codec: 'prores4444', res: 2160, fps: 60, qualitaet: 'hoch' } },
+    { k: 'atmoalpha', name: 'Text + Atmosphäre transparent', tip: 'Text und Atmosphäre (Funken, Nebel, Lichter …) mit durchsichtigem Hintergrund (ProRes 4444), ohne Ton, für dein eigenes Video darunter', o: { inhalt: 'atmo', ton: false, codec: 'prores4444', res: 2160, fps: 60, qualitaet: 'hoch' } },
+    { k: 'chroma', name: 'Text auf Schwarz', tip: 'Nur der Text auf Schwarz (H.264), ohne Ton, für Chroma Key, wie früher «Textspur für Magix»', o: { inhalt: 'text', ton: false, codec: 'h264', res: 2160, fps: 60, qualitaet: 'hoch' } }
   ];
   const R_CODECS = [
     ['h264', 'MP4 · H.264', 'Läuft überall: YouTube, Handy, Schnittprogramme'],
     ['h265', 'MP4 · H.265', 'Halb so gross bei gleicher Qualität; ältere Geräte spielen es nicht immer ab'],
     ['prores', 'MOV · ProRes 422', 'Für den Schnitt: sehr gross, aber verlustarm'],
     ['vp9', 'WebM · VP9', 'Offenes Format fürs Web; rendert langsamer'],
-    ['prores4444', 'MOV · ProRes 4444 transparent', 'Nur Textspur: Text mit durchsichtigem Hintergrund, ohne Chroma Key']
+    ['prores4444', 'MOV · ProRes 4444 transparent', 'Nur ohne Hintergrundbild: Text (und Atmosphäre) auf durchsichtigem Grund, im Schnittprogramm ohne Chroma Key']
   ];
   const R_RESS = [[2160, '4K', '3840 × 2160'], [1440, '1440p', '2560 × 1440'], [1080, '1080p', '1920 × 1080'], [720, '720p', '1280 × 720']];
   const R_FPSS = [60, 50, 30, 25, 24];
   const R_KEY = 'lyr-render';
+  const rOpts = () => { let o; try { o = JSON.parse(localStorage.getItem(R_KEY) || 'null'); } catch (_) { o = null; } const r = Object.assign({}, R_PRESETS[1].o, { seite: 'quer' }, o || {}); if (r.inhalt === 'video') r.inhalt = 'bild'; if (r.inhalt === 'textspur') r.inhalt = 'text'; if (typeof r.ton !== 'boolean') r.ton = r.inhalt === 'bild'; return r; };
+  const rSave = o => { try { localStorage.setItem(R_KEY, JSON.stringify(o)); } catch (_) {} };
   function renderDialog(s) {
     const bgName = s.background ? s.background.split('/').pop() : null;
     const depthOn = !!s.depthMap && (s.fx || {}).tiefe !== false;
-    let o; try { o = JSON.parse(localStorage.getItem(R_KEY) || 'null'); } catch (_) { o = null; }
-    o = Object.assign({}, R_PRESETS[1].o, o || {});
+    const o = rOpts();
+    if (o.inhalt === 'bild' && !bgName) o.inhalt = 'atmo';   // ohne Hintergrund: Text + Atmosphäre
     const b = openModal('Rendern: ' + s.name);
     const body = el('div', 'rdlg');
     const group = (title, items, get, set, hint) => {
@@ -731,31 +738,38 @@ window.addEventListener('lyr-ready', () => {
     };
     const pre = el('div', 'rdlg-g'); pre.append(el('div', 'lbl', 'Vorlagen'));
     const preRow = el('div', 'row wrap'); const preBtns = [];
-    for (const p of R_PRESETS) { const x = btn(p.name, 'tog small', () => { Object.assign(o, p.o); paint(); }); x.title = p.tip; x.dataset.k = p.k; preBtns.push(x); preRow.append(x); }
+    for (const p of R_PRESETS) { const x = btn(p.name, 'tog small', () => { Object.assign(o, p.o); if (o.inhalt === 'bild' && !bgName) o.inhalt = 'atmo'; paint(); }); x.title = p.tip; x.dataset.k = p.k; preBtns.push(x); preRow.append(x); }
     pre.append(preRow);
-    const gInhalt = group('Inhalt', [['video', bgName ? 'Video mit Hintergrund und Ton' : 'Video auf Schwarz mit Ton', bgName ? 'Hintergrund «' + bgName + '»' + (depthOn ? ', Tiefenkarte' : '') + ', Text, Effekte und Ton' : 'Text auf Schwarz mit Ton. Einen Hintergrund wählst du unter Bilder'], ['textspur', 'Textspur (nur Text, ohne Ton)', 'Nur der Text, zum Darüberlegen im Schnittprogramm. Immer der ganze Song, ohne Schnitt']], () => o.inhalt, v => { o.inhalt = v; if (v !== 'textspur' && o.codec === 'prores4444') o.codec = 'prores'; if (v === 'textspur') o.qualitaet = 'hoch'; });
+    const gInhalt = group('Inhalt', [
+      ['text', 'Nur Text', 'Nur der Text (mit Logo und Links), ohne Atmosphäre und ohne Hintergrund'],
+      ['atmo', 'Text + Atmosphäre', 'Text mit den Atmosphäre-Effekten aus dem Drehbuch (Funken, Nebel, Lichter, Augen …), ohne Hintergrundbild'],
+      ['bild', 'Text + Atmosphäre + Hintergrund', bgName ? 'Das ganze Video: Hintergrund «' + bgName + '»' + (depthOn ? ', Tiefenkarte' : '') + ', Atmosphäre und Text' : 'Zuerst unter Bilder einen Hintergrund wählen']
+    ], () => o.inhalt, v => { o.inhalt = v; if (v === 'bild' && o.codec === 'prores4444') o.codec = 'prores'; });
+    gInhalt.off = v => v === 'bild' && !bgName;
+    const gTon = group('Ton', [['an', '🔊 Mit Ton', 'Mit dem Song als Ton; der Schnitt (Stille abschneiden, Ein- und Ausblenden) gilt'], ['aus', '🔇 Ohne Ton', 'Nur Bild, immer der ganze Song ab 0:00: passt im Schnittprogramm genau auf die Musik']], () => o.ton ? 'an' : 'aus', v => { o.ton = v === 'an'; });
     const codecHint = el('div', 'dim small');
     const gCodec = group('Format', R_CODECS, () => o.codec, v => { o.codec = v; }, codecHint);
-    gCodec.off = v => v === 'prores4444' && o.inhalt !== 'textspur';
+    gCodec.off = v => v === 'prores4444' && o.inhalt === 'bild';
+    const gSeite = group('Seitenverhältnis', [['quer', '16:9 quer', 'YouTube, Fernseher, Computer'], ['hoch', '9:16 hoch', 'Reels, TikTok, YouTube Shorts, Stories: Text schmaler und in bis zu drei Reihen, das Bild wird auf die Mitte zugeschnitten']], () => o.seite, v => { o.seite = v; });
     const gRes = group('Auflösung', R_RESS, () => o.res, v => { o.res = Number(v); });
     const gFps = group('Bilder pro Sekunde', R_FPSS.map(f => [f, String(f), null]), () => o.fps, v => { o.fps = Number(v); });
     const gQ = group('Qualität', [['hoch', 'Hoch', 'Langsamer, beste Qualität (auf deiner Grafikkarte, wenn möglich)'], ['schnell', 'Schnell (Entwurf)', 'Schneller und kleiner; zum Anschauen']], () => o.qualitaet, v => { o.qualitaet = v; });
-    gQ.off = v => v === 'schnell' && o.inhalt === 'textspur';
-    const sum = el('p', 'dim small');
-    body.append(pre, gInhalt, gCodec, gRes, gFps, gQ, sum);
+        const sum = el('p', 'dim small');
+    body.append(pre, gInhalt, gTon, gCodec, gSeite, gRes, gFps, gQ, sum);
     function paint() {
-      for (const g of [gInhalt, gCodec, gRes, gFps, gQ]) g.paint();
+      for (const g of [gInhalt, gTon, gCodec, gSeite, gRes, gFps, gQ]) g.paint();
+      for (const x of gRes.querySelectorAll('button')) { const r = R_RESS.find(q => String(q[0]) === x.dataset.v); x.title = o.seite === 'hoch' ? r[2].split(' × ').reverse().join(' × ') : r[2]; }
       for (const x of preBtns) { const p = R_PRESETS.find(q => q.k === x.dataset.k).o; x.classList.toggle('on', Object.keys(p).every(k => String(p[k]) === String(o[k]))); }
       codecHint.textContent = (R_CODECS.find(c => c[0] === o.codec) || [])[2] || '';
       const px = o.res * o.res * 16 / 9 * o.fps, base = 3840 * 2160 * 60;
-      const min = Math.max(1, Math.round((o.inhalt === 'textspur' ? 18 : 22) * px / base * (o.qualitaet === 'schnell' ? 0.6 : 1) * (o.codec === 'vp9' ? 2 : 1)));
-      const tag = (o.inhalt === 'textspur' ? 'Textspur' : o.qualitaet === 'schnell' ? 'Entwurf' : 'Video') + '_' + ((R_RESS.find(r => r[0] === o.res) || [])[1] || '') + o.fps;
+      const min = Math.max(1, Math.round((o.inhalt === 'text' ? 18 : o.inhalt === 'atmo' ? 20 : 22) * px / base * (o.qualitaet === 'schnell' ? 0.6 : 1) * (o.codec === 'vp9' ? 2 : 1)));
+      const tag = (o.inhalt === 'text' ? 'Textspur' : o.inhalt === 'atmo' ? 'Textspur-Atmo' : o.qualitaet === 'schnell' ? 'Entwurf' : 'Video') + '_' + ((R_RESS.find(r => r[0] === o.res) || [])[1] || '') + o.fps + (o.seite === 'hoch' ? '_9x16' : '');
       sum.textContent = 'Datei: ' + s.name + '_' + tag + '…' + (o.codec === 'vp9' ? '.webm' : /prores/.test(o.codec) ? '.mov' : '.mp4') + ' im Ordner Render, mit der Build-Nummer im Namen; bestehende Dateien werden nie überschrieben. Dauer grob ' + (min < 3 ? 'wenige Minuten' : 'etwa ' + min + ' Minuten') + '. Am Schluss prüft Lyricster Bildanzahl und Länge. Du kannst dabei weiterarbeiten.';
     }
     paint();
     const row = el('div', 'row end');
     row.append(btn('Abbrechen', 'close', closeModal), btn('Rendern starten', 'r-full', async () => {
-      try { localStorage.setItem(R_KEY, JSON.stringify(o)); } catch (_) {}
+      rSave(o);
       closeModal(); await call(R.full(s.id, o)); toast('Render gestartet');
     }));
     b.append(body, row);

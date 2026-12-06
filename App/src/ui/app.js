@@ -1,4 +1,4 @@
-// Lyricster · v0.3.19.1 · Build 97 · 2026-12-06
+// Lyricster · v0.3.19.2 · Build 98 · 2026-12-06
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -91,11 +91,11 @@
     ],
     'Video': [
       '<b>Prüfbilder</b> zuerst, dann <b>Rendern …</b> mit der Vorlage «Entwurf 720p» (wenige Minuten) zum Anschauen, am Schluss «YouTube 4K60» mit Ton.',
-      '<b>Rendern …</b> öffnet ein Fenster: Vorlagen (Entwurf, YouTube, Social, Textspur), Format (MP4 H.264 oder H.265, MOV ProRes, WebM VP9), Auflösung (4K bis 720p), Bilder pro Sekunde und Qualität. Lyricster merkt sich deine letzte Wahl.',
+      '<b>Rendern …</b> öffnet ein Fenster: Vorlagen, Inhalt (nur Text, Text + Atmosphäre oder Text + Atmosphäre + Hintergrund), Ton (mit oder ohne), Seitenverhältnis 16:9 quer oder 9:16 hoch, Format (MP4 H.264 oder H.265, MOV ProRes, WebM VP9), Auflösung (4K bis 720p), Bilder pro Sekunde und Qualität. Lyricster merkt sich deine letzte Wahl.',
       '<b>Eigenes Logo:</b> Unter Einstellungen → «Logo im Video» wählst du Housi-Logo, ein eigenes Bild (am besten PNG mit durchsichtigem Hintergrund) oder kein Logo. Wann es kommt, steht im Drehbuch.',
       '<b>Schnitt:</b> Stille am Anfang und Ende automatisch abschneiden, Start und Ende von Hand, Ein- und Ausblenden. Das Timing bleibt unverändert.',
       '<b>KI-Hinweis:</b> Entwurf und Video mit Hintergrund tragen den Hinweis in den Metadaten. Beim Hochladen dieselbe Zeile in die Beschreibung setzen («Zeile kopieren» unter Rendern); bei YouTube das Häkchen für synthetische Inhalte nur bei realistisch wirkenden Bildern.',
-      '<b>Textspur</b> fürs Schnittprogramm (Magix, DaVinci Resolve, Premiere): «Textspur transparent» (ProRes 4444, ohne Chroma Key) oder «Textspur auf Schwarz» (für Chroma Key). Immer der ganze Song, ohne Ton.',
+      '<b>Fürs Schnittprogramm</b> (Magix, DaVinci Resolve, Premiere): «Text transparent» oder «Text + Atmosphäre transparent» (ProRes 4444, ohne Chroma Key) oder «Text auf Schwarz» (für Chroma Key). Ohne Ton ist es immer der ganze Song ab 0:00, passt also genau auf die Musik; mit Ton gilt der Schnitt.',
       '<b>Nie überschrieben:</b> Fertige Dateien tragen die Build-Nummer im Namen; gibt es sie schon, kommt -2, -3 dazu. Ein Render läuft im Hintergrund weiter, die Leiste unten zeigt den Stand.'
     ],
     'Claude': [
