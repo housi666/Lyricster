@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.19.2 · Build 98 · 2026-12-06
+Lyricster · Changelog · v0.3.19.3 · Build 99 · 2026-12-14
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.19.3 · Build 99 · 14.12.2026 19:21
+- Housi: «können wir es hinkriegen, dass die Zeiten der eingegebenen Zeilen zusammen mit dem Text in einer anderen TXT abgelegt werden?» TapTool-Server (Tools/server.js): nach jedem erfolgreichen Speichern von <Song>_Timing.json (Knopf und automatisches Speichern) zusätzlich <Song>_Zeiten.txt im selben Ordner. Kopf mit Song, Speicherzeit, bpm und Anzahl getippter Zeilen, dann pro Songteil «# Teil» und je Zeile Start, Ende (m:ss,hh) und Text in Spalten; nicht getippte Zeilen mit «–». Windows-Zeilenenden, UTF-8. Lyricster liest die Datei nicht ein (massgebend bleibt die Timing-Datei); ein Fehler beim Schreiben bricht das Speichern nicht ab. Beim Umbenennen eines Songs wird die Datei mit umbenannt. Neuer Tipp «Zeiten als Text»
+- Bestehende Songs bekommen die Datei beim nächsten Speichern im TapTool
+- Getestet an einer Kopie von Scheissegal: Speichern über den TapTool-Server schreibt Timing und Zeiten-Datei (76 Zeilen, 0:13,92 bis 3:47,79)
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.19.3-Build99.exe (SHA-256 0052a18e…04212a); Build 98 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.19.2 · Build 98 · 06.12.2026 01:39
 - Housi: «was ist denn jetzt Social 1080p, ist das 9:16?» Nein, 16:9 quer (1920 × 1080). Housi: «Ja, 9:16 einbauen». Renderer: --seite hoch = Leinwand 2160 × 3840 (W, H, CX, CY = 1800, MAXW = 1960 hängen davon ab). Umbruch: im Hochformat bis drei Reihen, wenn zwei Reihen die Schrift unter 80 % drücken und drei Reihen mindestens 12 % grösser sind; Reihen um die Mitte verteilt (auch Break-Zeilen). Logo (Housi-Logo 90 %, eigenes Bild 80 % der Breite), Links höchstens so breit wie der Text, Kreis-Visualizer nach der kürzeren Seite, Nebelraster 360 × 640 statt 640 × 360 (sonst verzerrt und die Tiefenkarte am falschen Ort), Prüfbilder 720 × 1280. Ausgabe 2160 × 3840, 1440 × 2560, 1080 × 1920 oder 720 × 1280, Dateiname mit _9x16. Hintergrundbilder werden auf die Mitte zugeschnitten

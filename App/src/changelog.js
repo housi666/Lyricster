@@ -1,8 +1,11 @@
-// Lyricster · v0.3.19.2 · Build 98 · 2026-12-06
+// Lyricster · v0.3.19.3 · Build 99 · 2026-12-14
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.3', date: '2026-12-14', items: [
+    { type: 'neu', text: 'Zeiten als Text: bei jedem Speichern im TapTool entsteht zusätzlich <Song>_Zeiten.txt im Songordner, jede Zeile mit Start, Ende und Text, nach Songteilen gegliedert' }
+  ] },
   { version: '0.3.19.2', date: '2026-12-06', items: [
     { type: 'neu', text: 'Hochformat 9:16 für Reels, TikTok, YouTube Shorts und Stories: im Render-Fenster «Seitenverhältnis 16:9 quer / 9:16 hoch» und die Vorlage «Reels/TikTok 9:16»; der Text bricht schmaler um (bis drei Reihen), das Bild wird auf die Mitte zugeschnitten, Logo, Links und Nebel passen sich an. Auch Prüfbilder im Hochformat (Knopf neben «Prüfbilder machen»)' },
     { type: 'neu', text: 'Drei Inhalte zum Exportieren: nur Text, Text + Atmosphäre, Text + Atmosphäre + Hintergrund; dazu per Knopf mit oder ohne Ton. Text + Atmosphäre geht auch durchsichtig (ProRes 4444) fürs eigene Video darunter' },

@@ -1,4 +1,4 @@
-// Lyricster · v0.3.19.2 · Build 98 · 2026-12-06
+// Lyricster · v0.3.19.3 · Build 99 · 2026-12-14
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
@@ -77,6 +77,7 @@
       '<b>Version:</b> Jede gespeicherte Änderung zählt die zweite Zahl hoch (1.0, 1.1 …). Die erste Zahl bestimmst du im Feld «Version».',
       '<b>Reaktionsausgleich:</b> unter «Einstellungen → TapTool»; «Latenz messen» bestimmt ihn (Leertaste auf jeden Klick). Er wird von jeder getippten Zeit abgezogen und gilt für alle Songs.',
       '<b>TapTool:</b> Kachel «Text und Timing». Getippte Zeiten bleiben an ihren Zeilen, auch wenn du den Text später änderst. Alle Tasten unter «Tipps» oben rechts (Taste H).',
+      '<b>Zeiten als Text:</b> Bei jedem Speichern im TapTool schreibt Lyricster zusätzlich <b>&lt;Song&gt;_Zeiten.txt</b> in den Songordner: jede Zeile mit Start, Ende und Text, nach Songteilen gegliedert. Zum Lesen und Weitergeben; massgebend bleibt die Timing-Datei.',
       '<b>Rückgängig im TapTool:</b> Strg+Z macht jede Änderung rückgängig (Zeiten, Marker, Verschieben, Text), Strg+R stellt sie wieder her.',
       '<b>Welle greifen:</b> Im TapTool mit rechter oder mittlerer Maustaste die Wellenform greifen und verschieben. Auf leerer Stelle ziehen markiert alle Zeilen im Rahmen.',
       '<b>Zoom im TapTool:</b> Umschalt+Mausrad über der Wellenform zoomt hinein und hinaus. Mit Umschalt gedrückt ziehen markierst du alle Zeilen im Rahmen.',

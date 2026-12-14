@@ -94,6 +94,29 @@ function findInSong(dir, rel) {
   return null;
 }
 
+// Zeiten als Text (Build 99, Housi): bei jedem Speichern des Timings zusätzlich <Song>_Zeiten.txt neben der Timing-Datei,
+// eine Zeile pro Textzeile mit Start und Ende (m:ss,hh), nach Songteilen gegliedert. Nur zum Lesen und Weitergeben;
+// Lyricster liest die Datei nicht ein, massgebend bleibt <Song>_Timing.json
+function timesText(j) {
+  const t = v => typeof v === 'number' && isFinite(v) ? Math.floor(v / 60) + ':' + (v % 60).toFixed(2).padStart(5, '0').replace('.', ',') : '–';
+  const p2 = n => String(n).padStart(2, '0'), d = new Date();
+  const lines = Array.isArray(j.lines) ? j.lines : [], done = lines.filter(l => typeof l.start === 'number').length;
+  const out = [
+    `${j.song || 'Song'} · Zeiten der Zeilen (aus dem TapTool, gespeichert ${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())})`,
+    `${j.bpm ? 'bpm ' + j.bpm + ' · ' : ''}${lines.length} Zeilen, davon ${done} getippt`,
+    '', 'Start      Ende       Zeile'];
+  let sec = null;
+  for (const l of lines) {
+    if (l.section && l.section !== sec) { sec = l.section; out.push('', '# ' + sec); }
+    out.push(t(l.start).padEnd(11) + t(l.end).padEnd(11) + String(l.text || ''));
+  }
+  return out.join('\r\n') + '\r\n';
+}
+function writeTimesText(timingFile, body) {
+  try { fs.writeFileSync(timingFile.replace(/_Timing\.json$/, '_Zeiten.txt'), timesText(JSON.parse(body)), 'utf8'); }
+  catch (e) { console.error('Zeiten.txt: ' + e.message); }
+}
+
 // opts: root (Ordner mit Tools/, Icon.svg, Schriftzug.svg), resolve(key) -> { dir, name } | null, list() -> Songs,
 //       appMode (nur Tools und Logos ausliefern, Host und Herkunft prüfen)
 function createTapServer(opts) {
@@ -225,7 +248,7 @@ function createTapServer(opts) {
           const tmp = file + '.tmp';
           fs.writeFile(tmp, body, 'utf8', err => {
             if (err) { res.writeHead(500); return res.end(String(err)); }
-            fs.rename(tmp, file, err2 => { res.writeHead(err2 ? 500 : 200); res.end(err2 ? String(err2) : 'ok'); });
+            fs.rename(tmp, file, err2 => { if (!err2) writeTimesText(file, body); res.writeHead(err2 ? 500 : 200); res.end(err2 ? String(err2) : 'ok'); });
           });
         });
       }
@@ -256,7 +279,7 @@ function createTapServer(opts) {
   });
 }
 
-module.exports = { createTapServer };
+module.exports = { timesText, createTapServer };
 
 // ---------- Allein gestartet: Songs unter Songs/<Song>/ wie bisher ----------
 if (require.main === module) {

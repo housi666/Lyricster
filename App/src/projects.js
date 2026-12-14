@@ -243,7 +243,7 @@ function setName(id, newName, APP) {
   if (!name) throw new Error('Bitte einen Namen mit Buchstaben oder Zahlen eingeben');
   if (name !== String(newName).normalize('NFC').trim()) throw new Error('Erlaubt sind Buchstaben, Zahlen, Leerzeichen und - _ \' ( ) . &');
   if (name === old) return status(id);
-  const pairs = ['.txt', '_Timing.json', '_Projekt.json', '_Effekte.json'].map(s => [path.join(e.dir, old + s), path.join(e.dir, name + s)]).filter(([a]) => fs.existsSync(a));
+  const pairs = ['.txt', '_Timing.json', '_Zeiten.txt', '_Projekt.json', '_Effekte.json'].map(s => [path.join(e.dir, old + s), path.join(e.dir, name + s)]).filter(([a]) => fs.existsSync(a));
   const clash = pairs.find(([, b]) => fs.existsSync(b));
   if (clash) throw new Error('Im Hauptordner gibt es schon ' + path.basename(clash[1]));
   for (const [a, b] of pairs) fs.renameSync(a, b);
