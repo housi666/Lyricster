@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.19.4 · Build 100 · 2026-12-18
+Lyricster · Changelog · v0.3.19.5 · Build 101 · 2026-12-18
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.19.5 · Build 101 · 18.12.2026 19:17
+- Housi: «ich habe die Master-Datei geändert, aber im TapTool habe ich immer noch die alte». Ursache: «Master» unter Audio schreibt das Projekt (<Song>_Projekt.json, audio.file), das TapTool lud aber die Datei aus der Zeile @audio der Textdatei; solange die alte Datei noch da ist, wurde sie geliefert (Renderer und Player der App nahmen schon den Master)
+- Tools/server.js: neu /api/master?song=<Projekt> liefert den Dateinamen des Masters (opts.audioOf aus der App, gab es schon für neue Texte); ohne App (Werkzeug allein) null. Tools/tap.html: beim Laden zuerst @audio aus dem Text, dann der Master aus der App, falls vorhanden; die Kopfzeile zeigt den Master, die Timing-Datei speichert ihn als "audio". Neu laden nach einer Textänderung nur noch, wenn @audio im Text selbst geändert wurde (textAudio), sonst hätte jede Textänderung neu geladen. Die Zeile @audio im Text bleibt, wie sie ist
+- Wer das TapTool offen hat und dann den Master wechselt: TapTool einmal schliessen und wieder öffnen
+- Getestet mit einem Testprojekt (alt.wav im Text, Audio/neu.wav als Master gesetzt): Server liefert neu.wav (176 478 statt 88 278 Byte); in der App zeigt das TapTool «Song · neu.wav» mit 2 s Länge
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.19.5-Build101.exe (SHA-256 484f1aa9…aace6d); Build 100 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.19.4 · Build 100 · 18.12.2026 19:11
 - Housi mit Bildschirmfoto des TapTools (Proxima Centauri): «entferne bitte oben das Abspielen/Pause, also die Info; wenn die immer erscheint und verschwindet, ist das anstrengend». Tools/tap.html: setEdit() schreibt beim Umschalten von «Bearbeiten» nichts mehr in die Statuszeile (vorher «Bearbeiten an» bzw. «Bearbeiten aus: Leertaste = Abspielen/Pause», auch beim automatischen Umschalten). Der Knopf «Bearbeiten» zeigt den Zustand. Die Warnung «Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)», wenn man bei gesperrtem TapTool etwas ändern will, bleibt

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.19.4 · Build 100 · 2026-12-18 -->
+<!-- Lyricster · v0.3.19.5 · Build 101 · 2026-12-18 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -248,7 +248,7 @@ const LAG_KEY = 'lyricvideo.lagMs';
 const $ = id => document.getElementById(id);
 
 let ctx, buf, src = null, playing = false, startCtx = 0, startPos = 0, rate = 1;
-let audioName = null, bpm = 120, lines = [], markers = [], cur = 0, heldIdx = -1, peaks = null, duration = 0;
+let audioName = null, textAudio = null, bpm = 120, lines = [], markers = [], cur = 0, heldIdx = -1, peaks = null, duration = 0;
 let saveTimer = null, drag = null, preview = false;
 
 // ---------- Zeit ----------
@@ -325,7 +325,9 @@ async function init() {
   if (!res.ok) throw new Error('Songs/' + SONG + '/' + SONG + '.txt nicht gefunden');
   setRaw(await res.text());
   const P = parseText(raw);
-  audioName = P.audio;
+  audioName = textAudio = P.audio;
+  // In der App gilt der Master des Projekts (Build 101), auch wenn in der Textdatei noch eine andere Datei steht
+  try { const m = await (await fetch('/api/master?song=' + encodeURIComponent(PID), { cache: 'no-store' })).json(); if (m && m.audio) audioName = m.audio; } catch {}
   if (P.bpm) bpm = P.bpm;
   lines = P.items.map(it => ({ ...it, start: null, end: null }));
   if (!audioName) throw new Error('In ' + SONG + '.txt fehlt die Zeile «@audio Dateiname»');
@@ -1510,7 +1512,7 @@ async function applyText() {
   if (st.lost.length && !confirm(st.lost.length + ' Zeile(n) mit getippter Zeit gibt es so nicht mehr:\n\n'
       + st.lost.slice(0, 8).map(l => '«' + l.text + '»').join('\n') + (st.lost.length > 8 ? '\n…' : '')
       + '\n\nTrotzdem übernehmen? (Strg+Z holt den alten Text samt Zeiten zurück.)')) return;
-  const audioChanged = P.audio !== audioName;
+  const audioChanged = P.audio !== textAudio;   // nur, wenn @audio im Text geändert wurde (Build 101)
   const msg = 'Text übernommen' + (st.fixed || st.split || st.merged ? ' · ' + [st.fixed && st.fixed + ' geändert', st.split && st.split + ' geteilt', st.merged && st.merged + ' verbunden'].filter(Boolean).join(', ') : '');
   if (!await commitText(text, nl, msg, cur, textBase)) return;
   if (P.bpm) bpm = P.bpm;
