@@ -1,8 +1,11 @@
-// Lyricster · v0.3.19.3 · Build 99 · 2026-12-14
+// Lyricster · v0.3.19.4 · Build 100 · 2026-12-18
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.4', date: '2026-12-18', items: [
+    { type: 'besser', text: 'TapTool: beim Ein- und Ausschalten von «Bearbeiten» erscheint oben kein Hinweis mehr («Bearbeiten aus: Leertaste = Abspielen/Pause»); der Knopf zeigt den Zustand' }
+  ] },
   { version: '0.3.19.3', date: '2026-12-14', items: [
     { type: 'neu', text: 'Zeiten als Text: bei jedem Speichern im TapTool entsteht zusätzlich <Song>_Zeiten.txt im Songordner, jede Zeile mit Start, Ende und Text, nach Songteilen gegliedert' }
   ] },

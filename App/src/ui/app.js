@@ -1,4 +1,4 @@
-// Lyricster · v0.3.19.3 · Build 99 · 2026-12-14
+// Lyricster · v0.3.19.4 · Build 100 · 2026-12-18
 // Oberfläche Phase A: Startbildschirm, Hell/Dunkel, Zoom, Phase, Tipps, Changelog, Support, Rechtstexte, Update
 'use strict';
 (async function () {
