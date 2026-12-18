@@ -1,4 +1,4 @@
-Lyricster · v0.3.19.4 · Build 100 · 2026-12-18 · Pre-Alpha
+Lyricster · v0.3.19.5 · Build 101 · 2026-12-18 · Pre-Alpha
 
 FAHRPLAN
 [x] Phase 0: Projektordner nach Regelwerk
@@ -50,6 +50,7 @@ FAHRPLAN
 [ ] Spurentool zum Videoschneiden und Bearbeiten (Housi 06.12.2026)
 [x] Schreibwerkzeug (Build 60, Housi 29.11.2026): Text schreiben mit Vorschau, Export PDF und DOCX nach Housis Textblatt-Vorlage, Import TXT/DOCX/PDF (pdf.js), Aufräumen nach Regeln und mit Claude
 [ ] Housi prüft PDF und DOCX gegen sein Textblatt (Schrift, Abstände) und importiert alte Notizen zum Testen
+[x] TapTool spielt den Master des Projekts statt @audio aus dem Text (Build 101, Housi 18.12.2026)
 [x] TapTool ohne Hinweis «Bearbeiten aus: Leertaste = Abspielen/Pause» (Build 100, Housi 18.12.2026)
 [x] Zeiten der Zeilen mit dem Text als <Song>_Zeiten.txt (Build 99, Housi 14.12.2026)
 [x] Hochformat 9:16 (Reels, TikTok, Shorts); Export nur Text, Text + Atmosphäre oder mit Hintergrund, mit oder ohne Ton; Farben bei durchsichtiger Ausgabe korrigiert (Build 98, Housi 06.12.2026)

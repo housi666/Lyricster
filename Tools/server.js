@@ -231,6 +231,14 @@ function createTapServer(opts) {
       return fs.writeFile(file, text, 'utf8', err => { res.writeHead(err ? 500 : 200); res.end(err ? String(err) : 'ok'); });
     }
 
+    // Master des Projekts (Build 101, Housi: «Master geändert, im TapTool immer noch die alte»): die App kennt den Master aus
+    // dem Projekt; das TapTool nimmt ihn statt @audio aus der Textdatei. Ohne App (Werkzeug allein) gilt weiter @audio
+    if (url.pathname === '/api/master') {
+      const a = opts.audioOf ? opts.audioOf(url.searchParams.get('song')) : null;
+      res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ audio: a || null }));
+    }
+
     if (url.pathname === '/api/timing') {
       const file = timingFile(url.searchParams.get('song'));
       if (!file) { res.writeHead(400); return res.end('Song fehlt'); }
