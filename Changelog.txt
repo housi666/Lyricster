@@ -1,5 +1,9 @@
-Lyricster · Changelog · v0.3.19.3 · Build 99 · 2026-12-14
+Lyricster · Changelog · v0.3.19.4 · Build 100 · 2026-12-18
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.19.4 · Build 100 · 18.12.2026 19:11
+- Housi mit Bildschirmfoto des TapTools (Proxima Centauri): «entferne bitte oben das Abspielen/Pause, also die Info; wenn die immer erscheint und verschwindet, ist das anstrengend». Tools/tap.html: setEdit() schreibt beim Umschalten von «Bearbeiten» nichts mehr in die Statuszeile (vorher «Bearbeiten an» bzw. «Bearbeiten aus: Leertaste = Abspielen/Pause», auch beim automatischen Umschalten). Der Knopf «Bearbeiten» zeigt den Zustand. Die Warnung «Bearbeiten ist aus (Taste B oder Knopf «Bearbeiten»)», wenn man bei gesperrtem TapTool etwas ändern will, bleibt
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.19.4-Build100.exe (SHA-256 034eb865…ee4a0a); Build 99 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.19.3 · Build 99 · 14.12.2026 19:21
 - Housi: «können wir es hinkriegen, dass die Zeiten der eingegebenen Zeilen zusammen mit dem Text in einer anderen TXT abgelegt werden?» TapTool-Server (Tools/server.js): nach jedem erfolgreichen Speichern von <Song>_Timing.json (Knopf und automatisches Speichern) zusätzlich <Song>_Zeiten.txt im selben Ordner. Kopf mit Song, Speicherzeit, bpm und Anzahl getippter Zeilen, dann pro Songteil «# Teil» und je Zeile Start, Ende (m:ss,hh) und Text in Spalten; nicht getippte Zeilen mit «–». Windows-Zeilenenden, UTF-8. Lyricster liest die Datei nicht ein (massgebend bleibt die Timing-Datei); ein Fehler beim Schreiben bricht das Speichern nicht ab. Beim Umbenennen eines Songs wird die Datei mit umbenannt. Neuer Tipp «Zeiten als Text»

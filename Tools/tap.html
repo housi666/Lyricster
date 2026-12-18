@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Lyricster · v0.3.19.3 · Build 99 · 2026-12-14 -->
+<!-- Lyricster · v0.3.19.4 · Build 100 · 2026-12-18 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -986,7 +986,7 @@ function setEdit(on, quiet) {
   for (const id of ['resetall', 'loadbtn', 'latopen', 'lag', 'textbtn']) $(id).disabled = !on;
   if (!on && inl) finishInline(true);
   if (lines.length) renderList();   // Zeilenknöpfe nur mit Bearbeiten an
-  if (!quiet) flash(on ? 'Bearbeiten an' : 'Bearbeiten aus: Leertaste = Abspielen/Pause');
+  // Build 100 (Housi): kein Hinweis mehr in der Statuszeile beim Umschalten; der Knopf «Bearbeiten» zeigt den Zustand
 }
 $('editbtn').onclick = () => { $('editbtn').blur(); setEdit(!editing); };
 
