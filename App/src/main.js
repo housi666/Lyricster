@@ -147,7 +147,6 @@ const LINKS = {
 };
 // Regelwerk E14: nach einem Update zeigt Lyricster beim ersten Start einmal die Neuheiten der neuesten Version
 let newsChecked = false, showNews = false;
-ipcMain.handle('app:roles', () => prj.ROLES);
 ipcMain.handle('app:info', async () => {
   if (!newsChecked) {
     newsChecked = true;

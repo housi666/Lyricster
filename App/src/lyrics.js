@@ -286,4 +286,4 @@ function freeName(dir, base, ext) {
   return f;
 }
 
-module.exports = { versionBump, parse, repair, importFile, sheetHtml, sheetInfo, printTemplates, toDocx, freeName, unzip, docxToText, pdfToText };
+module.exports = { versionBump, parse, repair, importFile, sheetHtml, sheetInfo, printTemplates, toDocx, freeName };

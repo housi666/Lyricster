@@ -1,4 +1,4 @@
-// Lyricster · v0.3.19.5 · Build 101 · 2026-12-18
+// Lyricster · v0.3.19.6 · Build 102 · 2026-12-20
 // Schreibansicht (Housi 29.11.2026): Songtext schreiben, aufräumen, importieren (TXT, DOCX, PDF), als PDF und DOCX exportieren
 // im Layout von Housis Textblatt. Eine Datei für beides: die Zeilendatei des Songs (Video) ist auch das Textblatt.
 'use strict';
@@ -27,7 +27,6 @@ window.addEventListener('lyr-ready', () => {
 
   // ---------- Kopfangaben (@-Zeilen) ----------
   const META = ['kuenstler', 'datum', 'bpm', 'stimmung', 'version'];
-  const getMeta = k => { const m = new RegExp('^@' + k + '[ \\t]*(.*)$', 'mi').exec(ta.value); return m ? m[1].trim() : ''; };
   function setMeta(k, v) {
     const re = new RegExp('^@' + k + '[ \\t]*.*$', 'mi'), line = v ? '@' + k + ' ' + v : '';
     if (re.test(ta.value)) ta.value = ta.value.replace(re, line).replace(/^\n/, '');
