@@ -1,4 +1,4 @@
-// Lyricster · Renderer · v0.3.19.5 · Build 101 · 2026-12-18
+// Lyricster · Renderer · v0.3.19.6 · Build 102 · 2026-12-20
 // Macht aus <Song>_Timing.json die Textspur (Text auf Schwarz, 3840x2160, 60 fps) oder mit --bg das fertige Video (Phase E).
 //
 //   Textspur rendern.bat (fragt nach dem Song)  oder:
@@ -342,7 +342,6 @@ const KI = FX.ki && FX.ki.an === false ? null : String((FX.ki && FX.ki.text) || 
 const RED = (FX.rot || []).map(w => String(w).toLowerCase().replace(/[^a-zäöü]/g, ''));
 const isRed = w => RED.includes(w.toLowerCase().replace(/[^a-zäöü]/g, ''));
 const words = text => text.split(/\s+/).filter(Boolean);
-const segsOf = text => words(text).map((w, j, arr) => ({ t: disp(w) + (j < arr.length - 1 ? ' ' : ''), red: isRed(w) }));
 const fitFs = (str, fsz, maxw = MAXW) => Math.min(fsz, fsz * maxw / Math.max(1, font.width(str, fsz)));
 const kindStd = sec => { const s = sec.toLowerCase(); return s.startsWith('chorus') ? 'chorus' : s.startsWith('verse') ? 'verse' : s.startsWith('break') && !s.startsWith('breakdown') ? 'break' : s.startsWith('clean') ? 'clean' : s.startsWith('2step') ? '2step' : s.startsWith('breakdown') ? 'breakdown' : s.startsWith('schluss') ? 'schluss' : 'verse'; };
 const KINDS = ['chorus', 'verse', 'break', 'clean', '2step', 'breakdown', 'schluss'];
@@ -1624,7 +1623,6 @@ const ATMO_ASS = { hinten: null, mitte: null, vorne: null };
   else if (ABS) console.log(`Abspann: Logo ${cs(ABS.logo.from * 1000)} bis ${cs(ABS.logo.to * 1000)}${ABS.title ? ", Titel davor" : ""}`);
   const AD = AT1 - CUT.t0;
   const CD = CUT.t1 - CUT.t0, CPRE = CUT.t0 > 0.001 ? `setpts=PTS+${CUT.t0.toFixed(3)}/TB,` : '';
-  const vFades = d => `${CUT.ein ? `,fade=t=in:st=0:d=${CUT.ein}` : ''}${CUT.aus ? `,fade=t=out:st=${Math.max(0, d - CUT.aus).toFixed(3)}:d=${CUT.aus}` : ''}`;
   const aFades = d => [CUT.ein ? `afade=t=in:st=0:d=${CUT.ein}` : '', CUT.aus ? `afade=t=out:st=${Math.max(0, d - CUT.aus).toFixed(3)}:d=${CUT.aus}` : ''].filter(Boolean).join(',');
   const AIN = () => [...(CUT.t0 > 0.001 ? ['-ss', CUT.t0.toFixed(3)] : []), '-t', AD.toFixed(3), '-i', path.relative(OUT_DIR, wavPath)];
   const AF = () => { const a = [aFades(AD), AD < CD - 0.01 ? 'apad' : ''].filter(Boolean).join(','); return a ? ['-af', a] : []; };

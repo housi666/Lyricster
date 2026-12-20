@@ -1,8 +1,11 @@
-// Lyricster · v0.3.19.5 · Build 101 · 2026-12-18
+// Lyricster · v0.3.19.6 · Build 102 · 2026-12-20
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.6', date: '2026-12-20', items: [
+    { type: 'besser', text: 'Code aufgeräumt: nicht mehr benutzte Funktionen und Schnittstellen entfernt; alle Module werden weiter gebraucht. Für dich ändert sich nichts' }
+  ] },
   { version: '0.3.19.5', date: '2026-12-18', items: [
     { type: 'fix', text: 'TapTool spielt den Master des Projekts: wer unter Audio eine andere Datei zum Master macht, hört sie jetzt auch im TapTool (vorher galt weiter die Datei aus der Zeile @audio im Text)' }
   ] },

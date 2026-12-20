@@ -1,5 +1,11 @@
-Lyricster · Changelog · v0.3.19.5 · Build 101 · 2026-12-18
+Lyricster · Changelog · v0.3.19.6 · Build 102 · 2026-12-20
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.19.6 · Build 102 · 20.12.2026 22:24
+- Housi: «Entferne alle nicht benötigten Module und Funktionen aus dem Code». Geprüft: alle Dateien unter App/src, App/tools und Tools werden geladen (main.js, Preload, Oberfläche, TapTool-Server, Renderer, svg2ass, shine.js für App und TapTool, Claude-Hook und -MCP, icon.js für bauen.js, Batch-Dateien für den Betrieb ohne App); kein Modul ist überflüssig. Jede benannte Funktion wurde gegen alle Dateien auf Aufrufe geprüft, dazu IPC-Kanäle gegen den Preload und jeder Preload-Eintrag gegen die Oberfläche
+- Entfernt: getMeta in App/src/ui/write.js (nie aufgerufen, setMeta bleibt), segsOf und vFades in Tools/render.js (nie aufgerufen), der IPC-Kanal app:roles in App/src/main.js (kein Aufrufer im Preload). Aus den Exporten genommen, weil nur intern gebraucht: unzip, docxToText, pdfToText (lyrics.js), FX_KINDS und ROLES (projects.js), timesText (server.js)
+- Getestet: alle Dateien syntaktisch, App gestartet (Projektliste, Audio-Rolle setzen, TapTool), Prüfbilder bei 0:20 und 1:00 mit einer Kopie des Scheissegal-Timings gerendert
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.19.6-Build102.exe (SHA-256 24e03da2…7d035f); Build 101 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.19.5 · Build 101 · 18.12.2026 19:17
 - Housi: «ich habe die Master-Datei geändert, aber im TapTool habe ich immer noch die alte». Ursache: «Master» unter Audio schreibt das Projekt (<Song>_Projekt.json, audio.file), das TapTool lud aber die Datei aus der Zeile @audio der Textdatei; solange die alte Datei noch da ist, wurde sie geliefert (Renderer und Player der App nahmen schon den Master)

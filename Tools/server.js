@@ -287,7 +287,7 @@ function createTapServer(opts) {
   });
 }
 
-module.exports = { timesText, createTapServer };
+module.exports = { createTapServer };
 
 // ---------- Allein gestartet: Songs unter Songs/<Song>/ wie bisher ----------
 if (require.main === module) {
