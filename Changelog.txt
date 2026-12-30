@@ -1,5 +1,12 @@
-Lyricster · Changelog · v0.3.19.6 · Build 102 · 2026-12-20
+Lyricster · Changelog · v0.3.19.7 · Build 103 · 2026-12-30
 Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.3.19.7 · Build 103 · 30.12.2026 01:41
+- Housi: Idee für ein neues Icon statt nur LC; aus acht Entwürfen «Nummer 6, aber mit LC drin». App/tools/icon.js zeichnet App/build/icon.png neu: Klemmbrett im bunten Lyricster-Verlauf, weisse Klammer, dunkles Blatt mit Housis LC (Icon.svg, Pfad unverändert) in Weiss und zwei Textzeilen. Gilt für Programm, Taskleiste, Verknüpfungen und Installer; der Schriftzug LYRICSTER bleibt
+- Unbenutztes entfernt: CSS-Regel .logo.icon in App/src/ui/style.css und Tools/tap.html, dazu die Zweitkopie App/src/ui/assets/Icon.svg (gleich wie Icon.svg im Projektordner, das bleibt)
+- Datum in App/src/version.js nachgeführt (stand noch auf 2026-11-30 und erschien so auf dem Startbildschirm); wird ab jetzt bei jedem Build mitgezogen
+- Getestet: Symbol bei 512, 128, 48 und 32 Pixeln angeschaut; App gestartet, Startbildschirm in Ordnung
+- Neuer Installer: Versionen/Lyricster-Setup-v0.3.19.7-Build103.exe (SHA-256 c49e4990…34606e); Build 102 automatisch in den Papierkorb; als GitHub-Release veröffentlicht
 
 v0.3.19.6 · Build 102 · 20.12.2026 22:24
 - Housi: «Entferne alle nicht benötigten Module und Funktionen aus dem Code». Geprüft: alle Dateien unter App/src, App/tools und Tools werden geladen (main.js, Preload, Oberfläche, TapTool-Server, Renderer, svg2ass, shine.js für App und TapTool, Claude-Hook und -MCP, icon.js für bauen.js, Batch-Dateien für den Betrieb ohne App); kein Modul ist überflüssig. Jede benannte Funktion wurde gegen alle Dateien auf Aufrufe geprüft, dazu IPC-Kanäle gegen den Preload und jeder Preload-Eintrag gegen die Oberfläche

@@ -1,8 +1,12 @@
-// Lyricster · v0.3.19.6 · Build 102 · 2026-12-20
+// Lyricster · v0.3.19.7 · Build 103 · 2026-12-30
 // Changelog im Programm (Regelwerk: neueste Version zuerst; Typen neu, besser, fix, intern).
 // Die ausführliche Fassung pro Build steht in Changelog.txt im Projektordner.
 'use strict';
 module.exports = [
+  { version: '0.3.19.7', date: '2026-12-30', items: [
+    { type: 'neu', text: 'Neues App-Symbol: buntes Klemmbrett mit LC und zwei Textzeilen' },
+    { type: 'fix', text: 'Startbildschirm zeigt wieder das richtige Datum zum Build (stand seit Ende November auf 2026-11-30)' }
+  ] },
   { version: '0.3.19.6', date: '2026-12-20', items: [
     { type: 'besser', text: 'Code aufgeräumt: nicht mehr benutzte Funktionen und Schnittstellen entfernt; alle Module werden weiter gebraucht. Für dich ändert sich nichts' }
   ] },

@@ -1,4 +1,4 @@
-/* Lyricster · v0.3.8.1 · Build 69 · 2026-11-30
+/* Lyricster · v0.3.19.7 · Build 103 · 2026-12-30
    Stil nach Regelwerk: Inter, Hell- und Dunkelmodus, Neutralfarben #6b6e7b, #e4e4ea, #fafafb,
    Knöpfe wie Kreuzung v0.3.15.1 (css/style.css, js/shine.js) und das TapTool */
 @font-face { font-family:'Inter'; font-weight:400; src:url('assets/fonts/Inter-Regular.otf'); }
@@ -51,10 +51,9 @@ h3.sh { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacin
 .tip-tab { --c:#4dd4ff; } .tip-tab[data-cat="Changelog"] { --c:#a78bfa; }
 .tabs { margin-bottom:12px; }
 
-/* Logo und Schriftzug von Housi (Icon.svg, Schriftzug.svg), eingefärbt über eine Maske */
+/* Schriftzug von Housi (Schriftzug.svg), eingefärbt über eine Maske */
 .logo { display:inline-block; background:var(--fg); -webkit-mask:var(--src) center/contain no-repeat; mask:var(--src) center/contain no-repeat; }
-/* Icon (LC) und Schriftzug (LYRICSTER) von Housi, neu ab Build 47 (Desktop\Claude\Icons\Lyricster.svg, Schrift Hypik) */
-.logo.icon { --src:url('assets/Icon.svg'); height:16px; aspect-ratio:3.2433; background:var(--acc); }
+/* Schriftzug LYRICSTER von Housi, neu ab Build 47 (Desktop\Claude\Icons\Lyricster.svg, Schrift Hypik) */
 .logo.word { --src:url('assets/Schriftzug.svg'); width:min(640px, 72vw); aspect-ratio:11.274; display:block; margin:0 auto 22px; }
 .logo.word.small { display:inline-block; width:auto; height:13px; margin:0 4px 0 2px; }
 
@@ -248,7 +247,7 @@ header { flex-wrap:wrap; row-gap:6px; }
 
 /* Bunt wie StageMate (Housi 29.11.2026): jeder Bereich hat seine Farbe (--sec), Kacheln darin getönt, Logo im Verlauf */
 :root { --logo-grad:linear-gradient(90deg, #e8a33d 0%, #ff2d78 30%, #9040f0 55%, #2a6bff 80%, #1ba3a8 100%); }
-.logo.word, .logo.icon { background:var(--logo-grad); }
+.logo.word { background:var(--logo-grad); }
 header { background:linear-gradient(90deg, color-mix(in srgb, #e8a33d 16%, var(--panel)), var(--panel) 75%); }
 .panel, .pcard, #chat, .box {
   background:color-mix(in srgb, var(--sec, #e8a33d) 7%, var(--panel));
