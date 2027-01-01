@@ -48,6 +48,7 @@ FAHRPLAN
 [x] App Phase E2 Teil 3 (Build 59): Blitze, Laserstrahlen (im Takt), Songteile per Klick wählen (Housi 29.11.2026)
 [ ] Phase E2 später (bei Bedarf): Reaktion der Ebenen auf Kick und Breakdown, weitere Silhouetten (z. B. Figuren, die durchlaufen). Echtes Feuer und Wasser nur mit lizenzierten Videoclips
 [ ] Spurentool zum Videoschneiden und Bearbeiten (Housi 06.12.2026)
+[ ] Abklären, ob Unity Vorteile bringen würde (Housi 01.01.2027)
 [x] Schreibwerkzeug (Build 60, Housi 29.11.2026): Text schreiben mit Vorschau, Export PDF und DOCX nach Housis Textblatt-Vorlage, Import TXT/DOCX/PDF (pdf.js), Aufräumen nach Regeln und mit Claude
 [ ] Housi prüft PDF und DOCX gegen sein Textblatt (Schrift, Abstände) und importiert alte Notizen zum Testen
 [x] Neues App-Symbol: Klemmbrett mit LC (Build 103, Housi 30.12.2026)
